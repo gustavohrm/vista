@@ -19,6 +19,8 @@ export default defineConfig(({ mode }) => {
     clearScreen: false,
     envPrefix: ["VITE_", "TAURI_ENV_"],
     plugins: [react(), tailwindcss(), iconsPlugin],
+    // The search index's worker loads each format's reader on demand, which needs module output.
+    worker: { format: "es" },
     build: {
       outDir: "../dist",
       emptyOutDir: true,
