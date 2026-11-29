@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+
+import { readMarkdown } from "./read-markdown";
+
+function fields(text: string, name: string): { text: string; line: number; column: number }[] {
+  const reading = readMarkdown({ path: "note.md", bytes: new TextEncoder().encode(text) });
+  if (reading.kind !== "fields") {
+    throw new Error("expected fields");
+  }
+  return reading.fields
+    .filter((field) => field.name === name)
+    .map((field) => {
+      if (field.start?.kind !== "text" || !field.isReplaceable) {
+        throw new Error(`expected a replaceable field with a text start: ${field.name}`);
+      }
+      return { text: field.text, line: field.start.line, column: field.start.column };
+    });
+}
+
+const texts = (text: string, name: string) => fields(text, name).map((field) => field.text);
+
+describe("readMarkdown headings", () => {
+  it("reads an ATX heading's text from its first character", () => {
+    expect(fields("intro\n\n##  Plan for today ##\n", "heading")).toEqual([
+      { text: "Plan for today", line: 3, column: 5 },
+    ]);
+  });
+
+  it("gives two identical headings their own starts", () => {
+    expect(fields("# Notes\ntext\n# Notes\n", "heading")).toEqual([
+      { text: "Notes", line: 1, column: 3 },
+      { text: "Notes", line: 3, column: 3 },
+    ]);
+  });
+
+  it("reads a setext heading across its paragraph's lines", () => {
+    expect(fields("Plan\r\nfor today\r\n===\r\n", "heading")).toEqual([
+      { text: "Plan\r\nfor today", line: 1, column: 1 },
+    ]);
+  });
+
+  it("keeps a # that is part of the heading's text", () => {
+    expect(texts("# Learning C#", "heading")).toEqual(["Learning C#"]);
+  });
+
+  it.each([
+    ["a fenced code block", "```sh\n# comment\n```\n"],
+    ["a tilde fence", "~~~\n# comment\n~~~\n"],
+    ["indented code", "    # comment\n"],
+    ["a list item before a dash line", "- item\n---\n"],
+    ["a thematic break before a dash line", "***\n---\n"],
+    ["a tag at a line's start", "#tag\n"],
+    ["an empty heading", "#\n"],
+  ])("reads no heading in %s", (_case, text) => {
+    expect(fields(text, "heading")).toEqual([]);
+  });
+
+  it("reads headings again after a fence closes", () => {
+    expect(texts("````\n```\n# no\n````\n# yes\n", "heading")).toEqual(["yes"]);
+  });
+
+  it("does not read the front matter's closing line as a setext underline", () => {
+    expect(texts("---\ntitle: Plan\n---\n# Body\n", "heading")).toEqual(["Body"]);
+  });
+
+  it("reads a --- block that never closes as the note's own lines", () => {
+    expect(texts("---\nPlan\n===\n", "heading")).toEqual(["Plan"]);
+  });
+});
+
+describe("readMarkdown title", () => {
+  it("is the first heading when there is no front matter", () => {
+    expect(fields("text\n## First\n# Second\n", "title")).toEqual([{ text: "First", line: 2, column: 4 }]);
+  });
+
+  it("is absent when the note has no heading", () => {
+    expect(fields("just text\n", "title")).toEqual([]);
+  });
+});
+
+describe("readMarkdown tags", () => {
+  it("reads each #tag by its name, starting after the #", () => {
+    expect(fields("Met about #project/vista and #café-2026.\n", "tag")).toEqual([
+      { text: "project/vista", line: 1, column: 12 },
+      { text: "café-2026", line: 1, column: 31 },
+    ]);
+  });
+
+  it.each([
+    ["a number", "issue #12"],
+    ["a # inside a word", "C#sharp"],
+    ["a URL fragment", "see https://example.com/#anchor"],
+    ["a code span", "run `#notatag` now"],
+    ["a fenced code block", "```\n#notatag\n```"],
+    ["a heading marker", "# Heading"],
+  ])("reads no tag in %s", (_case, text) => {
+    expect(fields(text, "tag")).toEqual([]);
+  });
+});

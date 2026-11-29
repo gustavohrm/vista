@@ -42,7 +42,7 @@ interface SearchField {
   name: string; // "name", "path", "content", "title", "tag", or a format's own, such as "camera"
   text: string;
   start: SearchLocation | null; // where the text begins in the file; null for name and path
-  replaceable: boolean;
+  isReplaceable: boolean;
 }
 ```
 
@@ -183,7 +183,7 @@ The first stage MUST build, even where only these three formats use them:
 
 - the reader registry, rather than reading the three formats directly;
 - locations with a kind, rather than a line and column alone;
-- the `replaceable` flag on each field;
+- the `isReplaceable` flag on each field;
 - filter keys taken from the readers' fields, rather than a fixed list.
 
 These are what keep each later stage an addition.

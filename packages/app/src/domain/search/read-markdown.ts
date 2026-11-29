@@ -1,0 +1,172 @@
+import { createTextLocator, type SearchField, type TextLocation } from "./fields";
+import { readTextFile, type SearchReader } from "./readers";
+
+/**
+ * A Markdown note: its name, path, and content; `heading`, each heading; `title`, the first heading;
+ * and `tag`, each `#tag`. Each is the note's own text from its start, so each is replaceable.
+ */
+export const readMarkdown: SearchReader = (file) => readTextFile(file, markdownFields);
+
+interface Line {
+  /** The line without its line break. */
+  text: string;
+  /** The offset of the line's first character in the note. */
+  offset: number;
+}
+
+interface Span {
+  text: string;
+  offset: number;
+}
+
+const FRONT_MATTER_OPEN = /^---[ \t]*$/;
+const FRONT_MATTER_CLOSE = /^(---|\.\.\.)[ \t]*$/;
+const ATX_HEADING = /^( {0,3})(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
+const SETEXT_UNDERLINE = /^ {0,3}(=+|-+)[ \t]*$/;
+const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+const INDENTED_CODE = /^(?: {4}|\t)/;
+const BLANK = /^[ \t]*$/;
+/** A thematic break, list item, block quote, or HTML block, none of which a setext underline makes a heading. */
+const NOT_PARAGRAPH = /^ {0,3}(?:(?:[-*_][ \t]*){3,}$|[-*+](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|>|<)/;
+const CODE_SPAN = /(`+)[^`]*?\1/g;
+/**
+ * A tag: `#` after the line's start or a space, then letters, marks, digits, `_`, `-`, and `/`, with at
+ * least one that isn't a digit, so `#1` in "issue #1" is not a tag.
+ */
+const TAG = /(?<=^|\s)#([\p{L}\p{M}\p{N}_/-]*[\p{L}\p{M}_/-][\p{L}\p{M}\p{N}_/-]*)/gu;
+
+function markdownFields(text: string): SearchField[] {
+  const lines = splitLines(text);
+  const bodyStart = frontMatterEnd(lines);
+  const body = lines.slice(bodyStart);
+  const locate = createTextLocator(text);
+  const toField = (name: string) => (span: Span) => ({
+    name,
+    text: span.text,
+    start: locate(span.offset) satisfies TextLocation,
+    isReplaceable: true,
+  });
+  const headings = readHeadings(text, body);
+  return [
+    ...headings.slice(0, 1).map(toField("title")),
+    ...headings.map(toField("heading")),
+    ...readTags(body).map(toField("tag")),
+  ];
+}
+
+function splitLines(text: string): Line[] {
+  const lines: Line[] = [];
+  let offset = 0;
+  for (const lineBreak of text.matchAll(/\r\n|\r|\n/g)) {
+    lines.push({ text: text.slice(offset, lineBreak.index), offset });
+    offset = lineBreak.index + lineBreak[0].length;
+  }
+  lines.push({ text: text.slice(offset), offset });
+  return lines;
+}
+
+/**
+ * The index of the first line after the front matter: a block that opens with `---` on the first line
+ * and closes with `---` or `...`. A block that never closes is no front matter, and the note starts
+ * at its first line.
+ */
+function frontMatterEnd(lines: readonly Line[]): number {
+  if (!FRONT_MATTER_OPEN.test(lines[0]?.text ?? "")) {
+    return 0;
+  }
+  const close = lines.findIndex((line, index) => index > 0 && FRONT_MATTER_CLOSE.test(line.text));
+  return close === -1 ? 0 : close + 1;
+}
+
+/**
+ * The note's headings in order: ATX headings, `# Title`, and setext ones, a paragraph underlined with
+ * `=` or `-`. Lines in fenced and indented code are skipped, so a `#` comment in a code block is not a
+ * heading. A heading inside a block quote or a list item is not read.
+ */
+function readHeadings(text: string, lines: readonly Line[]): Span[] {
+  const headings: Span[] = [];
+  let paragraph: Line[] = [];
+  let fence: string | null = null;
+  for (const line of lines) {
+    if (fence !== null) {
+      if (closesFence(line.text, fence)) {
+        fence = null;
+      }
+      continue;
+    }
+    const opening = FENCE.exec(line.text);
+    if (opening) {
+      fence = opening[1]!;
+      paragraph = [];
+      continue;
+    }
+    if (paragraph.length > 0 && SETEXT_UNDERLINE.test(line.text)) {
+      headings.push(setextHeading(text, paragraph));
+      paragraph = [];
+      continue;
+    }
+    const atx = ATX_HEADING.exec(line.text);
+    if (atx) {
+      const content = atx[3];
+      if (content) {
+        const contentStart = line.text.indexOf(content, atx[1]!.length + atx[2]!.length);
+        headings.push({ text: content, offset: line.offset + contentStart });
+      }
+      paragraph = [];
+    } else if (
+      BLANK.test(line.text) ||
+      NOT_PARAGRAPH.test(line.text) ||
+      (paragraph.length === 0 && INDENTED_CODE.test(line.text))
+    ) {
+      paragraph = [];
+    } else {
+      paragraph.push(line);
+    }
+  }
+  return headings;
+}
+
+function closesFence(text: string, fence: string): boolean {
+  const closing = FENCE.exec(text);
+  return (
+    closing !== null &&
+    closing[1]![0] === fence[0] &&
+    closing[1]!.length >= fence.length &&
+    BLANK.test(text.slice(closing[0].length))
+  );
+}
+
+/** A setext heading's text: its paragraph's lines as written, from its first character to its last. */
+function setextHeading(text: string, paragraph: readonly Line[]): Span {
+  const first = paragraph[0]!;
+  const last = paragraph.at(-1)!;
+  const offset = first.offset + first.text.length - first.text.trimStart().length;
+  return { text: text.slice(offset, last.offset + last.text.trimEnd().length), offset };
+}
+
+/** Each `#tag` outside code, by its name without the `#`, starting after it. */
+function readTags(lines: readonly Line[]): Span[] {
+  const tags: Span[] = [];
+  let fence: string | null = null;
+  for (const line of lines) {
+    if (fence !== null) {
+      if (closesFence(line.text, fence)) {
+        fence = null;
+      }
+      continue;
+    }
+    const opening = FENCE.exec(line.text);
+    if (opening) {
+      fence = opening[1]!;
+      continue;
+    }
+    if (INDENTED_CODE.test(line.text)) {
+      continue;
+    }
+    const withoutCode = line.text.replace(CODE_SPAN, (span) => " ".repeat(span.length));
+    for (const tag of withoutCode.matchAll(TAG)) {
+      tags.push({ text: tag[1]!, offset: line.offset + tag.index + 1 });
+    }
+  }
+  return tags;
+}
