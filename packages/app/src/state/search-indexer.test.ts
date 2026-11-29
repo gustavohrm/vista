@@ -1,0 +1,154 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { handleIndexRequest } from "../domain/search/index-requests";
+import { SearchIndex } from "../domain/search/search-index";
+import { WorkspaceError, type WorkspaceFolder } from "../ports";
+import { createMemoryWorkspace } from "../test-support/memory-workspace";
+import { createSearchIndexer, MAX_CONCURRENT_READS } from "./search-indexer";
+
+const folder: WorkspaceFolder = { id: "workspace-1", name: "My Notes", rootPath: "/notes" };
+
+function setUp(files: Record<string, string | Uint8Array>, maxBytes = 1_000) {
+  const workspace = createMemoryWorkspace(files);
+  const index = new SearchIndex();
+  const indexer = createSearchIndexer({
+    workspace,
+    index: { send: (request) => handleIndexRequest(index, request) },
+    maxBytes: () => maxBytes,
+  });
+  const contentOf = (path: string) =>
+    index.get(folder.id, path)?.fields.find((field) => field.name === "content")?.text;
+  const paths = () => [...index.files()].map((file) => file.path).toSorted();
+  return { workspace, index, indexer, contentOf, paths };
+}
+
+describe("createSearchIndexer sync", () => {
+  it("indexes every file and reports its progress", async () => {
+    const { indexer, paths } = setUp({ "a.md": "# A", "b.txt": "b", "c.csv": "x,y" });
+    const progress = vi.fn();
+    await indexer.sync([folder], progress);
+    expect(paths()).toEqual(["a.md", "b.txt", "c.csv"]);
+    expect(progress).toHaveBeenNthCalledWith(1, { done: 0, total: 3 });
+    expect(progress).toHaveBeenLastCalledWith({ done: 3, total: 3 });
+  });
+
+  it("skips a file over the size limit without reading it", async () => {
+    const { indexer, workspace, index } = setUp({ "big.md": "x".repeat(20) }, 10);
+    const { counts } = await indexer.sync([folder]);
+    expect(workspace.readFile).not.toHaveBeenCalled();
+    expect(counts?.skipped["too-large"]).toBe(1);
+    expect(index.counts().files).toBe(0);
+  });
+
+  it("reads again only the files whose size or modification time changed", async () => {
+    const { indexer, workspace, contentOf } = setUp({ "a.md": "old", "b.md": "same" });
+    await indexer.sync([folder]);
+    workspace.changeExternally("a.md", "new");
+    workspace.readFile.mockClear();
+    await indexer.sync([folder]);
+    expect(workspace.readFile.mock.calls.map(([, path]) => path)).toEqual(["a.md"]);
+    expect(contentOf("a.md")).toBe("new");
+  });
+
+  it("drops the files deleted since the last sync", async () => {
+    const { indexer, workspace, paths } = setUp({ "a.md": "a", "b.md": "b" });
+    await indexer.sync([folder]);
+    workspace.deleteExternally("a.md");
+    await indexer.sync([folder]);
+    expect(paths()).toEqual(["b.md"]);
+  });
+
+  it("counts a folder it can't list, and keeps what it had indexed there", async () => {
+    const { indexer, workspace, paths } = setUp({ "a.md": "a" });
+    await indexer.sync([folder]);
+    workspace.readTree.mockRejectedValueOnce(new WorkspaceError("permission-denied", "needs access again"));
+    const result = await indexer.sync([folder]);
+    expect(result.unreachableFolders).toBe(1);
+    expect(paths()).toEqual(["a.md"]);
+  });
+
+  it("treats a file deleted between listing and reading as gone", async () => {
+    const { indexer, workspace, paths } = setUp({ "a.md": "a" });
+    workspace.readFile.mockRejectedValueOnce(new WorkspaceError("not-found", "gone"));
+    await indexer.sync([folder]);
+    expect(paths()).toEqual([]);
+  });
+
+  it(`reads at most ${MAX_CONCURRENT_READS} files at once`, async () => {
+    const files = Object.fromEntries(Array.from({ length: 40 }, (_, number) => [`n${number}.md`, "x"]));
+    const { indexer, workspace } = setUp(files);
+    let reading = 0;
+    let most = 0;
+    const read = workspace.readFile.getMockImplementation()!;
+    workspace.readFile.mockImplementation(async (...args) => {
+      reading += 1;
+      most = Math.max(most, reading);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      reading -= 1;
+      return read(...args);
+    });
+    await indexer.sync([folder]);
+    expect(most).toBe(MAX_CONCURRENT_READS);
+  });
+});
+
+describe("createSearchIndexer after Vista's own changes", () => {
+  it("indexes unsaved edits in place of the file, and a sync leaves them", async () => {
+    const { indexer, workspace, contentOf } = setUp({ "a.md": "on disk" });
+    await indexer.sync([folder]);
+    await indexer.setBuffer(folder, "a.md", "typed");
+    workspace.changeExternally("a.md", "changed on disk");
+    await indexer.sync([folder]);
+    expect(contentOf("a.md")).toBe("typed");
+  });
+
+  it("reads the file from disk again once its edits are saved or dropped", async () => {
+    const { indexer, contentOf } = setUp({ "a.md": "on disk" });
+    await indexer.sync([folder]);
+    await indexer.setBuffer(folder, "a.md", "typed");
+    await indexer.refreshFile(folder, "a.md");
+    expect(contentOf("a.md")).toBe("on disk");
+  });
+
+  it("follows a move without reading the file again", async () => {
+    const { indexer, workspace, paths } = setUp({ "notes/a.md": "a" });
+    await indexer.sync([folder]);
+    workspace.readFile.mockClear();
+    await indexer.moved(folder, "notes", "archive");
+    expect(paths()).toEqual(["archive/a.md"]);
+    expect(workspace.readFile).not.toHaveBeenCalled();
+  });
+
+  it("reads a file renamed to another format with that format's reader", async () => {
+    const { indexer, workspace, index } = setUp({ "a.txt": "# Plan" });
+    await indexer.sync([folder]);
+    await workspace.move(folder, "a.txt", "a.md");
+    await indexer.moved(folder, "a.txt", "a.md");
+    expect(index.get(folder.id, "a.md")?.fields.find((field) => field.name === "title")?.text).toBe("Plan");
+    expect(index.get(folder.id, "a.txt")).toBeUndefined();
+  });
+
+  it("does not read a moved file again at the next sync", async () => {
+    const { indexer, workspace } = setUp({ "a.md": "a" });
+    await indexer.sync([folder]);
+    await workspace.move(folder, "a.md", "b.md");
+    await indexer.moved(folder, "a.md", "b.md");
+    workspace.readFile.mockClear();
+    await indexer.sync([folder]);
+    expect(workspace.readFile).not.toHaveBeenCalled();
+  });
+
+  it("drops a deleted directory's files", async () => {
+    const { indexer, paths } = setUp({ "notes/a.md": "a", "b.md": "b" });
+    await indexer.sync([folder]);
+    await indexer.removed(folder, "notes");
+    expect(paths()).toEqual(["b.md"]);
+  });
+
+  it("drops a folder that left the workspace", async () => {
+    const { indexer, paths } = setUp({ "a.md": "a" });
+    await indexer.sync([folder]);
+    await indexer.removeFolder(folder);
+    expect(paths()).toEqual([]);
+  });
+});
