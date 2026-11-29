@@ -1,0 +1,231 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
+import { describe, expect, it, vi } from "vitest";
+
+import type { FieldMatch, FileResult } from "../../domain/search/match";
+import { DEFAULT_SEARCH_SORT } from "../../domain/search/sort-results";
+import type { SearchAnswer } from "../../state/index-worker-port";
+import { DEFAULT_SEARCH_TOGGLES, SearchView } from "./search-view";
+
+type SearchViewProps = ComponentProps<typeof SearchView>;
+
+const match = (field: string, line: number, text: string, from: number, to: number): FieldMatch => ({
+  field,
+  location: field === "name" ? null : { kind: "text", line, column: from + 1 },
+  offset: from,
+  length: to - from,
+  isReplaceable: field !== "name",
+  isWholeWord: true,
+  preview: { text, from, to, isTrimmed: false },
+});
+
+const file = (path: string, matches: FieldMatch[]): FileResult => ({
+  folderId: "w",
+  path,
+  size: 1,
+  modifiedAt: 1,
+  createdAt: null,
+  isReadOnly: false,
+  matches,
+  score: 1,
+});
+
+const FILES = [
+  file("notes/plan.md", [match("name", 0, "plan.md", 0, 4), match("content", 2, "the plan is set", 4, 8)]),
+  file("todo.md", [match("heading", 1, "# Plan", 2, 6)]),
+];
+
+const answerOf = (files: FileResult[], extra: Partial<SearchAnswer> = {}): SearchAnswer => ({
+  problems: [],
+  outcome: {
+    kind: "results",
+    files,
+    matchCount: files.reduce((total, result) => total + result.matches.length, 0),
+    isTruncated: false,
+  },
+  isTimedOut: false,
+  ...extra,
+});
+
+function renderView(overrides: Partial<SearchViewProps> = {}, answer: SearchAnswer = answerOf(FILES)) {
+  const props: SearchViewProps = {
+    search: {
+      search: vi.fn(async () => answer),
+      stopSearch: vi.fn(),
+      refresh: vi.fn(),
+      progress: null,
+      counts: null,
+      unreachableFolders: 0,
+      isRestarting: false,
+      version: 1,
+    },
+    folders: [{ id: "w", name: "Work" }],
+    toggles: DEFAULT_SEARCH_TOGGLES,
+    onTogglesChange: vi.fn(),
+    sort: DEFAULT_SEARCH_SORT,
+    onSortChange: vi.fn(),
+    canTellCreated: true,
+    maxOpenSizeMb: 10,
+    focusRequest: null,
+    onOpen: vi.fn(),
+    ...overrides,
+  };
+  const rendered = render(<SearchView {...props} />);
+  return {
+    ...rendered,
+    props,
+    rerenderWith: (next: Partial<SearchViewProps>) => {
+      Object.assign(props, next);
+      rendered.rerender(<SearchView {...props} />);
+    },
+  };
+}
+
+const field = () => screen.getByRole("textbox", { name: "Search files" });
+const results = () => screen.getByRole("tree", { name: "Results" });
+
+describe("SearchView", () => {
+  it("searches once typing pauses, not at each key", async () => {
+    const user = userEvent.setup();
+    const { props } = renderView();
+
+    await user.type(field(), "plan");
+
+    await waitFor(() => expect(props.search.search).toHaveBeenCalledTimes(1));
+    expect(props.search.search).toHaveBeenCalledWith({ text: "plan", ...DEFAULT_SEARCH_TOGGLES });
+    expect(await screen.findByText("3 results in 2 files")).toBeInTheDocument();
+  });
+
+  it("groups the matches by file, with the field's label and the folder and path", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.type(field(), "plan{Enter}");
+
+    const rows = await within(results()).findAllByRole("treeitem");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "plan.mdWork / notes22 matches",
+      "Nameplan.md",
+      "the plan is set",
+      "todo.mdWork11 match",
+      "Heading# Plan",
+    ]);
+  });
+
+  it("moves through the rows with the arrow keys, collapses a file, and opens a match with Enter", async () => {
+    const user = userEvent.setup();
+    const { props } = renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{Enter}");
+    expect(props.onOpen).toHaveBeenLastCalledWith(FILES[0], FILES[0]!.matches[1]);
+
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(within(results()).getAllByRole("treeitem")).toHaveLength(3);
+    await user.keyboard("{Enter}");
+    expect(props.onOpen).toHaveBeenLastCalledWith(FILES[0], null);
+  });
+
+  it("collapses every file with Collapse All", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+
+    await user.click(screen.getByRole("button", { name: "Collapse All" }));
+
+    expect(within(results()).getAllByRole("treeitem", { expanded: false })).toHaveLength(2);
+  });
+
+  it("searches again in place when the index changes", async () => {
+    const user = userEvent.setup();
+    const { props, rerenderWith } = renderView();
+    await user.type(field(), "plan{Enter}");
+    await waitFor(() => expect(props.search.search).toHaveBeenCalledTimes(1));
+
+    rerenderWith({ search: { ...props.search, version: 2 } });
+
+    await waitFor(() => expect(props.search.search).toHaveBeenCalledTimes(2));
+  });
+
+  it("says the query's mistakes and what limited the results below the field", async () => {
+    const user = userEvent.setup();
+    const answer = answerOf(FILES, {
+      problems: [
+        { kind: "unknown-key", key: "colr" },
+        { kind: "unreadable-value", key: "modified" },
+      ],
+      isTimedOut: true,
+    });
+    renderView({ canTellCreated: false }, answer);
+
+    await user.type(field(), "colr:red modified:soon created:<1y{Enter}");
+
+    expect(await screen.findByText("colr: isn't a filter. Searching it as text.")).toBeInTheDocument();
+    expect(
+      screen.getByText("modified: takes today, a number of days such as <7d, or a date such as 2026-03."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("The browser doesn't show when files were created.")).toBeInTheDocument();
+    expect(screen.getByText("This regular expression took too long. Try a simpler one.")).toBeInTheDocument();
+  });
+
+  it("says when the results stop at the limit, and when a regular expression is invalid", async () => {
+    const user = userEvent.setup();
+    const truncated = answerOf(FILES);
+    if (truncated.outcome.kind === "results") {
+      truncated.outcome.isTruncated = true;
+    }
+    const { props } = renderView({}, truncated);
+    await user.type(field(), "plan{Enter}");
+    expect(
+      await screen.findByText("Showing the first 10,000 results. Narrow the search to see the rest."),
+    ).toBeInTheDocument();
+
+    vi.mocked(props.search.search).mockResolvedValue({
+      problems: [],
+      outcome: { kind: "invalid-regex" },
+      isTimedOut: false,
+    });
+    await user.type(field(), "({Enter}");
+    expect(await screen.findByText("Invalid regex")).toBeInTheDocument();
+    expect(field()).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("counts what the index skipped, and says when it is building", () => {
+    renderView({
+      search: {
+        search: vi.fn(async () => null),
+        stopSearch: vi.fn(),
+        refresh: vi.fn(),
+        progress: { done: 1204, total: 5000 },
+        counts: { files: 3, skipped: { "too-large": 2, binary: 1, "no-reader": 0, "over-memory": 0 }, textBytes: 0 },
+        unreachableFolders: 1,
+        isRestarting: false,
+        version: 1,
+      },
+    });
+
+    expect(screen.getByText("Indexing 1,204 of 5,000 files…")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "2 files over the 10 MB limit, 1 file that isn't text, and 1 folder that can't be reached weren't searched.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("offers Created among the sorts only where the host reports it", async () => {
+    const user = userEvent.setup();
+    const { props, rerenderWith } = renderView();
+    await user.type(field(), "plan{Enter}");
+
+    await user.click(await screen.findByRole("button", { name: "Sort: Relevance" }));
+    expect(screen.getByRole("menuitemradio", { name: "Created" })).toBeInTheDocument();
+    await user.click(screen.getByRole("menuitemradio", { name: "Name" }));
+    expect(props.onSortChange).toHaveBeenCalledWith({ key: "name", isReversed: false });
+
+    rerenderWith({ canTellCreated: false });
+    await user.click(screen.getByRole("button", { name: "Sort: Relevance" }));
+    expect(screen.queryByRole("menuitemradio", { name: "Created" })).not.toBeInTheDocument();
+  });
+});

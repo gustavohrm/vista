@@ -330,6 +330,7 @@ const en = {
     find: {
       find: "Find",
       replace: "Replace",
+      inFiles: "Find in Files",
     },
     goto: {
       file: "Go to File",
@@ -434,6 +435,77 @@ const en = {
     unavailable: "This folder can't be found. It may have been moved or deleted.",
     allowAccess: "Allow access",
     locate: "Locate…",
+  },
+  search: {
+    label: "Search",
+    field: "Search files",
+    refresh: "Refresh",
+    sort: "Sort",
+    sortBy: {
+      relevance: "Relevance",
+      name: "Name",
+      modified: "Modified",
+      size: "Size",
+      matches: "Matches",
+      created: "Created",
+    },
+    reverse: "Reverse order",
+    results: "Results",
+    searching: "Searching…",
+    noResults: "No results",
+    summary: "{results} in {files}",
+    resultCount: {
+      one: "{count, number} result",
+      other: "{count, number} results",
+    },
+    fileCount: {
+      one: "{count, number} file",
+      other: "{count, number} files",
+    },
+    matchCount: {
+      one: "{count, number} match",
+      other: "{count, number} matches",
+    },
+    readOnly: "Read-only",
+    fields: {
+      name: "Name",
+      path: "Path",
+      title: "Title",
+      heading: "Heading",
+      tag: "Tag",
+      header: "Header",
+    },
+    hints: {
+      unknownKey: "{key}: isn't a filter. Searching it as text.",
+      shadowedField: "{key}: is a filter. Write field.{key}: to search the field of that name.",
+      emptyValue: "{key}: takes a value, such as {key}:notes.",
+      timeValue: "{key}: takes today, a number of days such as <7d, or a date such as 2026-03.",
+      sizeValue: "size: takes a size after < or >, such as >1mb or <10kb.",
+      createdUnavailable: "The browser doesn't show when files were created.",
+      timedOut: "This regular expression took too long. Try a simpler one.",
+      truncated: "Showing the first {count, number} results. Narrow the search to see the rest.",
+    },
+    indexing: "Indexing {done, number} of {total, number} files…",
+    restarting: "Search had to restart. Indexing again…",
+    notSearched: "{list} weren't searched.",
+    skipped: {
+      tooLarge: {
+        one: "{count, number} file over the {limit, number} MB limit",
+        other: "{count, number} files over the {limit, number} MB limit",
+      },
+      notText: {
+        one: "{count, number} file that isn't text",
+        other: "{count, number} files that aren't text",
+      },
+      overMemory: {
+        one: "{count, number} file past search's memory limit",
+        other: "{count, number} files past search's memory limit",
+      },
+      unreachable: {
+        one: "{count, number} folder that can't be reached",
+        other: "{count, number} folders that can't be reached",
+      },
+    },
   },
   startScreen: {
     openingFolder: "Opening folder…",

@@ -40,6 +40,12 @@ import {
   type GoToRequest,
   type PaletteCommand,
 } from "./components/navigation/go-to-dialog";
+import {
+  DEFAULT_SEARCH_TOGGLES,
+  SearchView,
+  type SearchFocusRequest,
+  type SearchToggles,
+} from "./components/search/search-view";
 import { LanguageSection } from "./components/settings/language-section";
 import { SettingsPage, type SettingsSection } from "./components/settings/settings-page";
 import { ShortcutsSection } from "./components/settings/shortcuts-section";
@@ -51,6 +57,8 @@ import { documentLocation } from "./domain/document-location";
 import { imageMimeType, resolveImageSource } from "./domain/image-source";
 import { joinWorkspacePath } from "./domain/path-validation";
 import { randomId } from "./domain/random-id";
+import type { FieldMatch, FileResult } from "./domain/search/match";
+import { DEFAULT_SEARCH_SORT, type SearchSort } from "./domain/search/sort-results";
 import { BYTES_PER_MB } from "./domain/settings";
 import { decodeText, encodeText } from "./domain/text-codec";
 import { getViewer } from "./domain/viewers";
@@ -97,6 +105,7 @@ import {
 import { loadFile } from "./state/load-file";
 import { useSettings } from "./state/settings";
 import { loadSettingsPage, saveSettingsPage } from "./state/settings-page";
+import { useWorkspaceSearch, type SearchableBuffer, type SearchableFolder } from "./state/use-workspace-search";
 import { browserStorage, checkFolderOverlap, createWorkspaceStore, type WorkspaceDetails } from "./state/workspaces";
 import { useApplyAppearance } from "./theme/appearance";
 import { useTheme } from "./theme/theme-manager";
@@ -283,6 +292,13 @@ function AppShell({ adapter }: AppProps) {
   const [pendingJump, setPendingJump] = useState<{ key: string; position: EditorPosition } | null>(null);
   // A File menu request to name a new entry at the workspace root.
   const [newEntryRequest, setNewEntryRequest] = useState<NewEntryRequest | null>(null);
+  // The explorer's column shows the tree or the Search view; each keeps its state while the other shows.
+  const [isSearchShown, setIsSearchShown] = useState(false);
+  // The Search view's toggles and sort, kept while the app runs.
+  const [searchToggles, setSearchToggles] = useState<SearchToggles>(DEFAULT_SEARCH_TOGGLES);
+  const [searchSort, setSearchSort] = useState<SearchSort>(DEFAULT_SEARCH_SORT);
+  // A request to put focus in the Search view's field, as Find in Files makes.
+  const [searchFocus, setSearchFocus] = useState<SearchFocusRequest | null>(null);
   /** The Settings section shown in the frame, in place of the document; `null` while Settings is closed. */
   // Both start where Settings was before a reload of the window, so a reload doesn't close it.
   const [restoredSettingsPage] = useState(loadSettingsPage);
@@ -348,6 +364,30 @@ function AppShell({ adapter }: AppProps) {
       workspaceRef.current?.folders.some((candidate) => candidate.folder === folder) ?? false,
     [],
   );
+  // The workspace's search index, which follows the reachable folders and the unsaved edits.
+  const searchableFolders = useMemo<SearchableFolder[]>(
+    () => (workspace?.folders ?? []).flatMap(({ folder, name }) => (folder ? [{ folder, name }] : [])),
+    [workspace],
+  );
+  const searchableBuffers = useMemo<SearchableBuffer[]>(
+    () =>
+      documentsState.documents.map(({ key, folderId, path, content, isDirty }) => ({
+        key,
+        folderId,
+        path,
+        content,
+        isDirty,
+      })),
+    [documentsState.documents],
+  );
+  const workspaceSearch = useWorkspaceSearch({
+    workspace: adapter.workspace,
+    folders: searchableFolders,
+    buffers: searchableBuffers,
+    maxBytes: settings.files.maxOpenSizeMb * BYTES_PER_MB,
+  });
+  const { fileChanged: searchFileChanged, moved: searchMoved, removed: searchRemoved } = workspaceSearch;
+
   const setFolderTree = useCallback((folder: WorkspaceFolder, tree: WorkspaceNode[]) => {
     setWorkspace((previous) =>
       previous
@@ -426,6 +466,7 @@ function AppShell({ adapter }: AppProps) {
           stat = await adapter.workspace.writeFile(target, doc.path, bytes);
         }
         dispatchDocuments({ type: "saved", key, content: doc.content, stat });
+        searchFileChanged(target, doc.path);
         return true;
       } catch (err) {
         console.error("Failed to save file:", err);
@@ -433,7 +474,7 @@ function AppShell({ adapter }: AppProps) {
         return false;
       }
     },
-    [adapter.workspace, readyFolder, toast],
+    [adapter.workspace, readyFolder, searchFileChanged, toast],
   );
 
   /**
@@ -2196,13 +2237,14 @@ function AppShell({ adapter }: AppProps) {
       }
       try {
         await adapter.workspace.createFile(folder, joinWorkspacePath(parentPath, name));
+        searchFileChanged(folder, joinWorkspacePath(parentPath, name));
         await refreshTree(folder);
       } catch (err) {
         console.error("Failed to create file:", err);
         toast.show({ kind: "error", text: failureText(t("failures.operations.create", { name }), err) });
       }
     },
-    [adapter.workspace, readyFolder, refreshTree, toast],
+    [adapter.workspace, readyFolder, refreshTree, searchFileChanged, toast],
   );
 
   const handleCreateDirectory = useCallback(
@@ -2231,13 +2273,14 @@ function AppShell({ adapter }: AppProps) {
       try {
         await adapter.workspace.move(folder, fromPath, toPath);
         dispatchDocuments({ type: "move", folderId, fromPath, toPath });
+        searchMoved(folder, fromPath, toPath);
         await refreshTree(folder);
       } catch (err) {
         console.error("Failed to rename entry:", err);
         toast.show({ kind: "error", text: failureText(t("failures.operations.rename", { name: fromPath }), err) });
       }
     },
-    [adapter.workspace, readyFolder, refreshTree, toast],
+    [adapter.workspace, readyFolder, refreshTree, searchMoved, toast],
   );
 
   const handleDelete = useCallback(
@@ -2265,6 +2308,7 @@ function AppShell({ adapter }: AppProps) {
           return;
         }
         await adapter.workspace.remove(folder, path);
+        searchRemoved(folder, path);
         const deletedDocuments = findAffectedDocuments(documentsRef.current, { folderId, path });
         if (deletedDocuments.length > 0) {
           toast.show({ kind: "info", text: describeDeletedDocuments(deletedDocuments) });
@@ -2276,7 +2320,7 @@ function AppShell({ adapter }: AppProps) {
         toast.show({ kind: "error", text: failureText(t("failures.operations.delete", { name: path }), err) });
       }
     },
-    [adapter.workspace, readyFolder, refreshTree, toast],
+    [adapter.workspace, readyFolder, refreshTree, searchRemoved, toast],
   );
 
   const openFind = useCallback((mode: FindMode) => {
@@ -2319,6 +2363,38 @@ function AppShell({ adapter }: AppProps) {
       setPendingJump({ key, position: { line, column } });
     },
     [activeDocumentKey, goToEntries, handleSelectFile],
+  );
+
+  /**
+   * Opens a search result: a match with a place in the text opens in the raw view with the match
+   * selected, as Go to Line does; a file's row, or a match in its name or path, opens the file as it
+   * would from the explorer.
+   */
+  const handleOpenSearchResult = useCallback(
+    async (file: FileResult, match: FieldMatch | null) => {
+      if (!isDesktopViewport()) {
+        setIsSidebarOpen(false);
+      }
+      if (!(await handleSelectFile({ folderId: file.folderId, path: file.path }))) {
+        return;
+      }
+      const location = match?.location;
+      if (location?.kind !== "text") {
+        return;
+      }
+      const key = documentKey(file.folderId, file.path);
+      dispatchDocuments({ type: "setViewMode", key, viewMode: "raw" });
+      setPendingJump({
+        key,
+        position: {
+          line: location.line,
+          column: location.column,
+          // A match whose text differs from the file's, as in a CSV header, opens at its field's start.
+          length: match?.isReplaceable ? match.length : undefined,
+        },
+      });
+    },
+    [handleSelectFile],
   );
 
   const saveAllDocuments = useCallback(async () => {
@@ -2464,6 +2540,14 @@ function AppShell({ adapter }: AppProps) {
   const showExplorer = useCallback(() => {
     setSettingsSection(null);
     setIsSidebarOpen(true);
+    setIsSearchShown(false);
+  }, []);
+  /** Shows the Search view with focus in its field, searching `text` when it is given. */
+  const showSearch = useCallback((text: string | null = null) => {
+    setSettingsSection(null);
+    setIsSidebarOpen(true);
+    setIsSearchShown(true);
+    setSearchFocus((previous) => ({ serial: (previous?.serial ?? 0) + 1, text }));
   }, []);
   useEffect(() => {
     // Below md the explorer drawer covers the frame, so it steps aside for Settings, however it opened.
@@ -2704,6 +2788,14 @@ function AppShell({ adapter }: AppProps) {
         run: () => openFind("replace"),
       },
       {
+        id: "find.inFiles",
+        category: "Edit",
+        label: t("commands.find.inFiles"),
+        shortcuts: ["Mod+Shift+F"],
+        isEnabled: !isPromptingForUnsavedChanges && workspace !== null,
+        run: () => showSearch(selectedLine()),
+      },
+      {
         id: "selection.all",
         category: "Selection",
         label: t("commands.selection.all"),
@@ -2907,6 +2999,7 @@ function AppShell({ adapter }: AppProps) {
       runSelection,
       saveActiveDocument,
       saveAllDocuments,
+      showSearch,
       updateSettings,
       workspace,
     ],
@@ -2941,6 +3034,10 @@ function AppShell({ adapter }: AppProps) {
   const dirtyKeys = useMemo(
     () => new Set(documentsState.documents.filter((doc) => doc.isDirty).map((doc) => doc.key)),
     [documentsState.documents],
+  );
+  const searchViewFolders = useMemo(
+    () => searchableFolders.map(({ folder, name }) => ({ id: folder.id, name })),
+    [searchableFolders],
   );
   const explorerFolders = useMemo<ExplorerFolder[]>(
     () => describeExplorerFolders(workspace?.folders ?? [], adapter.platform === "native"),
@@ -3048,8 +3145,10 @@ function AppShell({ adapter }: AppProps) {
           {workspace && (
             <ShellReveal key="rail" axis="width">
               <ActivityRail
-                isExplorerCurrent={!isSettingsShown}
+                isExplorerCurrent={!isSettingsShown && !isSearchShown}
                 onShowExplorer={showExplorer}
+                isSearchCurrent={!isSettingsShown && isSearchShown}
+                onShowSearch={() => showSearch()}
                 isSettingsOpen={settingsSection !== null}
                 onToggleSettings={toggleSettings}
                 desktopDownload={desktopDownload}
@@ -3061,6 +3160,10 @@ function AppShell({ adapter }: AppProps) {
               <Sidebar
                 activities={
                   <DrawerActivities
+                    isExplorerCurrent={!isSearchShown}
+                    onShowExplorer={showExplorer}
+                    isSearchCurrent={isSearchShown}
+                    onShowSearch={() => showSearch()}
                     isSettingsOpen={settingsSection !== null}
                     onToggleSettings={toggleSettings}
                     desktopDownload={desktopDownload}
@@ -3093,6 +3196,21 @@ function AppShell({ adapter }: AppProps) {
                 onAllowAccess={(folderId) => void handleAllowAccess(folderId)}
                 onLocate={(folderId) => void handleLocate(folderId)}
                 newEntryRequest={newEntryRequest}
+                isSearchShown={isSearchShown}
+                searchView={
+                  <SearchView
+                    search={workspaceSearch}
+                    folders={searchViewFolders}
+                    toggles={searchToggles}
+                    onTogglesChange={setSearchToggles}
+                    sort={searchSort}
+                    onSortChange={setSearchSort}
+                    canTellCreated={adapter.platform === "native"}
+                    maxOpenSizeMb={settings.files.maxOpenSizeMb}
+                    focusRequest={searchFocus}
+                    onOpen={(file, match) => void handleOpenSearchResult(file, match)}
+                  />
+                }
               />
             </ShellReveal>
           )}
@@ -3689,4 +3807,18 @@ async function readCpuArchitecture(): Promise<CpuArchitecture | null> {
  */
 function notesFor(update: AvailableUpdate): string | undefined {
   return update.notesByLocale?.[i18n.locale] ?? update.notes;
+}
+
+/**
+ * The text selected in the document, for Find in Files to search, when it lies on one line; null
+ * when nothing is selected, the selection spans lines, or focus is in a field, whose selection is
+ * the field's own.
+ */
+function selectedLine(): string | null {
+  const focused = document.activeElement;
+  if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) {
+    return null;
+  }
+  const text = window.getSelection()?.toString() ?? "";
+  return text !== "" && !/[\r\n]/.test(text) ? text : null;
 }

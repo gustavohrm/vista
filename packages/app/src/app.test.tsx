@@ -19,7 +19,23 @@ import {
   type WorkspaceFolder,
   type WorkspaceNode,
 } from "./ports";
+import type * as WorkspaceSearchModule from "./state/use-workspace-search";
 import { createMemoryWorkspace, writtenTexts, type MemoryWorkspace } from "./test-support/memory-workspace";
+
+/**
+ * Whether the workspace's search index runs. It reads every file and lists every folder when a
+ * workspace opens, which would add to the reads most tests count, so it runs only in the tests of
+ * the Search view.
+ */
+const searchIndex = vi.hoisted(() => ({ isOn: false }));
+vi.mock("./state/use-workspace-search", async (importOriginal) => {
+  const actual = await importOriginal<typeof WorkspaceSearchModule>();
+  return {
+    ...actual,
+    useWorkspaceSearch: (options: Parameters<typeof actual.useWorkspaceSearch>[0]) =>
+      actual.useWorkspaceSearch(searchIndex.isOn ? options : { ...options, folders: [] }),
+  };
+});
 
 const README_CONTENT = "# Hello Vista\nThis is notes.";
 const EDITED_README_CONTENT = `${README_CONTENT}\nNew line`;
@@ -940,19 +956,15 @@ describe("App", () => {
       expect(statusBar()).toBeInTheDocument();
     });
 
-    it("shows Search and Graph as coming soon, doing nothing when chosen", async () => {
+    it("shows Graph as coming soon, doing nothing when chosen", async () => {
       const user = userEvent.setup();
       render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
       await openFolderFromWelcome(user);
       const rail = screen.getByRole("navigation", { name: "Activity bar" });
 
-      const search = within(rail).getByRole("button", { name: "Search" });
       const graph = within(rail).getByRole("button", { name: "Graph" });
-      for (const button of [search, graph]) {
-        expect(button).toHaveAttribute("aria-disabled", "true");
-        expect(button).toHaveAccessibleDescription("Coming soon");
-      }
-      await user.click(search);
+      expect(graph).toHaveAttribute("aria-disabled", "true");
+      expect(graph).toHaveAccessibleDescription("Coming soon");
       await user.click(graph);
 
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -977,12 +989,103 @@ describe("App", () => {
       expect(screen.queryByRole("region", { name: "Settings" })).not.toBeInTheDocument();
 
       const drawer = screen.getByRole("navigation", { name: "File Explorer" });
-      expect(within(drawer).getByRole("button", { name: "Search" })).toHaveAttribute("aria-disabled", "true");
+      expect(within(drawer).getByRole("button", { name: "Search" })).not.toHaveAttribute("aria-disabled");
       expect(within(drawer).getByRole("button", { name: "Graph" })).toHaveAttribute("aria-disabled", "true");
       await user.click(within(drawer).getByRole("button", { name: "Settings" }));
       expect(screen.getByRole("region", { name: "Settings" })).toBeInTheDocument();
       await user.keyboard("{Escape}");
       expect(screen.queryByRole("region", { name: "Settings" })).not.toBeInTheDocument();
+    });
+  });
+
+  describe("search", () => {
+    beforeEach(() => {
+      searchIndex.isOn = true;
+    });
+    afterEach(() => {
+      searchIndex.isOn = false;
+    });
+
+    async function searchFor(user: UserEvent, text: string) {
+      await user.click(
+        within(screen.getByRole("navigation", { name: "Activity bar" })).getByRole("button", { name: "Search" }),
+      );
+      const field = screen.getByRole("textbox", { name: "Search files" });
+      await user.type(field, `${text}{Enter}`);
+      return field;
+    }
+
+    it("shows the Search view in the explorer's column, and Explorer goes back to the tree", async () => {
+      const user = userEvent.setup();
+      render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
+      await openFolderFromWelcome(user);
+      const rail = screen.getByRole("navigation", { name: "Activity bar" });
+
+      await user.click(within(rail).getByRole("button", { name: "Search" }));
+      expect(screen.getByRole("textbox", { name: "Search files" })).toHaveFocus();
+      expect(within(rail).getByRole("button", { name: "Search" })).toHaveAttribute("aria-current", "true");
+      expect(screen.queryByText("readme.md")).not.toBeVisible();
+
+      await user.click(within(rail).getByRole("button", { name: "Explorer" }));
+      expect(screen.getByText("readme.md")).toBeVisible();
+      expect(within(rail).getByRole("button", { name: "Explorer" })).toHaveAttribute("aria-current", "true");
+    });
+
+    it("finds text in the workspace's files and opens a match in the raw view with it selected", async () => {
+      const user = userEvent.setup();
+      render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
+      await openFolderFromWelcome(user);
+
+      await searchFor(user, "notes");
+      const results = screen.getByRole("tree", { name: "Results" });
+      expect(await within(results).findByRole("treeitem", { name: /readme\.md/ })).toBeInTheDocument();
+      expect(screen.getByText("1 result in 1 file")).toBeInTheDocument();
+
+      await user.click(within(results).getByRole("treeitem", { name: /This is notes\./ }));
+
+      const editor = await screen.findByRole("textbox", { name: "Raw text content of readme.md" });
+      await waitFor(() => {
+        const state = EditorView.findFromDOM(editor)?.state;
+        expect(state?.sliceDoc(state.selection.main.from, state.selection.main.to)).toBe("notes");
+      });
+    });
+
+    it("finds a file Vista creates as soon as it exists", async () => {
+      const user = userEvent.setup();
+      const { container } = render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
+      await openFolderFromWelcome(user);
+      await searchFor(user, "todo");
+      expect(await screen.findByText("No results")).toBeInTheDocument();
+
+      await user.click(
+        within(screen.getByRole("navigation", { name: "Activity bar" })).getByRole("button", { name: "Explorer" }),
+      );
+      fireEvent.contextMenu(container.querySelector(".overflow-y-auto")!);
+      await user.click(screen.getByRole("menuitem", { name: "New File" }));
+      await user.type(screen.getByRole("textbox", { name: "Entry name" }), "todo.md{Enter}");
+
+      const results = screen.getByRole("tree", { name: "Results", hidden: true });
+      expect(await within(results).findByRole("treeitem", { name: /^todo\.md/, hidden: true })).toBeInTheDocument();
+    });
+
+    it("searches with Find in Files, taking the editor's selection on one line", async () => {
+      const user = userEvent.setup();
+      render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
+      const editor = await openRawReadme(user);
+      // The editor's selection, as the browser holds it: the first line, "# Hello Vista".
+      const line = editor.querySelector(".cm-line")!;
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+
+      await user.keyboard("{Control>}{Shift>}f{/Shift}{/Control}");
+
+      const field = screen.getByRole("textbox", { name: "Search files" });
+      expect(field).toHaveValue("# Hello Vista");
+      expect(field).toHaveFocus();
+      const results = screen.getByRole("tree", { name: "Results" });
+      expect(await within(results).findByRole("treeitem", { name: /readme\.md/ })).toBeInTheDocument();
     });
   });
 
