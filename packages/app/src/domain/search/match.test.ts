@@ -144,9 +144,14 @@ describe("searchFiles matches", () => {
     expect(result?.matches.map((match) => [match.field, match.location])).toEqual([
       ["name", null],
       ["path", null],
-      ["path", null],
       ["content", { kind: "text", line: 1, column: 3 }],
     ]);
+  });
+
+  it("lists a word in the file's name once, under Name, not again under Path", () => {
+    const [result] = results(search([file("notes/todo.md", "")], "todo"));
+    expect(result?.matches.map((match) => [match.field, match.offset])).toEqual([["name", 0]]);
+    expect(paths(search([file("notes/todo.md", "")], "path:todo"))).toEqual(["notes/todo.md"]);
   });
 
   it(`stops at ${MAX_RESULT_MATCHES.toLocaleString("en")} matches and says so`, () => {

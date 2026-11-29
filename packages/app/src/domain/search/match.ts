@@ -153,7 +153,7 @@ export function searchFiles(
     if (!isFound || !isFiltered) {
       continue;
     }
-    const merged = mergeSameMatches(found);
+    const merged = mergeSameMatches(found, file.path);
     const matches = merged.slice(0, maxMatches - matchCount);
     matchCount += matches.length;
     results.push({
@@ -237,12 +237,23 @@ function previewOf(text: string, offset: number, length: number): MatchPreview {
 /**
  * Keeps one of the matches that are the same text in the file, such as a heading's word found in
  * both `heading` and `content`: the one in the field that weighs most, whose label says why the file
- * matched, so the match is listed, weighed, and replaced once.
+ * matched, so the match is listed, weighed, and replaced once. A word in the file's name is
+ * listed under Name and not again under Path.
  */
-function mergeSameMatches(found: readonly FieldMatch[]): FieldMatch[] {
+function mergeSameMatches(found: readonly FieldMatch[], path: string): FieldMatch[] {
+  // A match in the path's file name is the `name` match again; only the folders part counts as `path`.
+  const nameStart = path.lastIndexOf("/") + 1;
+  const names = new Set(
+    found.filter((match) => match.field === "name").map((match) => `${match.offset}:${match.length}`),
+  );
+  const isNameAgain = (match: FieldMatch) =>
+    match.field === "path" && match.offset >= nameStart && names.has(`${match.offset - nameStart}:${match.length}`);
   const kept = new Map<string, FieldMatch>();
   const unplaced: FieldMatch[] = [];
   for (const match of found) {
+    if (isNameAgain(match)) {
+      continue;
+    }
     if (match.location?.kind !== "text") {
       unplaced.push(match);
       continue;
