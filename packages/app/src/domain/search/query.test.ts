@@ -88,6 +88,12 @@ describe("parseQuery filters", () => {
     expect(query.problems).toEqual([{ kind: "unknown-key", key: "colr" }]);
   });
 
+  it("leaves out a filter whose value can't be read, rather than searching it as text", () => {
+    const query = parse("meeting modified:soon");
+    expect(query.terms).toEqual([{ text: "meeting", isPhrase: false, isExcluded: false }]);
+    expect(query.filters).toEqual([]);
+  });
+
   it("says a filter with no value takes one", () => {
     expect(parse("in: tag:").problems).toEqual([
       { kind: "unreadable-value", key: "in" },
@@ -162,6 +168,11 @@ describe("parseQuery regular expressions", () => {
     expect(query.pattern).toBe("fo+  bar (x|y)");
     expect(query.terms).toEqual([]);
     expect(query.filters).toEqual([{ key: "type", values: ["md"], isExcluded: false }]);
+  });
+
+  it("keeps the spaces at either end of the pattern, but not those beside a filter taken out", () => {
+    expect(parse(" foo ", { isRegex: true }).pattern).toBe(" foo ");
+    expect(parse("type:md foo  type:txt", { isRegex: true }).pattern).toBe("foo");
   });
 
   it("reads in\\: as a literal in: in the pattern", () => {

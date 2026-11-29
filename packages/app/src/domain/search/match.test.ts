@@ -159,6 +159,12 @@ describe("searchFiles matches", () => {
     const outcome = search(many, "a");
     expect(outcome).toMatchObject({ kind: "results", matchCount: MAX_RESULT_MATCHES, isTruncated: true });
   });
+
+  it(`doesn't say it stopped when exactly ${MAX_RESULT_MATCHES.toLocaleString("en")} matches were found`, () => {
+    const files = [file("full.txt", "a ".repeat(MAX_RESULT_MATCHES)), file("other.txt", "b")];
+    const outcome = search(files, "a");
+    expect(outcome).toMatchObject({ kind: "results", matchCount: MAX_RESULT_MATCHES, isTruncated: false });
+  });
 });
 
 describe("searchFiles relevance", () => {
@@ -186,6 +192,11 @@ describe("searchFiles regular expressions", () => {
   it("matches one line at a time, so a match never crosses a line break", () => {
     const [result] = results(search([file("x", "ab\ncd")], "b.c|a.", { isRegex: true }));
     expect(result?.matches.map((match) => [match.field, match.offset])).toEqual([["content", 0]]);
+  });
+
+  it("starts each file's lines afresh after showing another file's match", () => {
+    const files = [file("one.txt", "hit\nx"), file("two.txt", "ab\ncd")];
+    expect(paths(search(files, "hit|b\\sc", { isRegex: true }))).toEqual(["one.txt"]);
   });
 
   it("says a pattern that isn't valid and searches nothing", () => {

@@ -91,9 +91,14 @@ export function parseQuery(text: string, { isRegex, fieldNames, now }: ParseQuer
   const query: ParsedQuery = { terms: [], pattern: null, filters: [], problems: [] };
   const textTokens: { raw: string; start: number; end: number }[] = [];
   for (const token of tokenize(text)) {
+    const problemCount = query.problems.length;
     const filter = readFilterToken(token.raw, { fieldNames, now }, query.problems);
     if (filter) {
       query.filters.push(filter);
+      continue;
+    }
+    if (query.problems.slice(problemCount).some((problem) => problem.kind === "unreadable-value")) {
+      // A filter whose value can't be read is left out, not searched as text.
       continue;
     }
     // `in\:` writes a literal `in:`, which is not a filter.
@@ -129,19 +134,24 @@ function tokenize(text: string): Token[] {
   return tokens;
 }
 
-/** The text that isn't a filter, as typed; where filters were taken out, one space joins what is left. */
+/**
+ * The text that isn't a filter, as typed, with its spaces at either end; where filters were taken
+ * out, one space joins what is left.
+ */
 function joinPattern(text: string, tokens: readonly Token[]): string | null {
   if (tokens.length === 0) {
     return null;
   }
-  let pattern = tokens[0]!.raw;
+  const before = text.slice(0, tokens[0]!.start);
+  const after = text.slice(tokens.at(-1)!.end);
+  let pattern = (/^\s*$/u.test(before) ? before : "") + tokens[0]!.raw;
   for (let index = 1; index < tokens.length; index += 1) {
     const previous = tokens[index - 1]!;
     const token = tokens[index]!;
     const between = text.slice(previous.end, token.start);
     pattern += (/^\s+$/u.test(between) ? between : " ") + token.raw;
   }
-  return pattern;
+  return pattern + (/^\s*$/u.test(after) ? after : "");
 }
 
 function termOf(raw: string): QueryTerm[] {
