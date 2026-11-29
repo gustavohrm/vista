@@ -266,7 +266,7 @@ There is no breadcrumb above the document: the path bar shows the whole path ins
 
 The same picker runs commands. `Ctrl+Shift+P`, or typing `>` first, lists every command as `Category: Command` with its shortcut, a check mark on a toggle that is on, and commands that cannot run now dimmed; Enter does not run those. The query fuzzy-matches the same way as for files. A chosen command runs after the picker has closed and focus is back where it was, so Edit commands act on the editor the picker was opened from. The field in the title bar always opens the picker on files; it never changes meaning with the app's state. With no workspace open the picker says `Open a folder to find its files. Type > for commands.` A footer in the picker names its keys.
 
-Searching inside file contents is not built; it is planned as a separate feature with its own view behind the rail's **Search** button. Finding a file by name stays here, because jumping to a known file has to be instant and the two tasks rank results differently.
+Searching inside file contents is the [Search view](search.md#the-search-view), behind the rail's **Search** button. Finding a file by name stays here, because jumping to a known file has to be instant and the two tasks rank results differently.
 
 ### Path and status bar
 

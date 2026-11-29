@@ -110,7 +110,8 @@ export function useWorkspaceSearch({
   }, []);
 
   const engineRef = useRef<{ port: IndexWorkerPort; indexer: SearchIndexer } | null>(null);
-  const isSyncingRef = useRef(false);
+  /** The sync that runs now, if any; only it clears this, so a sync a stopped worker left can't. */
+  const isSyncingRef = useRef<object | null>(null);
   const isSyncAgainRef = useRef(false);
 
   const startEngine = useCallback(() => {
@@ -130,6 +131,8 @@ export function useWorkspaceSearch({
     return engineRef.current;
   }, [createPort, publish, workspace]);
 
+  /** The unsaved edits the index holds, by buffer key. */
+  const bufferedRef = useRef(new Map<string, SearchableBuffer>());
   const syncRef = useRef<() => Promise<void>>(async () => {});
   /** Runs an index task; a worker that stopped is started again and the index built again. */
   const runRef = useRef<(task: (indexer: SearchIndexer) => Promise<unknown>) => Promise<void>>(async () => {});
@@ -146,9 +149,20 @@ export function useWorkspaceSearch({
       }
       console.error("The search index stopped:", error);
       engine.port.terminate();
-      startEngine();
+      const replacement = startEngine();
       publish({ isRestarting: true, counts: null }, true);
-      isSyncingRef.current = false;
+      // The new index gets the unsaved edits before the disk, which a sync then leaves them in place of.
+      const byId = new Map(foldersRef.current.map(({ folder }) => [folder.id, folder]));
+      await Promise.all(
+        [...bufferedRef.current.values()].map(async (buffer) => {
+          const folder = byId.get(buffer.folderId);
+          if (folder) {
+            // A failure here stops the new worker, which the sync below notices.
+            await replacement.indexer.setBuffer(folder, buffer.path, buffer.content).catch(() => {});
+          }
+        }),
+      );
+      isSyncingRef.current = null;
       await syncRef.current();
     }
   };
@@ -157,7 +171,8 @@ export function useWorkspaceSearch({
       isSyncAgainRef.current = true;
       return;
     }
-    isSyncingRef.current = true;
+    const run = {};
+    isSyncingRef.current = run;
     try {
       do {
         isSyncAgainRef.current = false;
@@ -177,9 +192,11 @@ export function useWorkspaceSearch({
             true,
           );
         });
-      } while (isSyncAgainRef.current);
+      } while (isSyncAgainRef.current && isSyncingRef.current === run);
     } finally {
-      isSyncingRef.current = false;
+      if (isSyncingRef.current === run) {
+        isSyncingRef.current = null;
+      }
     }
   };
 
@@ -189,12 +206,11 @@ export function useWorkspaceSearch({
     if (!isOpen) {
       return undefined;
     }
-    const engine = startEngine();
+    startEngine();
     return () => {
-      engine.port.terminate();
-      if (engineRef.current === engine) {
-        engineRef.current = null;
-      }
+      // The engine now, which is a replacement if a worker stopped.
+      engineRef.current?.port.terminate();
+      engineRef.current = null;
       nextRef.current = IDLE;
       setState(IDLE);
     };
@@ -246,7 +262,6 @@ export function useWorkspaceSearch({
   }, [isOpen]);
 
   // Unsaved edits are searched in place of the file; once saved, dropped, or closed, the file is read again.
-  const bufferedRef = useRef(new Map<string, SearchableBuffer>());
   useEffect(() => {
     const timer = setTimeout(() => {
       const byId = new Map(foldersRef.current.map(({ folder }) => [folder.id, folder]));

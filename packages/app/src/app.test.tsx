@@ -1068,6 +1068,19 @@ describe("App", () => {
       expect(await within(results).findByRole("treeitem", { name: /^todo\.md/, hidden: true })).toBeInTheDocument();
     });
 
+    it("goes back to the tree to name a new file asked for while Search shows", async () => {
+      const user = userEvent.setup();
+      render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
+      await openFolderFromWelcome(user);
+      const rail = screen.getByRole("navigation", { name: "Activity bar" });
+      await user.click(within(rail).getByRole("button", { name: "Search" }));
+
+      await runFromPalette(user, "File: New File");
+
+      expect(await screen.findByRole("textbox", { name: "Entry name" })).toBeVisible();
+      expect(within(rail).getByRole("button", { name: "Explorer" })).toHaveAttribute("aria-current", "true");
+    });
+
     it("searches with Find in Files, taking the editor's selection on one line", async () => {
       const user = userEvent.setup();
       render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);

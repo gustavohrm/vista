@@ -89,6 +89,47 @@ describe("useWorkspaceSearch", () => {
     await waitFor(() => expect(paths("changed")).resolves.toEqual(["a.md"]));
   });
 
+  it("gives a restarted index the unsaved edits, and ends the restarted worker when the workspace closes", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const ports: IndexWorkerPort[] = [];
+    let isStopped = false;
+    const createPort = () => {
+      const port = createInThreadIndexPort();
+      const isFirst = ports.length === 0;
+      const wrapped: IndexWorkerPort = {
+        ...port,
+        send: (request) => (isFirst && isStopped ? Promise.reject(new Error("stopped")) : port.send(request)),
+        terminate: vi.fn(port.terminate),
+      };
+      ports.push(wrapped);
+      return wrapped;
+    };
+    const workspace = createMemoryWorkspace({ "a.md": "on disk", "b.md": "other" });
+    const rendered = renderHook(
+      ({ folders, buffers }: { folders: SearchableFolder[]; buffers: SearchableBuffer[] }) =>
+        useWorkspaceSearch({ workspace, folders, buffers, maxBytes: 1_000_000, createPort }),
+      { initialProps: { folders: FOLDERS, buffers: [] as SearchableBuffer[] } },
+    );
+    const paths = async (text: string) => {
+      const answer = await rendered.result.current.search({ ...WORDS, text });
+      return answer?.outcome.kind === "results" ? answer.outcome.files.map((file) => file.path) : null;
+    };
+    await waitFor(() => expect(rendered.result.current.counts?.files).toBe(2));
+    const buffers = [{ key: "k", folderId: folder.id, path: "a.md", content: "typed", isDirty: true }];
+    rendered.rerender({ folders: FOLDERS, buffers });
+    await waitFor(() => expect(paths("typed")).resolves.toEqual(["a.md"]));
+
+    isStopped = true;
+    act(() => rendered.result.current.fileChanged(folder, "b.md"));
+    await waitFor(() => expect(ports).toHaveLength(2));
+    await waitFor(() => expect(rendered.result.current.counts?.files).toBe(2));
+    await expect(paths("typed")).resolves.toEqual(["a.md"]);
+
+    rendered.rerender({ folders: [], buffers });
+    expect(ports[1]!.terminate).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it("starts a stopped index again and builds it from the disk", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     let isFirst = true;

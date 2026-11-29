@@ -2430,9 +2430,10 @@ function AppShell({ adapter }: AppProps) {
   }, []);
 
   const requestNewEntry = useCallback((kind: NewEntryRequest["kind"]) => {
-    // The name is typed in the explorer, so it comes back from behind Settings, as `showExplorer` does.
+    // The name is typed in the explorer, so it comes back from behind Settings or Search, as `showExplorer` does.
     setSettingsSection(null);
     setIsSidebarOpen(true);
+    setIsSearchShown(false);
     setNewEntryRequest((previous) => ({ kind, serial: (previous?.serial ?? 0) + 1 }));
   }, []);
 

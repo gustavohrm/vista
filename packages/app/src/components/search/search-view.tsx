@@ -593,10 +593,9 @@ function FileRow({
         }}
         className="text-text-faint flex size-5 flex-none items-center justify-center"
       >
-        <i
-          className={`ic-chevron-right text-sm transition-transform duration-100 ${row.isCollapsed ? "" : "rotate-90"}`}
-          aria-hidden="true"
-        />
+        <span className={`flex transition-transform duration-100 ${row.isCollapsed ? "" : "rotate-90"}`}>
+          <i className="ic-chevron-right text-sm" aria-hidden="true" />
+        </span>
       </button>
       <FileIcon extension={extension} className="text-text-faint flex-none text-sm" />
       <span className="min-w-0 truncate">
