@@ -17,4 +17,6 @@ export default defineConfig({
     emptyOutDir: true,
   },
   plugins: [react(), tailwindcss(), iconsPlugin],
+  // The search index's worker loads each format's reader on demand, which needs module output.
+  worker: { format: "es" },
 });
