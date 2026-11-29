@@ -1158,6 +1158,17 @@ describe("App", () => {
         expect(within(explorerPanel()).getByRole("button", { name: "readme.md" })).toBeVisible();
       });
 
+      it("shows the whole tree again to name a new file", async () => {
+        const user = userEvent.setup();
+        await showResultsInExplorer(user, "plain");
+
+        await runFromPalette(user, "File: New File");
+
+        expect(await screen.findByRole("textbox", { name: "Entry name" })).toBeVisible();
+        expect(within(explorerPanel()).queryByText("Showing search results")).not.toBeInTheDocument();
+        expect(within(explorerPanel()).getByRole("button", { name: "readme.md" })).toBeVisible();
+      });
+
       it("follows the query while filtered, and shows the whole tree once the query is emptied", async () => {
         const user = userEvent.setup();
         const field = await showResultsInExplorer(user, "plain");

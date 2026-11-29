@@ -193,10 +193,14 @@ export function Sidebar({
   // Read when a request arrives, so only a new request starts a new entry, not a change of folders.
   const firstFolderIdRef = useRef(firstFolderId);
   firstFolderIdRef.current = firstFolderId;
+  // A new entry is named in the whole tree: the filter could hide its folder, and the entry is no result.
+  const onClearSearchResultsRef = useRef(onClearSearchResults);
+  onClearSearchResultsRef.current = onClearSearchResults;
 
   useEffect(() => {
     const folderId = firstFolderIdRef.current;
     if (newEntryRequest && folderId !== undefined) {
+      onClearSearchResultsRef.current?.();
       setPendingNewEntry({
         folderId,
         parentPath: "",
@@ -286,6 +290,7 @@ export function Sidebar({
   };
 
   const handleNewEntry = ({ folderId, path }: ExplorerEntry, kind: PendingNewEntry["kind"]) => {
+    onClearSearchResults?.();
     setCollapsedFolderIds((prev) => without(prev, folderId));
     if (path !== "") {
       const key = documentKey(folderId, path);
