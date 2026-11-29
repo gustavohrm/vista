@@ -67,20 +67,55 @@ export function createSearchIndexer({ workspace, index, maxBytes }: SearchIndexe
   const indexed = new Map<string, { stat: FileStat; isTooLarge: boolean }>();
   /** Files indexed from unsaved edits, which a sync leaves alone. */
   const buffered = new Set<string>();
-  /** When Vista last wrote each file to the index, counted in `writes`, so a sync doesn't drop a file written after it listed. */
+  /**
+   * When Vista last changed each file, directory, or folder (keyed by its id), counted in `writes`,
+   * so a sync doesn't drop a file written after it listed, and a read a later change overtook is dropped.
+   */
   const writtenAt = new Map<string, number>();
   let writes = 0;
   const wrote = (key: string) => {
     writes += 1;
     writtenAt.set(key, writes);
   };
+  /** How many syncs run now, and whether Vista moved something during one, which its listing may miss. */
+  let syncs = 0;
+  let isMovedDuringSync = false;
 
-  async function indexFile(folder: WorkspaceFolder, path: string, known: FileStat | null): Promise<void> {
+  /** Whether Vista changed the file, a directory holding it, or its folder after write `since`. */
+  function isChangedSince(folder: WorkspaceFolder, path: string, since: number): boolean {
+    if ((writtenAt.get(folder.id) ?? 0) > since) {
+      return true;
+    }
+    for (let at = path; ; at = at.slice(0, at.lastIndexOf("/"))) {
+      if ((writtenAt.get(keyOf(folder, at)) ?? 0) > since) {
+        return true;
+      }
+      if (!at.includes("/")) {
+        return false;
+      }
+    }
+  }
+
+  /**
+   * Indexes a file from disk, unless Vista changed it after write `since`, before or during the read,
+   * so an older read never lands after a newer change.
+   */
+  async function indexFile(
+    folder: WorkspaceFolder,
+    path: string,
+    known: FileStat | null,
+    since: number,
+  ): Promise<void> {
     const key = keyOf(folder, path);
-    if (buffered.has(key)) {
+    // Unsaved edits stay in place of the disk's text.
+    const isCurrent = () => !buffered.has(key) && !isChangedSince(folder, path, since);
+    if (!isCurrent()) {
       return;
     }
     const stat = known ?? (await workspace.stat(folder, path));
+    if (!isCurrent()) {
+      return;
+    }
     if (stat === null) {
       indexed.delete(key);
       await index.send({ type: "remove", folderId: folder.id, path });
@@ -92,25 +127,91 @@ export function createSearchIndexer({ workspace, index, maxBytes }: SearchIndexe
       return;
     }
     const contents = await workspace.readFile(folder, path);
-    if (buffered.has(key)) {
-      // Unsaved edits came in during the read; they stay in place of the disk's text.
+    if (!isCurrent()) {
       return;
     }
     indexed.set(key, { stat: contents.stat, isTooLarge: false });
     await index.send({ type: "index", folderId: folder.id, path, bytes: contents.bytes, ...versionOf(contents.stat) });
   }
 
-  /** Indexes a file, treating one that vanished or can't be read as not there, with a warning for the latter. */
-  async function indexOrDrop(folder: WorkspaceFolder, path: string, known: FileStat | null): Promise<void> {
+  /**
+   * Indexes a file, treating one that vanished as not there, and skipping one that can't be read,
+   * with a warning, so the footer counts it.
+   */
+  async function indexOrDrop(
+    folder: WorkspaceFolder,
+    path: string,
+    known: FileStat | null,
+    since: number,
+  ): Promise<void> {
     try {
-      await indexFile(folder, path, known);
+      await indexFile(folder, path, known, since);
     } catch (error) {
-      if (!(error instanceof WorkspaceError && error.kind === "not-found")) {
-        console.warn("Failed to index a file:", error);
+      const key = keyOf(folder, path);
+      if (buffered.has(key) || isChangedSince(folder, path, since)) {
+        return;
       }
-      indexed.delete(keyOf(folder, path));
-      await index.send({ type: "remove", folderId: folder.id, path });
+      indexed.delete(key);
+      if (error instanceof WorkspaceError && error.kind === "not-found") {
+        await index.send({ type: "remove", folderId: folder.id, path });
+      } else {
+        console.warn("Failed to index a file:", error);
+        await index.send({ type: "skip-unreadable", folderId: folder.id, path });
+      }
     }
+  }
+
+  async function syncOnce(
+    folders: readonly WorkspaceFolder[],
+    onProgress?: (progress: IndexProgress) => void,
+  ): Promise<SyncResult> {
+    const startedAt = writes;
+    const listings = await Promise.all(folders.map(async (folder) => ({ folder, listing: await listFiles(folder) })));
+    const files = listings.flatMap(({ folder, listing }) => (listing?.files ?? []).map((path) => ({ folder, path })));
+    let done = 0;
+    onProgress?.({ done, total: files.length });
+    await forEachLimited(files, MAX_CONCURRENT_READS, async ({ folder, path }) => {
+      const key = keyOf(folder, path);
+      if (!buffered.has(key) && !isChangedSince(folder, path, startedAt)) {
+        const stat = await workspace.stat(folder, path).catch(() => null);
+        const known = indexed.get(key);
+        if (
+          stat === null ||
+          known === undefined ||
+          !sameVersion(known.stat, stat) ||
+          known.isTooLarge !== stat.size > maxBytes()
+        ) {
+          await indexOrDrop(folder, path, stat, startedAt);
+        }
+      }
+      done += 1;
+      onProgress?.({ done, total: files.length });
+    });
+    // A folder that left while this pass ran keeps nothing; its removal dropped it.
+    const current = listings.filter(({ folder }) => (writtenAt.get(folder.id) ?? 0) <= startedAt);
+    const listed = current.flatMap(({ folder, listing }) => (listing === null ? [] : [{ folder, listing }]));
+    const answers = await Promise.all(
+      listed.map(({ folder, listing }) => {
+        const present = new Set(listing.files);
+        // Keeps what the listing can't show is gone: files with unsaved edits, files Vista wrote
+        // after the listing started, and files inside directories that couldn't be listed.
+        for (const key of [...indexed.keys(), ...buffered]) {
+          const path = pathOf(folder, key);
+          if (
+            path !== null &&
+            (buffered.has(key) ||
+              (writtenAt.get(key) ?? 0) > startedAt ||
+              listing.unreadable.some((directory) => isAtOrInside(path, directory)))
+          ) {
+            present.add(path);
+          }
+        }
+        forgetMissing(folder, present);
+        return index.send({ type: "keep-only", folderId: folder.id, paths: [...present] });
+      }),
+    );
+    const unreadable = listed.reduce((total, { listing }) => total + listing.unreadable.length, 0);
+    return { unreachableFolders: current.length - listed.length + unreadable, counts: answers.at(-1) ?? null };
   }
 
   async function listFiles(folder: WorkspaceFolder): Promise<Listing | null> {
@@ -123,58 +224,28 @@ export function createSearchIndexer({ workspace, index, maxBytes }: SearchIndexe
   }
 
   return {
-    async sync(folders, onProgress) {
+    async sync(targets, onProgress) {
       const startedAt = writes;
-      const listings = await Promise.all(folders.map(async (folder) => ({ folder, listing: await listFiles(folder) })));
-      const files = listings.flatMap(({ folder, listing }) => (listing?.files ?? []).map((path) => ({ folder, path })));
-      let done = 0;
-      onProgress?.({ done, total: files.length });
-      await forEachLimited(files, MAX_CONCURRENT_READS, async ({ folder, path }) => {
-        const key = keyOf(folder, path);
-        if (!buffered.has(key)) {
-          const stat = await workspace.stat(folder, path).catch(() => null);
-          const known = indexed.get(key);
-          if (
-            stat === null ||
-            known === undefined ||
-            !sameVersion(known.stat, stat) ||
-            known.isTooLarge !== stat.size > maxBytes()
-          ) {
-            await indexOrDrop(folder, path, stat);
-          }
-        }
-        done += 1;
-        onProgress?.({ done, total: files.length });
-      });
-      const listed = listings.flatMap(({ folder, listing }) => (listing === null ? [] : [{ folder, listing }]));
-      const answers = await Promise.all(
-        listed.map(({ folder, listing }) => {
-          const present = new Set(listing.files);
-          // Keeps what the listing can't show is gone: files with unsaved edits, files Vista wrote
-          // after the listing started, and files inside directories that couldn't be listed.
-          for (const key of [...indexed.keys(), ...buffered]) {
-            const path = pathOf(folder, key);
-            if (
-              path !== null &&
-              (buffered.has(key) ||
-                (writtenAt.get(key) ?? 0) > startedAt ||
-                listing.unreadable.some((directory) => isAtOrInside(path, directory)))
-            ) {
-              present.add(path);
-            }
-          }
-          forgetMissing(folder, present);
-          return index.send({ type: "keep-only", folderId: folder.id, paths: [...present] });
-        }),
-      );
-      const unreadable = listed.reduce((total, { listing }) => total + listing.unreadable.length, 0);
-      return { unreachableFolders: listings.length - listed.length + unreadable, counts: answers.at(-1) ?? null };
+      syncs += 1;
+      try {
+        let result: SyncResult;
+        do {
+          isMovedDuringSync = false;
+          // A folder that left during the sync isn't listed again, so its files don't come back.
+          const folders = targets.filter((folder) => (writtenAt.get(folder.id) ?? 0) <= startedAt);
+          // oxlint-disable-next-line eslint/no-await-in-loop -- a pass after a move lists what the last one missed
+          result = await syncOnce(folders, onProgress);
+        } while (isMovedDuringSync);
+        return result;
+      } finally {
+        syncs -= 1;
+      }
     },
 
     async refreshFile(folder, path) {
       buffered.delete(keyOf(folder, path));
       wrote(keyOf(folder, path));
-      await indexOrDrop(folder, path, null);
+      await indexOrDrop(folder, path, null, writes);
     },
 
     async setBuffer(folder, path, text) {
@@ -207,6 +278,11 @@ export function createSearchIndexer({ workspace, index, maxBytes }: SearchIndexe
       for (const [key] of movedKeys(folder, [...indexed.keys(), ...buffered], to, to)) {
         wrote(key);
       }
+      // A read of either path still running is out of date now, and a running sync may have listed
+      // the old paths, so it lists again once it is done.
+      wrote(keyOf(folder, from));
+      wrote(keyOf(folder, to));
+      isMovedDuringSync = syncs > 0;
       if (changesFormat && indexed.has(keyOf(folder, to))) {
         // A file renamed to another format is read by that format's reader, or no longer indexed.
         await index.send({ type: "remove", folderId: folder.id, path: from });
@@ -222,11 +298,13 @@ export function createSearchIndexer({ workspace, index, maxBytes }: SearchIndexe
         buffered.delete(key);
         writtenAt.delete(key);
       }
+      wrote(keyOf(folder, path));
       await index.send({ type: "remove", folderId: folder.id, path });
     },
 
     async removeFolder(folder) {
       forgetMissing(folder, new Set());
+      wrote(folder.id);
       await index.send({ type: "remove-folder", folderId: folder.id });
     },
   };

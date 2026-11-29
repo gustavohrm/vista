@@ -11,7 +11,11 @@ function fakeWorker() {
   return { worker, answer };
 }
 
-const counts = { files: 1, skipped: { "too-large": 0, binary: 0, "no-reader": 0, "over-memory": 0 }, textBytes: 2 };
+const counts = {
+  files: 1,
+  skipped: { "too-large": 0, binary: 0, "no-reader": 0, unreadable: 0, "over-memory": 0 },
+  textBytes: 2,
+};
 
 describe("createIndexWorkerPort", () => {
   it("resolves each request with its own answer", async () => {

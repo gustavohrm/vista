@@ -13,6 +13,7 @@ export type IndexRequest =
       createdAt: number | null;
     }
   | { type: "skip-too-large"; folderId: string; path: string }
+  | { type: "skip-unreadable"; folderId: string; path: string }
   | { type: "remove"; folderId: string; path: string }
   | { type: "move"; folderId: string; from: string; to: string }
   | { type: "remove-folder"; folderId: string }
@@ -50,6 +51,9 @@ export async function handleIndexRequest(index: SearchIndex, request: IndexReque
     }
     case "skip-too-large":
       index.skip(request.folderId, request.path, "too-large");
+      break;
+    case "skip-unreadable":
+      index.skip(request.folderId, request.path, "unreadable");
       break;
     case "remove":
       index.remove(request.folderId, request.path);

@@ -9,7 +9,7 @@ export const MAX_INDEX_TEXT_BYTES = 256 * 1024 * 1024;
 const BYTES_PER_CODE_UNIT = 2;
 
 /** Why a file was left out of the index, which the Search view's footer counts. */
-export type SkipReason = "too-large" | "binary" | "no-reader" | "over-memory";
+export type SkipReason = "too-large" | "binary" | "no-reader" | "unreadable" | "over-memory";
 
 /** A file as the index holds it. */
 export interface IndexedFile {
@@ -39,7 +39,13 @@ export class SearchIndex {
   readonly #files = new Map<string, IndexedFile & { textBytes: number }>();
   readonly #skipped = new Map<string, { folderId: string; path: string; reason: SkipReason }>();
   #textBytes = 0;
-  readonly #skippedBy: Record<SkipReason, number> = { "too-large": 0, binary: 0, "no-reader": 0, "over-memory": 0 };
+  readonly #skippedBy: Record<SkipReason, number> = {
+    "too-large": 0,
+    binary: 0,
+    "no-reader": 0,
+    unreadable: 0,
+    "over-memory": 0,
+  };
 
   /**
    * Holds a file, replacing what was held for it. A file whose text would take the index past
