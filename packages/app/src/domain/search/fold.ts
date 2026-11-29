@@ -11,6 +11,7 @@ export interface FoldedText {
 /** Text that folds by lowercasing alone, as most notes are. */
 const ASCII = /^\p{ASCII}*$/u;
 const MARKS = /\p{M}/gu;
+const FINAL_SIGMA = /ς/g;
 const folds = new Map<string, string>();
 const caseKeepingFolds = new Map<string, string>();
 
@@ -72,6 +73,8 @@ export function originalSpan(folded: FoldedText, from: number, to: number): { fr
 }
 
 function foldCharacter(character: string, isMatchCase: boolean): string {
-  const cased = isMatchCase ? character : character.toLowerCase();
-  return cased.normalize("NFD").replace(MARKS, "");
+  // A final sigma is the sigma a capital lowercases to, as lowercasing a whole word gives.
+  const cased = isMatchCase ? character : character.toLowerCase().replace(FINAL_SIGMA, "σ");
+  // Composing again after the accents are out keeps a Hangul syllable one character, not its letters.
+  return cased.normalize("NFD").replace(MARKS, "").normalize("NFC");
 }
