@@ -412,6 +412,7 @@
     "collapseAll": "Recolher tudo",
     "fileActions": "Ações do arquivo",
     "removeFolder": "Remover pasta do espaço de trabalho",
+    "findInFolder": "Pesquisar na pasta",
     "loading": "Carregando…",
     "unreadableFolder": "O Vista não consegue ler esta pasta, então os arquivos dela não são listados",
     "needsPermission": "O Vista precisa da sua permissão para abrir esta pasta de novo.",

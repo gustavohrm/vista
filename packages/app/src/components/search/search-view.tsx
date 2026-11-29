@@ -11,6 +11,7 @@ import {
   type UIEvent,
 } from "react";
 
+import { joinFilterValues, setFilterText } from "../../domain/search/filter-text";
 import { MAX_RESULT_MATCHES, type FieldMatch, type FileResult, type SearchFolder } from "../../domain/search/match";
 import { parseQuery, type QueryProblem } from "../../domain/search/query";
 import type { IndexCounts } from "../../domain/search/search-index";
@@ -43,10 +44,15 @@ export interface SearchToggles {
 
 export const DEFAULT_SEARCH_TOGGLES: SearchToggles = { isRegex: false, isMatchCase: false, isWholeWord: false };
 
-/** A request to put focus in the field, as Find in Files makes, with the text to search when it brings one. */
+/**
+ * A request to put focus in the field, as Find in Files makes, with the text to search when it
+ * brings one, or the folder to set `in:` to, as Find in Folder makes.
+ */
 export interface SearchFocusRequest {
   serial: number;
   text: string | null;
+  /** A folder as an `in:` value names it, as `Work` or `Work/notes`. */
+  folder?: string;
 }
 
 type Row =
@@ -172,20 +178,25 @@ export function SearchView({
   const onFocusHandledRef = useRef(onFocusHandled);
   onFocusHandledRef.current = onFocusHandled;
   const requestedText = focusRequest?.text ?? null;
+  const requestedFolder = focusRequest?.folder;
   useEffect(() => {
     if (serial === undefined) {
       return;
     }
-    if (requestedText !== null && requestedText !== textRef.current) {
-      setText(requestedText);
+    const next =
+      requestedFolder === undefined
+        ? requestedText
+        : setFilterText(textRef.current, "in", joinFilterValues([requestedFolder]));
+    if (next !== null && next !== textRef.current) {
+      setText(next);
       clearTimeout(typingTimerRef.current);
       setCollapsed(new Set());
-      void run(requestedText, togglesRef.current);
+      void run(next, togglesRef.current);
     }
     fieldRef.current?.focus();
     fieldRef.current?.select();
     onFocusHandledRef.current();
-  }, [serial, requestedText, run]);
+  }, [serial, requestedText, requestedFolder, run]);
 
   const results = answer?.outcome.kind === "results" ? answer.outcome : null;
   const files = useMemo(() => sortResults(results?.files ?? [], sort), [results, sort]);

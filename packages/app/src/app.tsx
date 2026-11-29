@@ -2544,12 +2544,15 @@ function AppShell({ adapter }: AppProps) {
     setIsSearchShown(false);
   }, []);
   const clearSearchFocus = useCallback(() => setSearchFocus(null), []);
-  /** Shows the Search view with focus in its field, searching `text` when it is given. */
-  const showSearch = useCallback((text: string | null = null) => {
+  /**
+   * Shows the Search view with focus in its field, searching `text` when it is given, or with `in:`
+   * set to `folder`, as an `in:` value names it.
+   */
+  const showSearch = useCallback((text: string | null = null, folder?: string) => {
     setSettingsSection(null);
     setIsSidebarOpen(true);
     setIsSearchShown(true);
-    setSearchFocus((previous) => ({ serial: (previous?.serial ?? 0) + 1, text }));
+    setSearchFocus((previous) => ({ serial: (previous?.serial ?? 0) + 1, text, folder }));
   }, []);
   useEffect(() => {
     // Below md the explorer drawer covers the frame, so it steps aside for Settings, however it opened.
@@ -3203,6 +3206,12 @@ function AppShell({ adapter }: AppProps) {
                     ? (folderId) => void handleRemoveFolder(folderId)
                     : undefined
                 }
+                onFindInFolder={(entry) => {
+                  const name = workspace.folders.find((folder) => folder.id === entry.folderId)?.name;
+                  if (name !== undefined) {
+                    showSearch(null, entry.path === "" ? name : `${name}/${entry.path}`);
+                  }
+                }}
                 onAllowAccess={(folderId) => void handleAllowAccess(folderId)}
                 onLocate={(folderId) => void handleLocate(folderId)}
                 newEntryRequest={newEntryRequest}

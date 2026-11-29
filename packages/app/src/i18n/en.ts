@@ -429,6 +429,7 @@ const en = {
     collapseAll: "Collapse All",
     fileActions: "File actions",
     removeFolder: "Remove Folder from Workspace",
+    findInFolder: "Find in Folder",
     loading: "Loading…",
     unreadableFolder: "Vista can't read this folder, so its files aren't listed",
     needsPermission: "Vista needs your permission to open this folder again.",

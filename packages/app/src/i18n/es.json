@@ -412,6 +412,7 @@
     "collapseAll": "Contraer todo",
     "fileActions": "Acciones del archivo",
     "removeFolder": "Quitar carpeta del espacio de trabajo",
+    "findInFolder": "Buscar en la carpeta",
     "loading": "Cargando…",
     "unreadableFolder": "Vista no puede leer esta carpeta, así que sus archivos no se muestran",
     "needsPermission": "Vista necesita tu permiso para volver a abrir esta carpeta.",

@@ -1100,6 +1100,28 @@ describe("App", () => {
       const results = screen.getByRole("tree", { name: "Results" });
       expect(await within(results).findByRole("treeitem", { name: /readme\.md/ })).toBeInTheDocument();
     });
+
+    it("searches a folder with Find in Folder, from a folder's row and a root row", async () => {
+      const user = userEvent.setup();
+      const readTree = vi
+        .fn()
+        .mockResolvedValue([{ id: "docs", name: "docs", path: "docs", kind: "directory", children: [] }, ...ROOT_TREE]);
+      render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability({ readTree }) }} />);
+      await openFolderFromWelcome(user);
+
+      fireEvent.contextMenu(within(explorerPanel()).getByRole("button", { name: "docs" }));
+      await user.click(screen.getByRole("menuitem", { name: "Find in Folder" }));
+      const field = screen.getByRole("textbox", { name: "Search files" });
+      expect(field).toHaveValue('in:"My Notes/docs"');
+      expect(field).toHaveFocus();
+
+      await user.click(
+        within(screen.getByRole("navigation", { name: "Activity bar" })).getByRole("button", { name: "Explorer" }),
+      );
+      fireEvent.contextMenu(within(explorerPanel()).getByRole("button", { name: "My Notes" }));
+      await user.click(screen.getByRole("menuitem", { name: "Find in Folder" }));
+      expect(screen.getByRole("textbox", { name: "Search files" })).toHaveValue('in:"My Notes"');
+    });
   });
 
   describe("settings", () => {
@@ -5342,7 +5364,7 @@ describe("App", () => {
         within(screen.getByRole("menu"))
           .getAllByRole("menuitem")
           .map((item) => item.textContent),
-      ).toEqual(["New File", "New Folder", "Copy Path", "Reveal in File Explorer"]);
+      ).toEqual(["New File", "New Folder", "Find in Folder", "Copy Path", "Reveal in File Explorer"]);
       await user.click(screen.getByRole("menuitem", { name: "Reveal in File Explorer" }));
 
       expect(reveal.mock.calls.map(([, path]) => path)).toEqual(["readme.md", "docs", ""]);

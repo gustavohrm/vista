@@ -397,4 +397,15 @@ describe("SearchView Filters panel", () => {
     await user.click(filtersButton());
     expect(filtersButton()).not.toHaveAccessibleDescription();
   });
+
+  it("sets in: to the folder Find in Folder names, keeping the rest of the query", async () => {
+    const user = userEvent.setup();
+    const { rerenderWith } = renderView();
+    await user.type(field(), "plan in:Work");
+
+    rerenderWith({ focusRequest: { serial: 1, text: null, folder: "My Notes/drafts" } });
+
+    expect(field()).toHaveValue('plan in:"My Notes/drafts"');
+    expect(field()).toHaveFocus();
+  });
 });
