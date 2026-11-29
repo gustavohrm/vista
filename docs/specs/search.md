@@ -33,7 +33,7 @@ Searching the files on disk at each query, without an index, was rejected: a wor
 
 ### Readers
 
-A reader takes a file's bytes and path and returns its fields. Each field has a name, its text, the kind of location its text maps to, and whether replace can change it. Readers are registered by format beside the viewers, so adding a format adds its viewer and its reader together:
+A reader takes a file's bytes and path and returns its fields. Each field has a name, its text, where its text starts in the file, and whether replace can change it. Readers are registered by format beside the viewers, so adding a format adds its viewer and its reader together:
 
 ```ts
 type SearchLocation = { kind: "text"; line: number; column: number } | { kind: "page"; page: number } | { kind: "time"; seconds: number } | { kind: "key"; path: readonly string[] };
@@ -41,12 +41,12 @@ type SearchLocation = { kind: "text"; line: number; column: number } | { kind: "
 interface SearchField {
   name: string; // "name", "path", "content", "title", "tag", or a format's own, such as "camera"
   text: string;
-  location: SearchLocation["kind"];
+  start: SearchLocation | null; // where the text begins in the file; null for name and path
   replaceable: boolean;
 }
 ```
 
-A match's location comes from its field and its offset in the field's text, such as the line and column for a `text` field. Only `text` locations exist in the first stage; the other kinds are in the type from the start so a later format adds no case to code that already handles locations.
+A match's location is its field's `start` moved by the match's offset in the field's text: for a `text` start, each line break before the match adds a line and starts the column again at 1, and otherwise the offset adds to the column. Two identical headings each have their own start, so a match in either opens at its own line. A field with no start, `name` and `path`, gives its match no location, and choosing it opens the file, as [Results](#results) describes. Only `text` locations exist in the first stage; the other kinds are in the type from the start so a later format adds no case to code that already handles locations.
 
 The first readers:
 
@@ -56,7 +56,7 @@ The first readers:
 | `.txt`             | `name`, `path`, `content`                                                                                                                                                                                         |
 | `.csv`             | `name`, `path`, `content`; `header`, the first record's cells                                                                                                                                                     |
 
-Only `content` is replaceable among these; a field derived from it, such as `title`, points into the content and is replaced there. A front matter that does not parse is searched as content only, so a broken note is still found.
+A field is replaceable when its text is the file's own text from its start, as written, so replace can change it in place: `content`, `heading`, a `#tag`, a front-matter value, and the `title` taken from either. `name`, `path`, and a CSV's `header` are not, the last because a quoted cell's text in the field lacks its quotes and escapes; a header cell's start is its value's first character. A match in a field other than `content` usually lies at the same place as a match in `content`. The two are one match, shown with the other field's label, such as `Heading`, and counted and replaced once, so a word in a heading is neither listed twice nor replaced twice. A front matter that does not parse is searched as content only, so a broken note is still found.
 
 A reader runs in the index's worker, so it is a function of the bytes alone, with no access to the window or the host. A reader is loaded the first time a file of its format is indexed, so a large library a later format needs, such as a PDF parser, costs nothing in a workspace without that format.
 
@@ -106,7 +106,7 @@ A filter is `key:value`. A comma between values means any of them, and `-` befor
 | `name:`, `path:` | `name:readme`                                      | The text only in the file name, or only in its path                                                                                  |
 | A field's name   | `title:roadmap`, `tag:work,ideas`, `heading:goals` | The text only in that field, for every field a reader declares                                                                       |
 
-Filter keys come from the fixed keys above and the field names the registered readers declare, so a reader's new field is a filter as soon as the reader exists. Keys are English in every interface language, so a query copied into a note or sent to someone using another language still works; the panel below shows translated labels and writes the English keys.
+A fixed key wins over a field of the same name, so `type:meeting` is always a format filter. Every reader field can also be written `field.{name}:`, as in `field.type:meeting` for a front-matter `type: meeting`, which reaches a field whatever its name; the hint below the field says so when a fixed key shadows a field the workspace's files have. Filter keys come from the fixed keys above and the field names the registered readers declare, so a reader's new field is a filter as soon as the reader exists. Keys are English in every interface language, so a query copied into a note or sent to someone using another language still works; the panel below shows translated labels and writes the English keys.
 
 A query with filters and no words, such as `type:md modified:today`, lists every file the filters match.
 
@@ -139,7 +139,7 @@ Results are grouped by file.
 - **A match's row** shows its line, trimmed to the match with about 40 characters before it, with the match in the find bar's highlight colour. A match in a field other than `content` carries the field's label before it, such as `Title`, `Tag`, `Name`, or `Header`, so the user sees why the file matched.
 - **Relevance.** Each file's score weighs its matches by field, with `name` and `title` above `heading` and `tag`, above other fields, above `content`, and a whole-word match above a part of a word, and grows with the number of matches less than in proportion, so a file that says a word fifty times does not bury one that has it in its title.
 - **Sort.** Relevance, the default, then Name, Modified, Size, Matches, and, on the desktop, Created; each can be reversed. Sorting reorders the results already found and never searches again. The choice is kept while the app runs. Sort is not part of the query, since it changes how the results are shown, not which files match.
-- **Opening.** Choosing a match opens its file in a tab, or switches to its tab, at the match's location; a text location opens in the raw view with the match selected, as Go to line switches to the raw view, since only the raw view shows the file's text exactly. Choosing a file's row opens the file in its default view. The arrow keys move through the rows and Enter chooses one.
+- **Opening.** Choosing a match opens its file in a tab, or switches to its tab, at the match's location; a match in `name` or `path`, which has no location, opens the file in its default view, as choosing its file's row does; a text location opens in the raw view with the match selected, as Go to line switches to the raw view, since only the raw view shows the file's text exactly. Choosing a file's row opens the file in its default view. The arrow keys move through the rows and Enter chooses one.
 - **Opening several.** Ctrl+click and Shift+click select several rows, and Enter opens each of their files in a tab. Opening more than 20 asks first: `Open 64 files in tabs?`
 - **Dismissing.** A row's X, shown as the pointer rests on it or the keyboard reaches it, or `Delete` on the highlighted row, takes a match or a file out of the results and out of a replace.
 - **Limit.** The list draws only the rows on screen, and stops at 10,000 matches with `Showing the first 10,000 results. Narrow the search to see the rest.`
@@ -158,7 +158,7 @@ The replace row holds the replacement and **Replace All**. While it shows, each 
 
 Replace All asks first, through the app's confirmation: `Replace 214 matches in 80 files? The files are saved.` It then, for each file still in the results:
 
-- reads it again and writes it with `writeFile` and its `expected` version, so a file changed since the search is skipped rather than overwritten. Its tab, when it has one, takes the new contents as any file changed on disk does, as [Changes on disk](workspaces.md#changes-on-disk) describes;
+- reads it again and compares the version read with the one the index searched; a file whose version differs changed since the search, and is skipped rather than overwritten. Otherwise it writes the file with `writeFile`, passing the version just read as `expected`, so a change landing between the read and the write is refused too. Its tab, when it has one, takes the new contents as any file changed on disk does, as [Changes on disk](workspaces.md#changes-on-disk) describes;
 - skips a file open with unsaved edits, since writing it would either drop those edits or save them without being asked;
 - skips a read-only file, since saving would replace its unreadable characters;
 - skips each match in a field that isn't replaceable, such as a file name.
@@ -196,12 +196,12 @@ These are what keep each later stage an addition.
 
 ### Tests
 
-- **Readers.** Each field of each format, with its location: Markdown front matter, `#tag`s, headings, the first heading as the title, and a missing or broken front matter; a CSV's header.
-- **Query.** Every filter in the table, commas and `-`, phrases, words in different fields, an unknown key, a value that can't be read, `created:` in the browser, `in\:` in a regular expression, and accented text.
+- **Readers.** Each field of each format, with its start and whether it is replaceable, and two identical headings opening at their own lines: Markdown front matter, `#tag`s, headings, the first heading as the title, and a missing or broken front matter; a CSV's header.
+- **Query.** Every filter in the table, commas and `-`, phrases, words in different fields, an unknown key, `field.type:` beside `type:`, a value that can't be read, `created:` in the browser, `in\:` in a regular expression, and accented text.
 - **Matching and relevance.** Each toggle, a match that would cross a line, the field weights, and a file with many body matches against one with a title match.
 - **Index.** The skipped files and the footer's counts, an update after each of Vista's own changes, the size-and-date check on focus and on Refresh, a dirty buffer, and the 256 MB limit.
 - **Workers.** A catastrophic regular expression is stopped at 3 seconds with its message, and the index kept; a new query stops the one in progress; a stopped worker rebuilds the index.
 - **Results.** Each sort and its reverse, opening several files and the question past 20, dismissing a match and a file, the 10,000-match limit, and a match opening the raw view with it selected.
 - **Show in Explorer.** The filtered tree, its counts, renaming a result there, and Clear.
-- **Replace.** Every file left is written; a file changed since the search, one with unsaved edits, a read-only one, and a match in a field that isn't replaceable are skipped with their reasons; `$1` in a regular-expression replace; no Replace All in fallback mode.
+- **Replace.** Every file left is written, and a match in a heading is replaced once; a file changed on disk after the search and before Replace All, one with unsaved edits, a read-only one, and a match in a field that isn't replaceable are skipped with their reasons; `$1` in a regular-expression replace; no Replace All in fallback mode.
 - **End to end, in each host.** Search, open a match at its line, and replace in two files.
