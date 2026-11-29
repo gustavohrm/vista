@@ -151,6 +151,9 @@ export function useWorkspaceSearch({
       engine.port.terminate();
       const replacement = startEngine();
       publish({ isRestarting: true, counts: null }, true);
+      // Holds the sync guard while the edits go in, so a Refresh meanwhile waits for the sync below.
+      const recovery = {};
+      isSyncingRef.current = recovery;
       // The new index gets the unsaved edits before the disk, which a sync then leaves them in place of.
       const byId = new Map(foldersRef.current.map(({ folder }) => [folder.id, folder]));
       await Promise.all(
@@ -162,7 +165,9 @@ export function useWorkspaceSearch({
           }
         }),
       );
-      isSyncingRef.current = null;
+      if (isSyncingRef.current === recovery) {
+        isSyncingRef.current = null;
+      }
       await syncRef.current();
     }
   };

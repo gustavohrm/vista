@@ -130,6 +130,54 @@ describe("useWorkspaceSearch", () => {
     error.mockRestore();
   });
 
+  it("doesn't start a sync on Refresh while a restarted index gets the unsaved edits", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    let ports = 0;
+    let isStopped = false;
+    let release = () => {};
+    const createPort = () => {
+      const port = createInThreadIndexPort();
+      ports += 1;
+      const isFirst = ports === 1;
+      return {
+        ...port,
+        send: async (request: Parameters<typeof port.send>[0]) => {
+          if (isFirst && isStopped) {
+            throw new Error("stopped");
+          }
+          if (!isFirst && request.type === "index" && request.modifiedAt === 0) {
+            // The unsaved edits going into the restarted index wait until released.
+            await new Promise<void>((resolve) => {
+              release = resolve;
+            });
+          }
+          return port.send(request);
+        },
+      };
+    };
+    const workspace = createMemoryWorkspace({ "a.md": "on disk" });
+    const buffer = { key: "k", folderId: folder.id, path: "a.md", content: "typed", isDirty: true };
+    const { result, rerender } = renderHook(
+      ({ buffers }: { buffers: SearchableBuffer[] }) =>
+        useWorkspaceSearch({ workspace, folders: FOLDERS, buffers, maxBytes: 1_000_000, createPort }),
+      { initialProps: { buffers: [] as SearchableBuffer[] } },
+    );
+    await waitFor(() => expect(result.current.counts?.files).toBe(1));
+    rerender({ buffers: [buffer] });
+    await waitFor(() => expect(result.current.version).toBeGreaterThan(2));
+
+    isStopped = true;
+    act(() => result.current.fileChanged(folder, "a.md"));
+    await waitFor(() => expect(ports).toBe(2));
+    const listed = workspace.readTree.mock.calls.length;
+    act(() => result.current.refresh());
+    await Promise.resolve();
+    expect(workspace.readTree.mock.calls.length).toBe(listed);
+    release();
+    await waitFor(() => expect(result.current.isRestarting).toBe(false));
+    error.mockRestore();
+  });
+
   it("starts a stopped index again and builds it from the disk", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     let isFirst = true;
