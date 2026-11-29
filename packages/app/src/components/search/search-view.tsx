@@ -13,6 +13,7 @@ import {
 
 import { MAX_RESULT_MATCHES, type FieldMatch, type FileResult, type SearchFolder } from "../../domain/search/match";
 import { parseQuery, type QueryProblem } from "../../domain/search/query";
+import type { IndexCounts } from "../../domain/search/search-index";
 import { sortResults, type SearchSort, type SearchSortKey } from "../../domain/search/sort-results";
 import { t, useLocale } from "../../i18n";
 import type { SearchAnswer } from "../../state/index-worker-port";
@@ -66,7 +67,11 @@ interface SearchViewProps {
   canTellCreated: boolean;
   /** The **Largest file to open (MB)** setting, which the footer names. */
   maxOpenSizeMb: number;
+  /** Workspace folders not open now, such as one that needs access again on the web, which the footer counts. */
+  closedFolders: number;
   focusRequest: SearchFocusRequest | null;
+  /** Called once the field has taken a focus request, so a later mount doesn't take it again. */
+  onFocusHandled: () => void;
   /** Opens a file at a match, or in its default view when `match` is null or has no place in the file. */
   onOpen: (file: FileResult, match: FieldMatch | null) => void;
 }
@@ -89,7 +94,9 @@ export function SearchView({
   onSortChange,
   canTellCreated,
   maxOpenSizeMb,
+  closedFolders,
   focusRequest,
+  onFocusHandled,
   onOpen,
 }: SearchViewProps) {
   const locale = useLocale();
@@ -156,6 +163,8 @@ export function SearchView({
 
   // Find in Files puts focus in the field, with the editor's selection as the query when it brings one.
   const serial = focusRequest?.serial;
+  const onFocusHandledRef = useRef(onFocusHandled);
+  onFocusHandledRef.current = onFocusHandled;
   const requestedText = focusRequest?.text ?? null;
   useEffect(() => {
     if (serial === undefined) {
@@ -169,6 +178,7 @@ export function SearchView({
     }
     fieldRef.current?.focus();
     fieldRef.current?.select();
+    onFocusHandledRef.current();
   }, [serial, requestedText, run]);
 
   const results = answer?.outcome.kind === "results" ? answer.outcome : null;
@@ -188,7 +198,7 @@ export function SearchView({
   const isEmpty = text.trim() === "";
   const hints = isEmpty ? [] : describeHints(answer, isCreatedAsked);
   const summary = isEmpty ? null : describeSummary(results, isSearching);
-  const footer = describeFooter(search, maxOpenSizeMb, locale);
+  const footer = describeFooter(search, closedFolders, maxOpenSizeMb, locale);
 
   const toggle = (name: keyof SearchToggles) => onTogglesChange({ ...toggles, [name]: !toggles[name] });
 
@@ -436,7 +446,8 @@ function describeSummary(results: { files: FileResult[]; matchCount: number } | 
 
 /** The footer's lines: the index's progress or restart, then what it skipped and why. */
 function describeFooter(
-  { progress, counts, unreachableFolders, isRestarting }: SearchViewProps["search"],
+  { progress, counts, unreachableFolders: unlisted, isRestarting }: SearchViewProps["search"],
+  closedFolders: number,
   maxOpenSizeMb: number,
   locale: string,
 ): string[] {
@@ -448,12 +459,16 @@ function describeFooter(
   }
   const skipped = counts?.skipped;
   const parts: string[] = [];
+  const unreachableFolders = unlisted + closedFolders;
   if (skipped && skipped["too-large"] > 0) {
     parts.push(t("search.skipped.tooLarge", { count: skipped["too-large"], limit: maxOpenSizeMb }));
   }
   const notText = (skipped?.binary ?? 0) + (skipped?.["no-reader"] ?? 0);
   if (notText > 0) {
     parts.push(t("search.skipped.notText", { count: notText }));
+  }
+  if (skipped && skipped.unreadable > 0) {
+    parts.push(t("search.skipped.unreadable", { count: skipped.unreadable }));
   }
   if (skipped && skipped["over-memory"] > 0) {
     parts.push(t("search.skipped.overMemory", { count: skipped["over-memory"] }));
@@ -462,9 +477,16 @@ function describeFooter(
     parts.push(t("search.skipped.unreachable", { count: unreachableFolders }));
   }
   if (parts.length > 0) {
-    lines.push(t("search.notSearched", { list: new Intl.ListFormat(locale, { type: "conjunction" }).format(parts) }));
+    const count = (counts === null ? 0 : notSearchedFiles(counts)) + unreachableFolders;
+    lines.push(
+      t("search.notSearched", { count, list: new Intl.ListFormat(locale, { type: "conjunction" }).format(parts) }),
+    );
   }
   return lines;
+}
+
+function notSearchedFiles({ skipped }: IndexCounts): number {
+  return Object.values(skipped).reduce((total, count) => total + count, 0);
 }
 
 /** A field's label before a match in it; none for `content`, the usual place. */
@@ -538,12 +560,13 @@ function ResultList({ listRef, rows, folders, highlightedIndex, onKeyDown, onRow
           const index = first + offset;
           const isHighlighted = index === highlightedIndex;
           return (
-            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- the tree takes the keys and points at its row with aria-activedescendant
+            // A row takes no focus, so a click leaves it on the tree, which takes the keys and points at its
+            // row with aria-activedescendant; a focused row would lose focus once scrolled out and unmounted.
+            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- as above
             <div
               key={row.id}
               id={`${idPrefix}-${index}`}
               role="treeitem"
-              tabIndex={-1}
               aria-level={row.kind === "file" ? 1 : 2}
               aria-expanded={row.kind === "file" ? !row.isCollapsed : undefined}
               aria-selected={isHighlighted}
@@ -587,6 +610,8 @@ function FileRow({
         type="button"
         tabIndex={-1}
         aria-hidden="true"
+        // Focus stays on the tree, which points at its rows, rather than on a button screen readers don't see.
+        onMouseDown={(event) => event.preventDefault()}
         onClick={(event) => {
           event.stopPropagation();
           onToggle(row.id);

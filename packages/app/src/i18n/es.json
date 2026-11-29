@@ -470,7 +470,10 @@
     },
     "indexing": "Indexando {done, number} de {total, number} archivos…",
     "restarting": "La búsqueda tuvo que reiniciarse. Indexando de nuevo…",
-    "notSearched": "No se buscó en {list}.",
+    "notSearched": {
+      "one": "No se buscó en {list}.",
+      "other": "No se buscó en {list}."
+    },
     "skipped": {
       "tooLarge": {
         "one": "{count, number} archivo de más de {limit, number} MB",
@@ -479,6 +482,10 @@
       "notText": {
         "one": "{count, number} archivo que no es texto",
         "other": "{count, number} archivos que no son texto"
+      },
+      "unreadable": {
+        "one": "{count, number} archivo que no se pudo leer",
+        "other": "{count, number} archivos que no se pudieron leer"
       },
       "overMemory": {
         "one": "{count, number} archivo que supera el límite de memoria de la búsqueda",

@@ -487,7 +487,10 @@ const en = {
     },
     indexing: "Indexing {done, number} of {total, number} files…",
     restarting: "Search had to restart. Indexing again…",
-    notSearched: "{list} weren't searched.",
+    notSearched: {
+      one: "{list} wasn't searched.",
+      other: "{list} weren't searched.",
+    },
     skipped: {
       tooLarge: {
         one: "{count, number} file over the {limit, number} MB limit",
@@ -496,6 +499,10 @@ const en = {
       notText: {
         one: "{count, number} file that isn't text",
         other: "{count, number} files that aren't text",
+      },
+      unreadable: {
+        one: "{count, number} file that couldn't be read",
+        other: "{count, number} files that couldn't be read",
       },
       overMemory: {
         one: "{count, number} file past search's memory limit",

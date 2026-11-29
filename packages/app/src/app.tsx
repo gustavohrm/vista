@@ -2543,6 +2543,7 @@ function AppShell({ adapter }: AppProps) {
     setIsSidebarOpen(true);
     setIsSearchShown(false);
   }, []);
+  const clearSearchFocus = useCallback(() => setSearchFocus(null), []);
   /** Shows the Search view with focus in its field, searching `text` when it is given. */
   const showSearch = useCallback((text: string | null = null) => {
     setSettingsSection(null);
@@ -3208,7 +3209,9 @@ function AppShell({ adapter }: AppProps) {
                     onSortChange={setSearchSort}
                     canTellCreated={adapter.platform === "native"}
                     maxOpenSizeMb={settings.files.maxOpenSizeMb}
+                    closedFolders={workspace.folders.length - searchableFolders.length}
                     focusRequest={searchFocus}
+                    onFocusHandled={clearSearchFocus}
                     onOpen={(file, match) => void handleOpenSearchResult(file, match)}
                   />
                 }

@@ -67,7 +67,9 @@ function renderView(overrides: Partial<SearchViewProps> = {}, answer: SearchAnsw
     onSortChange: vi.fn(),
     canTellCreated: true,
     maxOpenSizeMb: 10,
+    closedFolders: 0,
     focusRequest: null,
+    onFocusHandled: vi.fn(),
     onOpen: vi.fn(),
     ...overrides,
   };
@@ -199,7 +201,11 @@ describe("SearchView", () => {
         stopSearch: vi.fn(),
         refresh: vi.fn(),
         progress: { done: 1204, total: 5000 },
-        counts: { files: 3, skipped: { "too-large": 2, binary: 1, "no-reader": 0, "over-memory": 0 }, textBytes: 0 },
+        counts: {
+          files: 3,
+          skipped: { "too-large": 2, binary: 1, "no-reader": 0, unreadable: 0, "over-memory": 0 },
+          textBytes: 0,
+        },
         unreachableFolders: 1,
         isRestarting: false,
         version: 1,
@@ -212,6 +218,43 @@ describe("SearchView", () => {
         "2 files over the 10 MB limit, 1 file that isn't text, and 1 folder that can't be reached weren't searched.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("counts a folder that isn't open, and a file that couldn't be read, and words one item as one", () => {
+    const search = (unreadable: number) => ({
+      search: vi.fn(async () => null),
+      stopSearch: vi.fn(),
+      refresh: vi.fn(),
+      progress: null,
+      counts: {
+        files: 3,
+        skipped: { "too-large": 0, binary: 0, "no-reader": 0, unreadable, "over-memory": 0 },
+        textBytes: 0,
+      },
+      unreachableFolders: 0,
+      isRestarting: false,
+      version: 1,
+    });
+    const { rerenderWith } = renderView({ search: search(0), closedFolders: 1 });
+    expect(screen.getByText("1 folder that can't be reached wasn't searched.")).toBeInTheDocument();
+
+    rerenderWith({ search: search(2), closedFolders: 0 });
+    expect(screen.getByText("2 files that couldn't be read weren't searched.")).toBeInTheDocument();
+  });
+
+  it("reports a focus request as handled, so it isn't taken again", () => {
+    const { props } = renderView({ focusRequest: { serial: 1, text: "plan" } });
+    expect(field()).toHaveValue("plan");
+    expect(props.onFocusHandled).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps focus on the tree when a row is clicked", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.type(field(), "plan{Enter}");
+    const [row] = await screen.findAllByRole("treeitem");
+    await user.click(row!);
+    expect(results()).toHaveFocus();
   });
 
   it("offers Created among the sorts only where the host reports it", async () => {
