@@ -255,6 +255,12 @@ describe("RawEditor", () => {
     rerenderWith({ pendingJump: { line: 99, column: 99 } });
     expect(getView().state.selection.main.head).toBe(22);
   });
+
+  it("selects a requested length from the position, as a search match opens", () => {
+    const { rerenderWith } = renderEditor({});
+    rerenderWith({ pendingJump: { line: 2, column: 1, length: 6 } });
+    expect(getView().state.selection.main).toMatchObject({ anchor: 11, head: 17 });
+  });
 });
 
 describe("RawEditor find", () => {

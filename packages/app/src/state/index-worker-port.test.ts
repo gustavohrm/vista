@@ -166,3 +166,14 @@ describe("createIndexWorkerPort searches", () => {
     await expect(searched).resolves.toBeNull();
   });
 });
+
+describe("createIndexWorkerPort when the worker fails", () => {
+  it("rejects what it hadn't answered, and what is sent after", async () => {
+    const { worker } = fakeWorker();
+    const port = createIndexWorkerPort({ createWorker: () => worker });
+    const sent = port.send({ type: "remove-folder", folderId: "a" });
+    worker.dispatchEvent(new Event("error"));
+    await expect(sent).rejects.toThrow("The search index stopped.");
+    await expect(port.send({ type: "remove-folder", folderId: "a" })).rejects.toThrow("The search index stopped.");
+  });
+});
