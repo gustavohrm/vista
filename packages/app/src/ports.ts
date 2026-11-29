@@ -71,14 +71,19 @@ export type RestoreFolderResult =
   | { status: "none" };
 
 /**
- * What identifies one version of a file on disk. Two stats are the same version when both fields
- * match; hosts never compare them any other way.
+ * What identifies one version of a file on disk. Two stats are the same version when `size` and
+ * `modifiedAt` match; hosts never compare them any other way.
  */
 export interface FileStat {
   /** Size in bytes. */
   size: number;
   /** Last modification time, in milliseconds since the Unix epoch. */
   modifiedAt: number;
+  /**
+   * Creation time, in milliseconds since the Unix epoch, for search's `created:` filter. A host that
+   * can't tell, such as the browser, leaves it out. It is not part of the version.
+   */
+  createdAt?: number;
 }
 
 /** A file's bytes and the version they were read from. */

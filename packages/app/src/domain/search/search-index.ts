@@ -124,6 +124,19 @@ export class SearchIndex {
     return this.#files.values();
   }
 
+  /** The names of the readers' fields the held files have, which are filter keys; not `name` or `path`. */
+  fieldNames(): Set<string> {
+    const names = new Set<string>();
+    for (const file of this.#files.values()) {
+      for (const field of file.fields) {
+        if (field.start !== null) {
+          names.add(field.name);
+        }
+      }
+    }
+    return names;
+  }
+
   counts(): IndexCounts {
     return { files: this.#files.size, skipped: { ...this.#skippedBy }, textBytes: this.#textBytes };
   }

@@ -53,7 +53,7 @@ function markdownFields(text: string): SearchField[] {
     ...valuesOf(entries, TAGS_KEY).map(withoutHash).map(toField("tag")),
     ...readTags(body).map(toField("tag")),
     ...entries
-      .filter((entry) => entry.key !== TITLE_KEY && entry.key !== TAGS_KEY && !FILE_FIELDS.has(entry.key))
+      .filter((entry) => entry.key !== TITLE_KEY && entry.key !== TAGS_KEY && !FILE_FIELDS.has(entry.key.toLowerCase()))
       .flatMap((entry) => entry.values.map(toField(entry.key))),
   ];
 }

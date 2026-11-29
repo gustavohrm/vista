@@ -158,7 +158,18 @@ async function statFile(fullPath: string): Promise<(FileStat & { mode: number | 
   if (!info.isFile) {
     return null;
   }
-  return { size: info.size, modifiedAt: info.mtime?.getTime() ?? 0, mode: info.mode };
+  const createdAt = info.birthtime?.getTime();
+  return {
+    size: info.size,
+    modifiedAt: info.mtime?.getTime() ?? 0,
+    ...(createdAt === undefined ? {} : { createdAt }),
+    mode: info.mode,
+  };
+}
+
+/** A file's stat without the host-only fields the shared app doesn't take. */
+function toFileStat({ mode: _mode, ...stat }: FileStat & { mode: number | null }): FileStat {
+  return stat;
 }
 
 function splitNativePath(fullPath: string): { directory: string; name: string } {
@@ -288,7 +299,7 @@ export function createNativeWorkspaceAdapter(): WorkspaceCapability {
 
       async stat(folder: WorkspaceFolder, path: string): Promise<FileStat | null> {
         const current = await statFile(joinFolderPath(folder.rootPath, path));
-        return current ? { size: current.size, modifiedAt: current.modifiedAt } : null;
+        return current ? toFileStat(current) : null;
       },
 
       async readFile(folder: WorkspaceFolder, path: string): Promise<FileContents> {
@@ -300,7 +311,7 @@ export function createNativeWorkspaceAdapter(): WorkspaceCapability {
           throw new WorkspaceError("not-found", `"${path}" was not found.`);
         }
         const bytes = await readFileBytes(fullPath);
-        return { bytes, stat: { size: current.size, modifiedAt: current.modifiedAt } };
+        return { bytes, stat: toFileStat(current) };
       },
 
       async writeFile(

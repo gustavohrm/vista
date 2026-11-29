@@ -261,7 +261,7 @@ export function createSearchIndexer({ workspace, index, maxBytes }: SearchIndexe
         bytes,
         size: bytes.length,
         modifiedAt: known?.stat.modifiedAt ?? 0,
-        createdAt: null,
+        createdAt: known?.stat.createdAt ?? null,
       });
     },
 
@@ -353,9 +353,8 @@ function sameVersion(a: FileStat, b: FileStat): boolean {
   return a.size === b.size && a.modifiedAt === b.modifiedAt;
 }
 
-function versionOf(stat: FileStat): { size: number; modifiedAt: number; createdAt: null } {
-  // Hosts don't report a creation time yet; the `created:` filter adds it to the host contract.
-  return { size: stat.size, modifiedAt: stat.modifiedAt, createdAt: null };
+function versionOf(stat: FileStat): { size: number; modifiedAt: number; createdAt: number | null } {
+  return { size: stat.size, modifiedAt: stat.modifiedAt, createdAt: stat.createdAt ?? null };
 }
 
 function listingOf(nodes: readonly WorkspaceNode[], listing: Listing = { files: [], unreadable: [] }): Listing {

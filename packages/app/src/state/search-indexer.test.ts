@@ -119,6 +119,18 @@ describe("createSearchIndexer sync", () => {
     expect(paths()).toEqual([]);
   });
 
+  it("keeps the creation time a host reports, and null where it can't tell", async () => {
+    const { indexer, workspace, index } = setUp({ "a.md": "a", "b.md": "b" });
+    const read = workspace.readFile.getMockImplementation()!;
+    workspace.readFile.mockImplementation(async (target, path) => {
+      const contents = await read(target, path);
+      return path === "a.md" ? { ...contents, stat: { ...contents.stat, createdAt: 42 } } : contents;
+    });
+    await indexer.sync([folder]);
+    expect(index.get(folder.id, "a.md")?.createdAt).toBe(42);
+    expect(index.get(folder.id, "b.md")?.createdAt).toBeNull();
+  });
+
   it(`reads at most ${MAX_CONCURRENT_READS} files at once`, async () => {
     const files = Object.fromEntries(Array.from({ length: 40 }, (_, number) => [`n${number}.md`, "x"]));
     const { indexer, workspace } = setUp(files);
