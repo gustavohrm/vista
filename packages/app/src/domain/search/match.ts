@@ -70,19 +70,45 @@ export type SearchOutcome =
 type Finder = (field: SearchField) => { offset: number; length: number }[];
 
 /**
+ * Leaves the files that pass the filters on what a file is, rather than on its text: `in:`, `type:`,
+ * `modified:`, `created:`, and `size:`. Text filters pass here; `searchFiles` applies them.
+ *
+ * @param files - The indexed files, all of them, since `in:` reads a path only one folder has.
+ * @param filters - The query's filters.
+ * @param folders - The workspace's folders, for `in:`.
+ * @returns The files that pass.
+ */
+export function filterFiles(
+  files: Iterable<IndexedFile>,
+  filters: readonly QueryFilter[],
+  folders: readonly SearchFolder[],
+): IndexedFile[] {
+  const all = [...files];
+  const places = resolveFolders(all, filters, folders);
+  return all.filter((file) => filters.every((filter) => matchesFileFilter(file, filter, places)));
+}
+
+/** Whether a filter is on what a file is, which `filterFiles` applies, rather than on its text. */
+export function isFileFilter(filter: QueryFilter): boolean {
+  return filter.key !== "field" && filter.key !== "name" && filter.key !== "path";
+}
+
+/**
  * Searches indexed files for a query, as `docs/specs/search.md`, "The query", "Filters", and
  * "Results", describe: every word in any field, filters narrowing the files, and a relevance score.
  *
  * @param files - The indexed files, in any order.
  * @param query - The parsed query.
- * @param context - The toggles and the workspace's folders, for `in:`.
- * @returns The matching files, by relevance, with their matches, at most `MAX_RESULT_MATCHES` of them.
+ * @param context - The toggles, the workspace's folders, for `in:`, and the most matches to list,
+ *   `MAX_RESULT_MATCHES` unless a search split into parts lists fewer in a later part.
+ * @returns The matching files, by relevance, with their matches.
  */
 export function searchFiles(
   files: Iterable<IndexedFile>,
   query: ParsedQuery,
-  context: MatchOptions & { folders: readonly SearchFolder[] },
+  context: MatchOptions & { folders: readonly SearchFolder[]; maxMatches?: number },
 ): SearchOutcome {
+  const maxMatches = context.maxMatches ?? MAX_RESULT_MATCHES;
   let pattern: RegExp | null = null;
   if (query.pattern !== null) {
     pattern = createPattern(query.pattern, context);
@@ -90,8 +116,7 @@ export function searchFiles(
       return { kind: "invalid-regex" };
     }
   }
-  const all = [...files];
-  const places = resolveFolders(all, query.filters, context.folders);
+  const passing = filterFiles(files, query.filters, context.folders);
   const included = query.terms.filter((term) => !term.isExcluded).map((term) => literalFinder(term, context));
   const excluded = query.terms.filter((term) => term.isExcluded).map((term) => literalFinder(term, context));
   const required: Finder[] = pattern === null ? included : [regexFinder(pattern)];
@@ -109,12 +134,9 @@ export function searchFiles(
 
   const results: FileResult[] = [];
   let matchCount = 0;
-  for (const file of all) {
-    if (matchCount >= MAX_RESULT_MATCHES) {
+  for (const file of passing) {
+    if (matchCount >= maxMatches) {
       return { kind: "results", files: sortByRelevance(results), matchCount, isTruncated: true };
-    }
-    if (!query.filters.every((filter) => matchesFileFilter(file, filter, places))) {
-      continue;
     }
     if (excluded.some((finder) => file.fields.some((field) => finder(field).length > 0))) {
       continue;
@@ -132,7 +154,7 @@ export function searchFiles(
       continue;
     }
     const merged = mergeSameMatches(found);
-    const matches = merged.slice(0, MAX_RESULT_MATCHES - matchCount);
+    const matches = merged.slice(0, maxMatches - matchCount);
     matchCount += matches.length;
     results.push({
       folderId: file.folderId,
@@ -277,7 +299,8 @@ function scoreOf(matches: readonly FieldMatch[]): number {
   return score;
 }
 
-function sortByRelevance(results: FileResult[]): FileResult[] {
+/** Sorts results by relevance, then by path, as the view shows them before the user sorts. */
+export function sortByRelevance(results: readonly FileResult[]): FileResult[] {
   return results.toSorted((a, b) => b.score - a.score || a.path.localeCompare(b.path));
 }
 
