@@ -39,6 +39,7 @@ export class SearchIndex {
   readonly #files = new Map<string, IndexedFile & { textBytes: number }>();
   readonly #skipped = new Map<string, { folderId: string; path: string; reason: SkipReason }>();
   #textBytes = 0;
+  readonly #skippedBy: Record<SkipReason, number> = { "too-large": 0, binary: 0, "no-reader": 0, "over-memory": 0 };
 
   /**
    * Holds a file, replacing what was held for it. A file whose text would take the index past
@@ -62,6 +63,7 @@ export class SearchIndex {
   skip(folderId: string, path: string, reason: SkipReason): void {
     this.#forget(folderId, path);
     this.#skipped.set(keyOf(folderId, path), { folderId, path, reason });
+    this.#skippedBy[reason] += 1;
   }
 
   /** Drops a file, or a directory and everything in it. */
@@ -130,11 +132,7 @@ export class SearchIndex {
   }
 
   counts(): IndexCounts {
-    const skipped: Record<SkipReason, number> = { "too-large": 0, binary: 0, "no-reader": 0, "over-memory": 0 };
-    for (const { reason } of this.#skipped.values()) {
-      skipped[reason] += 1;
-    }
-    return { files: this.#files.size, skipped, textBytes: this.#textBytes };
+    return { files: this.#files.size, skipped: { ...this.#skippedBy }, textBytes: this.#textBytes };
   }
 
   /** A copy of the folder's held and skipped files, so a caller can drop them while going through it. */
@@ -149,7 +147,11 @@ export class SearchIndex {
       this.#textBytes -= held.textBytes;
       this.#files.delete(key);
     }
-    this.#skipped.delete(key);
+    const skipped = this.#skipped.get(key);
+    if (skipped) {
+      this.#skippedBy[skipped.reason] -= 1;
+      this.#skipped.delete(key);
+    }
   }
 }
 
