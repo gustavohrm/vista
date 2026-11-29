@@ -1,12 +1,12 @@
 ---
-status: DRAFT
+status: APPROVED
 last_updated: 2026-11-28
 scope: Workspace search, the view behind the left rail's Search button, the readers that make each format searchable, the in-memory index, the query language and its filters, the results and how they are sorted, opened, and shown in the explorer, replace across files, the limits, and the stages it ships in.
 ---
 
 # Workspace search
 
-This document adds searching across the open workspace: inside file contents and inside what a format stores about a file, such as a Markdown note's title and tags, in one or several folders, with results that can be sorted, opened together, and browsed in the explorer. It is designed so that each format Vista opens later, such as JSON, PDF, or images, becomes searchable by adding to it, not by changing it. Sections marked **Current behavior** are facts from the code. Sections marked **Direction** are the design the owner approved in discussion; the document becomes the contract once it is marked APPROVED.
+This document adds searching across the open workspace: inside file contents and inside what a format stores about a file, such as a Markdown note's title and tags, in one or several folders, with results that can be sorted, opened together, and browsed in the explorer. It is designed so that each format Vista opens later, such as JSON, PDF, or images, becomes searchable by adding to it, not by changing it. Sections marked **Current behavior** are facts from the code. Sections marked **Direction** are the approved design, which is not built yet.
 
 ## Current behavior
 
@@ -73,7 +73,7 @@ The index lives in a Web Worker, so building it and searching it never stall typ
 - **Unsaved edits.** A file open in a tab with unsaved edits is searched in its buffer, not on disk, so the results match what the user sees.
 - **Memory.** The index holds at most 256 MB of field text. Past it, the remaining files are not indexed and the footer counts them. Like the CSV table's limit, it is a constant, not a setting: it protects the window.
 
-Words and literal phrases are matched with patterns that cannot backtrack, so they never hang. A regular expression can: `(a+)+$` can take minutes on one long line. Regular expressions therefore run in a second worker, which the index sends the text to search; when a new query starts, the view closes, or a match takes too long, that worker is ended and a fresh one started, and the index is kept. Running regular expressions in the index's worker was rejected, since ending it would lose the index and read every file again.
+Words and literal phrases are matched with patterns that cannot backtrack, so they never hang. A regular expression can: `(a+)+$` can take minutes on one long line. Regular expressions therefore run in a second worker, which the index sends the text to search; when a new query starts, the view closes, or a query has run for 3 seconds, that worker is ended and a fresh one started, and the index is kept. A query stopped at 3 seconds shows the results found so far and says `This regular expression took too long. Try a simpler one.` below the field. Running regular expressions in the index's worker was rejected, since ending it would lose the index and read every file again.
 
 The index searches the text in memory directly. A word index, which finds words without reading all the text, was left out: tens of megabytes of text are searched in tens of milliseconds, and one can be added inside the index later if a measurement asks for it, with no change to the other parts.
 
@@ -165,7 +165,7 @@ Replace All asks first, through the app's confirmation: `Replace 214 matches in 
 
 A toast says `Replaced 214 matches in 80 files.`, and the skipped files stay in the results with their reason on the row, such as `Changed since the search` or `Has unsaved changes`. There is no undo across files: a written file is changed on disk, as after a save. On the web, writing asks for write access as saving does, from the Replace All click. A folder opened in the web's fallback mode, where saving downloads a file, offers no Replace All, and the replace row says `Replacing in files isn't available for folders opened this way.`
 
-Writing files on one confirmation is an exception to **Explicit saving** in the [core philosophy](workspaces.md#core-philosophy), which this document's approval records there: the confirmation, which names the count and says the files are saved, is the explicit act the rule asks for. Opening every changed file in a tab with unsaved edits, for **Save All**, was rejected: it keeps the rule whole but opens a tab per file, 80 for the example above.
+Writing files on one confirmation is an exception to **Explicit saving** in the [core philosophy](workspaces.md#core-philosophy), recorded there: the confirmation, which names the count and says the files are saved, is the explicit act the rule asks for. Opening every changed file in a tab with unsaved edits, for **Save All**, was rejected: it keeps the rule whole but opens a tab per file, 80 for the example above.
 
 ### Failures
 
@@ -200,7 +200,7 @@ These are what keep each later stage an addition.
 - **Query.** Every filter in the table, commas and `-`, phrases, words in different fields, an unknown key, a value that can't be read, `created:` in the browser, `in\:` in a regular expression, and accented text.
 - **Matching and relevance.** Each toggle, a match that would cross a line, the field weights, and a file with many body matches against one with a title match.
 - **Index.** The skipped files and the footer's counts, an update after each of Vista's own changes, the size-and-date check on focus and on Refresh, a dirty buffer, and the 256 MB limit.
-- **Workers.** A catastrophic regular expression is stopped and the index kept; a new query stops the one in progress; a stopped worker rebuilds the index.
+- **Workers.** A catastrophic regular expression is stopped at 3 seconds with its message, and the index kept; a new query stops the one in progress; a stopped worker rebuilds the index.
 - **Results.** Each sort and its reverse, opening several files and the question past 20, dismissing a match and a file, the 10,000-match limit, and a match opening the raw view with it selected.
 - **Show in Explorer.** The filtered tree, its counts, renaming a result there, and Clear.
 - **Replace.** Every file left is written; a file changed since the search, one with unsaved edits, a read-only one, and a match in a field that isn't replaceable are skipped with their reasons; `$1` in a regular-expression replace; no Replace All in fallback mode.

@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-11-24
+last_updated: 2026-11-28
 scope: Workspaces of one or more local folders, the application shell, file tree representation, document view modes, and persistence across hosts.
 ---
 
@@ -13,7 +13,7 @@ This specification covers how Vista manages workspaces of local folders, the app
 Vista is an Obsidian-, Notion-, and VS Code-inspired personal workspace application that operates directly on user-selected local folders:
 
 - **Local-first, direct disk access**: No proprietary database, shadow sync sandbox, or browser-isolated storage is used as a surrogate for user files.
-- **Explicit saving**: Changes are saved only when the user explicitly triggers save (via `Ctrl+S` or `Cmd+S`, or **Save** in the command palette). Vista does not save automatically or in the background. Navigating away from unsaved changes asks the user first, as [Unsaved changes](#unsaved-changes) describes, so edits are never discarded silently.
+- **Explicit saving**: Changes are saved only when the user explicitly triggers save (via `Ctrl+S` or `Cmd+S`, or **Save** in the command palette). Vista does not save automatically or in the background. Navigating away from unsaved changes asks the user first, as [Unsaved changes](#unsaved-changes) describes, so edits are never discarded silently. One exception: **Replace All** in workspace search writes every file it changes after one confirmation that names the count and says the files are saved, since that confirmation is the explicit act and opening a tab per file to save would bury the workspace in tabs, as [Workspace search](search.md#replacing-across-files) describes.
 - **Dual-view paradigm**: Every supported file can be inspected and edited as raw text or rendered in an enriched presentation.
 - **One home per action**: every action has exactly one visible place in the interface. Shortcuts, the command palette, and right-click menus mirror that place with the same label and the same result, and so does a list in Settings for adding to that list, since the list is where the user looks for it; a mirror never does something its home does not, and no action has two homes. Two controls that look like they might differ make the user wonder whether they do, which is the doubt this rule exists to remove.
 
