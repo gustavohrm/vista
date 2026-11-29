@@ -215,12 +215,30 @@ export function createIndexWorkerPort({
 export function createInThreadIndexPort(): IndexWorkerPort {
   const index = new SearchIndex();
   let searchId = 0;
+  /** The requests sent so far, applied one after another as the worker applies them. */
+  let applied: Promise<unknown> = Promise.resolve();
   return {
-    send: (request) => handleIndexRequest(index, request),
+    send(request) {
+      const previous = applied;
+      const answer = (async () => {
+        await previous;
+        return handleIndexRequest(index, request);
+      })();
+      applied = (async () => {
+        try {
+          await answer;
+        } catch {
+          // A failed request doesn't stop the ones after it.
+        }
+      })();
+      return answer;
+    },
     async search(request) {
       searchId += 1;
       const id = searchId;
-      // Answers after the current task, as a worker would, so a later search can stop this one.
+      // Answers after the requests sent before it and the current task, as a worker would, so a
+      // later search can stop this one.
+      await applied;
       await Promise.resolve();
       if (id !== searchId) {
         return null;
