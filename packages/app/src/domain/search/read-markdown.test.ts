@@ -97,6 +97,17 @@ describe("readMarkdown front matter", () => {
     expect(fields(note, "status")).toEqual([{ text: "draft", line: 4, column: 9 }]);
   });
 
+  it("reads no field from a key named as a field every file has", () => {
+    const reading = readMarkdown({
+      path: "n.md",
+      bytes: new TextEncoder().encode("---\nname: Alice\npath: x\ncontent: y\n---\n"),
+    });
+    if (reading.kind !== "fields") {
+      throw new Error("expected fields");
+    }
+    expect(reading.fields.filter((field) => field.isReplaceable).map((field) => field.name)).toEqual(["content"]);
+  });
+
   it("searches a front matter that doesn't parse as content only, and still reads the note", () => {
     const broken = "---\ntitle: Plan\nauthor:\n  name: Ada\n---\n# Heading\n";
     expect(texts(broken, "title")).toEqual(["Heading"]);
@@ -128,7 +139,18 @@ describe("readMarkdown tags", () => {
     ["a code span", "run `#notatag` now"],
     ["a fenced code block", "```\n#notatag\n```"],
     ["a heading marker", "# Heading"],
+    ["an indented code block", "text\n\n    #notatag\n"],
+    ["an indented code block at the note's start", "\t#notatag\n"],
   ])("reads no tag in %s", (_case, text) => {
     expect(fields(text, "tag")).toEqual([]);
+  });
+
+  it.each([
+    ["a list item nested with a tab", "- parent\n\t- child #todo\n"],
+    ["a list item nested with spaces", "- parent\n    - child #todo\n"],
+    ["a list item's indented paragraph", "- parent\n\n    more #todo\n"],
+    ["a paragraph's indented continuation", "para\n    continued #todo\n"],
+  ])("reads a tag in %s", (_case, text) => {
+    expect(texts(text, "tag")).toEqual(["todo"]);
   });
 });

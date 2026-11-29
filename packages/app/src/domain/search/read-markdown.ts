@@ -5,13 +5,15 @@ import { readTextFile, type SearchReader } from "./readers";
 /**
  * A Markdown note: its name, path, and content; `heading`, each heading; `title`, the front matter's
  * `title` or else the first heading; `tag`, the front matter's `tags` and each `#tag`; and each other
- * front-matter key by its own name. Each is the note's own text from its start, so each is replaceable.
+ * front-matter key by its own name, except `name`, `path`, and `content`. Each is the note's own text from its start, so each is replaceable.
  */
 export const readMarkdown: SearchReader = (file) => readTextFile(file, markdownFields);
 
 /** The front-matter key whose values are `tag` fields, as `#tag`s in the text are. */
 const TAGS_KEY = "tags";
 const TITLE_KEY = "title";
+/** The fields every file has, which a front-matter key of the same name would blur, so it is not read. */
+const FILE_FIELDS = new Set(["name", "path", "content"]);
 
 const FRONT_MATTER_OPEN = /^---[ \t]*$/;
 const FRONT_MATTER_CLOSE = /^(---|\.\.\.)[ \t]*$/;
@@ -22,6 +24,7 @@ const INDENTED_CODE = /^(?: {4}|\t)/;
 const BLANK = /^[ \t]*$/;
 /** A thematic break, list item, block quote, or HTML block, none of which a setext underline makes a heading. */
 const NOT_PARAGRAPH = /^ {0,3}(?:(?:[-*_][ \t]*){3,}$|[-*+](?:[ \t]|$)|\d{1,9}[.)](?:[ \t]|$)|>|<)/;
+const LIST_ITEM = /^ {0,3}(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/;
 const CODE_SPAN = /(`+)[^`]*?\1/g;
 /**
  * A tag: `#` after the line's start or a space, then letters, marks, digits, `_`, `-`, and `/`, with at
@@ -50,7 +53,7 @@ function markdownFields(text: string): SearchField[] {
     ...valuesOf(entries, TAGS_KEY).map(withoutHash).map(toField("tag")),
     ...readTags(body).map(toField("tag")),
     ...entries
-      .filter((entry) => entry.key !== TITLE_KEY && entry.key !== TAGS_KEY)
+      .filter((entry) => entry.key !== TITLE_KEY && entry.key !== TAGS_KEY && !FILE_FIELDS.has(entry.key))
       .flatMap((entry) => entry.values.map(toField(entry.key))),
   ];
 }
@@ -154,10 +157,16 @@ function setextHeading(text: string, paragraph: readonly Line[]): Span {
   return { text: text.slice(offset, last.offset + last.text.trimEnd().length), offset };
 }
 
-/** Each `#tag` outside code, by its name without the `#`, starting after it. */
+/**
+ * Each `#tag` outside code, by its name without the `#`, starting after it. An indented line is code
+ * only where a code block can start: after a blank line, the note's start, or more code, and outside a
+ * list, so a tag in a nested list item or a paragraph's indented continuation is read.
+ */
 function readTags(lines: readonly Line[]): Span[] {
   const tags: Span[] = [];
   let fence: string | null = null;
+  let canStartCode = true;
+  let isInList = false;
   for (const line of lines) {
     if (fence !== null) {
       if (closesFence(line.text, fence)) {
@@ -168,11 +177,21 @@ function readTags(lines: readonly Line[]): Span[] {
     const opening = FENCE.exec(line.text);
     if (opening) {
       fence = opening[1]!;
+      canStartCode = false;
+      continue;
+    }
+    if (BLANK.test(line.text)) {
+      canStartCode = true;
       continue;
     }
     if (INDENTED_CODE.test(line.text)) {
-      continue;
+      if (canStartCode && !isInList) {
+        continue;
+      }
+    } else {
+      isInList = LIST_ITEM.test(line.text);
     }
+    canStartCode = false;
     const withoutCode = line.text.replace(CODE_SPAN, (span) => " ".repeat(span.length));
     for (const tag of withoutCode.matchAll(TAG)) {
       tags.push({ text: tag[1]!, offset: line.offset + tag.index + 1 });
