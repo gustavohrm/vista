@@ -42,7 +42,7 @@ interface SearchField {
   name: string; // "name", "path", "content", "title", "tag", or a format's own, such as "camera"
   text: string;
   start: SearchLocation | null; // where the text begins in the file; null for name and path
-  replaceable: boolean;
+  isReplaceable: boolean;
 }
 ```
 
@@ -56,7 +56,7 @@ The first readers:
 | `.txt`             | `name`, `path`, `content`                                                                                                                                                                                         |
 | `.csv`             | `name`, `path`, `content`; `header`, the first record's cells                                                                                                                                                     |
 
-A field is replaceable when its text is the file's own text from its start, as written, so replace can change it in place: `content`, `heading`, a `#tag`, a front-matter value, and the `title` taken from either. `name`, `path`, and a CSV's `header` are not, the last because a quoted cell's text in the field lacks its quotes and escapes; a header cell's start is its value's first character, and a match in it opens at that start rather than at its offset, since an escaped quote, as in `"a""b"`, makes the field's offsets differ from the file's. A match in a field other than `content` usually lies at the same place as a match in `content`. The two are one match, shown with the other field's label, such as `Heading`, and counted and replaced once, so a word in a heading is neither listed twice nor replaced twice. A front matter that does not parse is searched as content only, so a broken note is still found.
+A field is replaceable when its text is the file's own text from its start, as written, so replace can change it in place: `content`, `heading`, a `#tag`, a front-matter value, and the `title` taken from either. `name`, `path`, and a CSV's `header` are not, the last because a quoted cell's text in the field lacks its quotes and escapes; a header cell's start is its value's first character, and a match in it opens at that start rather than at its offset, since an escaped quote, as in `"a""b"`, makes the field's offsets differ from the file's. A match in a field other than `content` usually lies at the same place as a match in `content`. The two are one match, shown with the other field's label, such as `Heading`, and counted and replaced once, so a word in a heading is neither listed twice nor replaced twice. A front-matter key named `name`, `path`, or `content` is not a field of its own, so `name:` still matches only the file name; its value is still found as content. A front matter that does not parse is searched as content only, so a broken note is still found.
 
 A reader runs in the index's worker, so it is a function of the bytes alone, with no access to the window or the host. A reader is loaded the first time a file of its format is indexed, so a large library a later format needs, such as a PDF parser, costs nothing in a workspace without that format.
 
@@ -183,7 +183,7 @@ The first stage MUST build, even where only these three formats use them:
 
 - the reader registry, rather than reading the three formats directly;
 - locations with a kind, rather than a line and column alone;
-- the `replaceable` flag on each field;
+- the `isReplaceable` flag on each field;
 - filter keys taken from the readers' fields, rather than a fixed list.
 
 These are what keep each later stage an addition.
