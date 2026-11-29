@@ -154,6 +154,18 @@ describe("searchFiles matches", () => {
     expect(result?.matches.map((match) => [match.field, match.isReplaceable])).toEqual([["header", true]]);
   });
 
+  it("opens a match in a header cell with an escaped quote at the cell's start", () => {
+    const [result] = results(search([file("t.csv", '"a""b",c\n1,2')], "b"));
+    expect(result?.matches.map((match) => [match.field, match.location])).toEqual([
+      ["header", { kind: "text", line: 1, column: 2 }],
+      ["content", { kind: "text", line: 1, column: 5 }],
+    ]);
+  });
+
+  it("doesn't take a front-matter key named Name for the file's name", () => {
+    expect(paths(search([file("a.md", "---\nName: meeting\n---\n")], "name:meeting"))).toEqual([]);
+  });
+
   it("lists the file's name and path matches first, with no location", () => {
     const [result] = results(search([file("plans/plan.txt", "a plan")], "plan"));
     expect(result?.matches.map((match) => [match.field, match.location])).toEqual([

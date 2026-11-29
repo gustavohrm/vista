@@ -208,6 +208,11 @@ function locationOf(
   if (field.start === null || field.start.kind !== "text" || locate === null) {
     return field.start;
   }
+  if (!field.isReplaceable && field.text.includes('"')) {
+    // A quoted CSV header cell's `""` reads as `"`, so its offsets stop matching the file's text
+    // there; the match opens at the cell's start, as the spec says.
+    return field.start;
+  }
   const { line, column } = locate(offset);
   return line === 1
     ? { kind: "text", line: field.start.line, column: field.start.column + column - 1 }
