@@ -2544,12 +2544,15 @@ function AppShell({ adapter }: AppProps) {
     setIsSearchShown(false);
   }, []);
   const clearSearchFocus = useCallback(() => setSearchFocus(null), []);
-  /** Shows the Search view with focus in its field, searching `text` when it is given. */
-  const showSearch = useCallback((text: string | null = null) => {
+  /**
+   * Shows the Search view with focus in its field, searching `text` when it is given, or with `in:`
+   * set to `folder`, as an `in:` value names it.
+   */
+  const showSearch = useCallback((text: string | null = null, folder?: string) => {
     setSettingsSection(null);
     setIsSidebarOpen(true);
     setIsSearchShown(true);
-    setSearchFocus((previous) => ({ serial: (previous?.serial ?? 0) + 1, text }));
+    setSearchFocus((previous) => ({ serial: (previous?.serial ?? 0) + 1, text, folder }));
   }, []);
   useEffect(() => {
     // Below md the explorer drawer covers the frame, so it steps aside for Settings, however it opened.
@@ -3041,6 +3044,14 @@ function AppShell({ adapter }: AppProps) {
     () => searchableFolders.map(({ folder, name }) => ({ id: folder.id, name })),
     [searchableFolders],
   );
+  // The reachable folders and their subfolders, as `in:` names them, for the Filters panel.
+  const searchFolderPaths = useMemo(
+    () =>
+      (workspace?.folders ?? []).flatMap((entry) =>
+        entry.folder ? [entry.name, ...listDirectoryPaths(entry.tree).map((path) => `${entry.name}/${path}`)] : [],
+      ),
+    [workspace],
+  );
   const explorerFolders = useMemo<ExplorerFolder[]>(
     () => describeExplorerFolders(workspace?.folders ?? [], adapter.platform === "native"),
     [adapter.platform, workspace],
@@ -3195,6 +3206,12 @@ function AppShell({ adapter }: AppProps) {
                     ? (folderId) => void handleRemoveFolder(folderId)
                     : undefined
                 }
+                onFindInFolder={(entry) => {
+                  const name = workspace.folders.find((folder) => folder.id === entry.folderId)?.name;
+                  if (name !== undefined) {
+                    showSearch(null, entry.path === "" ? name : `${name}/${entry.path}`);
+                  }
+                }}
                 onAllowAccess={(folderId) => void handleAllowAccess(folderId)}
                 onLocate={(folderId) => void handleLocate(folderId)}
                 newEntryRequest={newEntryRequest}
@@ -3203,6 +3220,7 @@ function AppShell({ adapter }: AppProps) {
                   <SearchView
                     search={workspaceSearch}
                     folders={searchViewFolders}
+                    folderPaths={searchFolderPaths}
                     toggles={searchToggles}
                     onTogglesChange={setSearchToggles}
                     sort={searchSort}
@@ -3504,6 +3522,10 @@ function joinAbsolutePath(rootPath: string, path: string): string {
 /** Lists the paths of every file in a tree, for the go-to picker. */
 function listFilePaths(nodes: readonly WorkspaceNode[]): string[] {
   return nodes.flatMap((node) => (node.kind === "file" ? [node.path] : listFilePaths(node.children ?? [])));
+}
+
+function listDirectoryPaths(nodes: readonly WorkspaceNode[]): string[] {
+  return nodes.flatMap((node) => (node.kind === "file" ? [] : [node.path, ...listDirectoryPaths(node.children ?? [])]));
 }
 
 /**

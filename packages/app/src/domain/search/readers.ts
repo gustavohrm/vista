@@ -32,6 +32,9 @@ const READER_LOADERS: Readonly<Partial<Record<SupportedFileKind, () => Promise<S
   text: async () => readText,
 };
 
+/** The formats that have a reader, which the Filters panel's **Type** lists. */
+export const SEARCHABLE_KINDS = Object.keys(READER_LOADERS) as SupportedFileKind[];
+
 /**
  * Loads the reader for a file's format.
  *

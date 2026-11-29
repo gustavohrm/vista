@@ -71,7 +71,8 @@ const SIZE_UNITS: Readonly<Record<string, number>> = { b: 1, kb: 1024, mb: 1024 
 const DAYS_PER_UNIT: Readonly<Record<string, number>> = { d: 1, w: 7, y: 365 };
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-interface Token {
+/** A part of the query between spaces, as typed. */
+export interface QueryToken {
   /** The token as typed. */
   raw: string;
   start: number;
@@ -90,7 +91,7 @@ interface Token {
 export function parseQuery(text: string, { isRegex, fieldNames, now }: ParseQueryOptions): ParsedQuery {
   const query: ParsedQuery = { terms: [], pattern: null, filters: [], problems: [] };
   const textTokens: { raw: string; start: number; end: number }[] = [];
-  for (const token of tokenize(text)) {
+  for (const token of tokenizeQuery(text)) {
     const problemCount = query.problems.length;
     const filter = readFilterToken(token.raw, { fieldNames, now }, query.problems);
     if (filter) {
@@ -112,9 +113,14 @@ export function parseQuery(text: string, { isRegex, fieldNames, now }: ParseQuer
   return query;
 }
 
-/** Splits the text at spaces, keeping a quoted part, which may hold spaces, inside its token. */
-function tokenize(text: string): Token[] {
-  const tokens: Token[] = [];
+/**
+ * Splits the text at spaces, keeping a quoted part, which may hold spaces, inside its token.
+ *
+ * @param text - The search field's text.
+ * @returns Its tokens, in order.
+ */
+export function tokenizeQuery(text: string): QueryToken[] {
+  const tokens: QueryToken[] = [];
   let index = 0;
   while (index < text.length) {
     if (/\s/u.test(text[index]!)) {
@@ -138,7 +144,7 @@ function tokenize(text: string): Token[] {
  * The text that isn't a filter, as typed, with its spaces at either end; where filters were taken
  * out, one space joins what is left.
  */
-function joinPattern(text: string, tokens: readonly Token[]): string | null {
+function joinPattern(text: string, tokens: readonly QueryToken[]): string | null {
   if (tokens.length === 0) {
     return null;
   }
@@ -165,21 +171,45 @@ function termOf(raw: string): QueryTerm[] {
   return word === "" ? [] : [{ text: word, isPhrase: false, isExcluded }];
 }
 
+/** A token written as a filter: `key:value`, or `-key:value` to exclude. */
+export interface FilterToken {
+  isExcluded: boolean;
+  /** The key as typed. */
+  key: string;
+  /** The value as typed, commas and quotes included. */
+  value: string;
+}
+
+/**
+ * Reads a token as `key:value`, whether or not the key is a filter. `in\:` writes a literal `in:`,
+ * which is not one.
+ *
+ * @param raw - The token as typed.
+ * @returns Its key and value, or null for a token that isn't written as a filter.
+ */
+export function readFilterKey(raw: string): FilterToken | null {
+  const match = KEY.exec(raw);
+  if (!match || match[3] === "\\") {
+    return null;
+  }
+  return { isExcluded: match[1] === "-", key: match[2]!, value: match[4]! };
+}
+
 /** Reads a `key:value` token as a filter, or returns null for text, recording any mistake. */
 function readFilterToken(
   raw: string,
   context: { fieldNames: ReadonlySet<string>; now: Date },
   problems: QueryProblem[],
 ): QueryFilter | null {
-  const match = KEY.exec(raw);
-  if (!match || match[3] === "\\") {
+  const token = readFilterKey(raw);
+  if (!token) {
     return null;
   }
-  const isExcluded = match[1] === "-";
-  const key = match[2]!.toLowerCase();
-  const values = splitValues(match[4]!);
+  const { isExcluded } = token;
+  const key = token.key.toLowerCase();
+  const values = splitFilterValues(token.value);
   if (key.startsWith(FIELD_PREFIX) && key.length > FIELD_PREFIX.length) {
-    const typed = match[2]!.slice(FIELD_PREFIX.length);
+    const typed = token.key.slice(FIELD_PREFIX.length);
     const field = findField(context.fieldNames, typed.toLowerCase()) ?? typed;
     return fieldFilter(field, values, isExcluded, problems);
   }
@@ -209,7 +239,7 @@ function readFilterToken(
     default: {
       const field = findField(context.fieldNames, key);
       if (field === undefined) {
-        problems.push({ kind: "unknown-key", key: match[2]! });
+        problems.push({ kind: "unknown-key", key: token.key });
         return null;
       }
       return fieldFilter(field, values, isExcluded, problems);
@@ -249,8 +279,13 @@ function fieldFilter(
   return { key: "field", field, values, isExcluded };
 }
 
-/** Splits a filter's value at commas outside quotes, without the quotes, leaving out empty values. */
-function splitValues(value: string): string[] {
+/**
+ * Splits a filter's value at commas outside quotes, without the quotes, leaving out empty values.
+ *
+ * @param value - The value as typed, as in `work,"my notes"`.
+ * @returns The values, as in `work` and `my notes`.
+ */
+export function splitFilterValues(value: string): string[] {
   const values: string[] = [];
   let current = "";
   let isQuoted = false;
@@ -268,8 +303,13 @@ function splitValues(value: string): string[] {
   return values.map((item) => item.trim()).filter((item) => item !== "");
 }
 
-/** `type:.MD` is `type:md`: an extension or a kind name, lowercase, without a dot. */
-function normalizeType(value: string): string {
+/**
+ * `type:.MD` is `type:md`: an extension or a kind name, lowercase, without a dot.
+ *
+ * @param value - A `type:` value as typed.
+ * @returns The value as the filter compares it.
+ */
+export function normalizeType(value: string): string {
   return value.toLowerCase().replace(/^\./, "");
 }
 

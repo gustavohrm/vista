@@ -412,6 +412,7 @@
     "collapseAll": "Contraer todo",
     "fileActions": "Acciones del archivo",
     "removeFolder": "Quitar carpeta del espacio de trabajo",
+    "findInFolder": "Buscar en la carpeta",
     "loading": "Cargando…",
     "unreadableFolder": "Vista no puede leer esta carpeta, así que sus archivos no se muestran",
     "needsPermission": "Vista necesita tu permiso para volver a abrir esta carpeta.",
@@ -450,6 +451,33 @@
       "other": "{count, number} coincidencias"
     },
     "readOnly": "Solo lectura",
+    "filters": {
+      "label": "Filtros",
+      "isSet": "Hay un filtro aplicado",
+      "folders": "Carpetas",
+      "filterFolders": "Filtrar carpetas",
+      "type": "Tipo",
+      "kinds": {
+        "markdown": "Markdown",
+        "csv": "CSV",
+        "text": "Texto sin formato"
+      },
+      "modified": "Modificado",
+      "created": "Creado",
+      "anyTime": "Cualquier fecha",
+      "today": "Hoy",
+      "past7Days": "Últimos 7 días",
+      "past30Days": "Últimos 30 días",
+      "pastYear": "Último año",
+      "afterDate": "Después de una fecha",
+      "date": "{filter} después del",
+      "size": "Tamaño",
+      "anySize": "Cualquier tamaño",
+      "largerThan": "Mayor que",
+      "smallerThan": "Menor que",
+      "sizeAmount": "Tamaño",
+      "sizeUnit": "Unidad"
+    },
     "fields": {
       "name": "Nombre",
       "path": "Ruta",

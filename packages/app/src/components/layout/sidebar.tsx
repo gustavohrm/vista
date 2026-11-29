@@ -96,6 +96,8 @@ interface SidebarProps {
   onReveal?: (entry: ExplorerEntry) => void;
   /** Removes a folder from the workspace. Omitted while the workspace has only one folder. */
   onRemoveFolder?: (folderId: string) => void;
+  /** Shows the Search view with `in:` set to a folder, a root row's or one within it. */
+  onFindInFolder?: (entry: ExplorerEntry) => void;
   /** Asks the browser again for access to a folder that needs permission. */
   onAllowAccess: (folderId: string) => void;
   onLocate?: (folderId: string) => void;
@@ -164,6 +166,7 @@ export function Sidebar({
   onCopyPath,
   onReveal,
   onRemoveFolder,
+  onFindInFolder,
   onAllowAccess,
   onLocate,
   newEntryRequest,
@@ -396,6 +399,7 @@ export function Sidebar({
             onCopyPath,
             onReveal,
             onRemoveFolder,
+            onFindInFolder,
           })}
           x={contextMenu.x}
           y={contextMenu.y}
@@ -425,18 +429,19 @@ interface TreeMenuActions {
   onCopyPath?: (entry: ExplorerEntry) => void;
   onReveal?: (entry: ExplorerEntry) => void;
   onRemoveFolder?: (folderId: string) => void;
+  onFindInFolder?: (entry: ExplorerEntry) => void;
 }
 
 /**
  * Lists the actions for a tree entry: Open for a file, New File and New Folder for a folder or a
- * root row, then Rename and Delete, then the path actions: Copy Path and Reveal where the host has
+ * root row, then Find in Folder for either, then Rename and Delete, then the path actions: Copy Path and Reveal where the host has
  * them, and Copy Relative Path. A root row has no rename, delete, or relative path, and offers
  * Remove Folder from Workspace instead.
  */
 function buildTreeMenu({ folderId, path, kind }: ContextMenuTarget, actions: TreeMenuActions): MenuEntry[] {
   const entry = { folderId, path };
   const isRoot = path === "";
-  const { onCopyPath, onReveal, onRemoveFolder } = actions;
+  const { onCopyPath, onReveal, onRemoveFolder, onFindInFolder } = actions;
   const groups: MenuEntry[][] = [
     kind === "file"
       ? [
@@ -458,6 +463,15 @@ function buildTreeMenu({ folderId, path, kind }: ContextMenuTarget, actions: Tre
             onSelect: () => actions.onNewFolder(entry),
           },
         ],
+    kind !== "file" && onFindInFolder
+      ? [
+          {
+            label: t("sidebar.findInFolder"),
+            icon: <i className="ic-folder-search" aria-hidden="true" />,
+            onSelect: () => onFindInFolder(entry),
+          },
+        ]
+      : [],
     isRoot
       ? []
       : [
