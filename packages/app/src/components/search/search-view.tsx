@@ -21,6 +21,7 @@ import type { WorkspaceSearch } from "../../state/use-workspace-search";
 import { Tooltip } from "../feedback/tooltip";
 import { FileIcon } from "../layout/file-icon";
 import { Menu, MENU_SEPARATOR, type MenuEntry } from "../menu/menu";
+import { hasPanelFilter, SearchFilters } from "./search-filters";
 
 /** How long typing pauses before the query runs; Enter runs it at once. */
 export const SEARCH_DELAY_MS = 250;
@@ -59,6 +60,8 @@ interface SearchViewProps {
   >;
   /** The workspace's folders, for each file's location. */
   folders: readonly SearchFolder[];
+  /** The workspace's folders and their subfolders, as `Work` and `Work/notes`, which the Filters panel lists. */
+  folderPaths: readonly string[];
   toggles: SearchToggles;
   onTogglesChange: (toggles: SearchToggles) => void;
   sort: SearchSort;
@@ -88,6 +91,7 @@ interface SearchViewProps {
 export function SearchView({
   search,
   folders,
+  folderPaths,
   toggles,
   onTogglesChange,
   sort,
@@ -105,6 +109,8 @@ export function SearchView({
   const [isSearching, setIsSearching] = useState(false);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [isFiltersShown, setIsFiltersShown] = useState(false);
+  const filtersId = useId();
   const fieldRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -199,6 +205,8 @@ export function SearchView({
   const hints = isEmpty ? [] : describeHints(answer, isCreatedAsked);
   const summary = isEmpty ? null : describeSummary(results, isSearching);
   const footer = describeFooter(search, closedFolders, maxOpenSizeMb, locale);
+
+  const isFilterMarked = !isFiltersShown && hasPanelFilter(text);
 
   const toggle = (name: keyof SearchToggles) => onTogglesChange({ ...toggles, [name]: !toggles[name] });
 
@@ -336,6 +344,37 @@ export function SearchView({
             icon={<i className="ic-regex" aria-hidden="true" />}
           />
         </div>
+        <div className="flex items-center">
+          <button
+            type="button"
+            aria-expanded={isFiltersShown}
+            aria-controls={isFiltersShown ? filtersId : undefined}
+            aria-describedby={isFilterMarked ? `${filtersId}-set` : undefined}
+            onClick={() => setIsFiltersShown((shown) => !shown)}
+            className="text-text-muted hover:bg-hover hover:text-text relative flex h-6 items-center gap-1 rounded-[4px] px-1.5 text-xs leading-[18px]"
+          >
+            <i className="ic-list-filter text-sm" aria-hidden="true" />
+            {t("search.filters.label")}
+            {isFilterMarked && <span aria-hidden="true" className="bg-action size-1.5 flex-none rounded-full" />}
+          </button>
+          {isFilterMarked && (
+            <span id={`${filtersId}-set`} className="visually-hidden">
+              {t("search.filters.isSet")}
+            </span>
+          )}
+        </div>
+        {isFiltersShown && (
+          <SearchFilters
+            id={filtersId}
+            text={text}
+            onTextChange={(next) => {
+              setText(next);
+              searchSoon(next);
+            }}
+            folderPaths={folderPaths}
+            canTellCreated={canTellCreated}
+          />
+        )}
         {hints.length > 0 && (
           <ul className="text-text-muted flex flex-col gap-0.5 px-0.5 text-xs leading-[18px]" aria-live="polite">
             {hints.map((hint) => (

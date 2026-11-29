@@ -61,6 +61,7 @@ function renderView(overrides: Partial<SearchViewProps> = {}, answer: SearchAnsw
       version: 1,
     },
     folders: [{ id: "w", name: "Work" }],
+    folderPaths: ["Work", "Work/notes", "Work/notes/drafts", "My Notes"],
     toggles: DEFAULT_SEARCH_TOGGLES,
     onTogglesChange: vi.fn(),
     sort: DEFAULT_SEARCH_SORT,
@@ -270,5 +271,130 @@ describe("SearchView", () => {
     rerenderWith({ canTellCreated: false });
     await user.click(screen.getByRole("button", { name: "Sort: Relevance" }));
     expect(screen.queryByRole("menuitemradio", { name: "Created" })).not.toBeInTheDocument();
+  });
+});
+
+describe("SearchView Filters panel", () => {
+  const filtersButton = () => screen.getByRole("button", { name: "Filters" });
+  const openFilters = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(filtersButton());
+    return screen.getByRole("group", { name: "Folders" });
+  };
+
+  it("writes the folders chosen into the field, and clears them when that text is deleted", async () => {
+    const user = userEvent.setup();
+    const { props } = renderView();
+    await user.type(field(), "plan");
+    const folders = await openFilters(user);
+
+    await user.click(within(folders).getByRole("checkbox", { name: "Work / notes" }));
+    await user.click(within(folders).getByRole("checkbox", { name: "My Notes" }));
+
+    expect(field()).toHaveValue('plan in:Work/notes,"My Notes"');
+    await waitFor(() =>
+      expect(props.search.search).toHaveBeenLastCalledWith({
+        text: 'plan in:Work/notes,"My Notes"',
+        ...DEFAULT_SEARCH_TOGGLES,
+      }),
+    );
+
+    await user.clear(field());
+    await user.type(field(), "plan");
+    expect(within(folders).getByRole("checkbox", { name: "Work / notes" })).not.toBeChecked();
+  });
+
+  it("matches folders as the go-to picker matches paths", async () => {
+    const user = userEvent.setup();
+    renderView();
+    const folders = await openFilters(user);
+
+    await user.type(within(folders).getByRole("textbox", { name: "Filter folders" }), "drafts");
+
+    expect(
+      within(folders)
+        .getAllByRole("checkbox")
+        .map((box) => box.getAttribute("aria-label") ?? box.closest("label")?.textContent),
+    ).toEqual(["Work / notes / drafts"]);
+  });
+
+  it("shows what the field says, so a typed filter checks its box", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.type(field(), "type:csv in:work");
+    await openFilters(user);
+
+    expect(screen.getByRole("checkbox", { name: "CSV" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Markdown" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Work" })).toBeChecked();
+  });
+
+  it("sets the type by kind name, and removes the filter with its last box", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.type(field(), "plan");
+    await openFilters(user);
+
+    await user.click(screen.getByRole("checkbox", { name: "Markdown" }));
+    expect(field()).toHaveValue("plan type:markdown");
+    await user.click(screen.getByRole("checkbox", { name: "Markdown" }));
+    expect(field()).toHaveValue("plan");
+  });
+
+  it("sets Modified to a range or after a date, and shows a typed value it has no choice for", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await openFilters(user);
+    const modified = screen.getByRole("combobox", { name: "Modified" });
+
+    await user.selectOptions(modified, "Past 7 days");
+    expect(field()).toHaveValue("modified:<7d");
+
+    await user.selectOptions(modified, "After a date");
+    expect((field() as HTMLInputElement).value).toMatch(/^modified:>\d{4}-\d{2}-\d{2}$/u);
+    expect(screen.getByLabelText("Modified after")).toBeInTheDocument();
+
+    await user.clear(field());
+    await user.type(field(), "modified:2026-03");
+    expect(screen.getByRole("combobox", { name: "Modified" })).toHaveDisplayValue("2026-03");
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Modified" }), "Any time");
+    expect(field()).toHaveValue("");
+  });
+
+  it("sets Size from a bound, a number, and a unit", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await openFilters(user);
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Size" }), "Larger than");
+    expect(field()).toHaveValue("size:>1mb");
+
+    const amount = screen.getByRole("spinbutton", { name: "Size" });
+    await user.clear(amount);
+    await user.type(amount, "25");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Unit" }), "KB");
+    expect(field()).toHaveValue("size:>25kb");
+  });
+
+  it("offers Created only where the host reports it", async () => {
+    const user = userEvent.setup();
+    const { rerenderWith } = renderView();
+    await openFilters(user);
+    expect(screen.getByRole("combobox", { name: "Created" })).toBeInTheDocument();
+
+    rerenderWith({ canTellCreated: false });
+    expect(screen.queryByRole("combobox", { name: "Created" })).not.toBeInTheDocument();
+  });
+
+  it("marks the button while a filter is set and the panel is hidden", async () => {
+    const user = userEvent.setup();
+    renderView();
+    expect(filtersButton()).not.toHaveAccessibleDescription();
+
+    await user.type(field(), "notes size:<10kb");
+    expect(filtersButton()).toHaveAccessibleDescription("A filter is set");
+
+    await user.click(filtersButton());
+    expect(filtersButton()).not.toHaveAccessibleDescription();
   });
 });

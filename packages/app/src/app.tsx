@@ -3041,6 +3041,14 @@ function AppShell({ adapter }: AppProps) {
     () => searchableFolders.map(({ folder, name }) => ({ id: folder.id, name })),
     [searchableFolders],
   );
+  // The reachable folders and their subfolders, as `in:` names them, for the Filters panel.
+  const searchFolderPaths = useMemo(
+    () =>
+      (workspace?.folders ?? []).flatMap((entry) =>
+        entry.folder ? [entry.name, ...listDirectoryPaths(entry.tree).map((path) => `${entry.name}/${path}`)] : [],
+      ),
+    [workspace],
+  );
   const explorerFolders = useMemo<ExplorerFolder[]>(
     () => describeExplorerFolders(workspace?.folders ?? [], adapter.platform === "native"),
     [adapter.platform, workspace],
@@ -3203,6 +3211,7 @@ function AppShell({ adapter }: AppProps) {
                   <SearchView
                     search={workspaceSearch}
                     folders={searchViewFolders}
+                    folderPaths={searchFolderPaths}
                     toggles={searchToggles}
                     onTogglesChange={setSearchToggles}
                     sort={searchSort}
@@ -3504,6 +3513,10 @@ function joinAbsolutePath(rootPath: string, path: string): string {
 /** Lists the paths of every file in a tree, for the go-to picker. */
 function listFilePaths(nodes: readonly WorkspaceNode[]): string[] {
   return nodes.flatMap((node) => (node.kind === "file" ? [node.path] : listFilePaths(node.children ?? [])));
+}
+
+function listDirectoryPaths(nodes: readonly WorkspaceNode[]): string[] {
+  return nodes.flatMap((node) => (node.kind === "file" ? [] : [node.path, ...listDirectoryPaths(node.children ?? [])]));
 }
 
 /**

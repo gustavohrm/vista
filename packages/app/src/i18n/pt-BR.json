@@ -450,6 +450,33 @@
       "other": "{count, number} ocorrências"
     },
     "readOnly": "Somente leitura",
+    "filters": {
+      "label": "Filtros",
+      "isSet": "Há um filtro aplicado",
+      "folders": "Pastas",
+      "filterFolders": "Filtrar pastas",
+      "type": "Tipo",
+      "kinds": {
+        "markdown": "Markdown",
+        "csv": "CSV",
+        "text": "Texto simples"
+      },
+      "modified": "Modificado",
+      "created": "Criado",
+      "anyTime": "Qualquer data",
+      "today": "Hoje",
+      "past7Days": "Últimos 7 dias",
+      "past30Days": "Últimos 30 dias",
+      "pastYear": "Último ano",
+      "afterDate": "Depois de uma data",
+      "date": "{filter} depois de",
+      "size": "Tamanho",
+      "anySize": "Qualquer tamanho",
+      "largerThan": "Maior que",
+      "smallerThan": "Menor que",
+      "sizeAmount": "Tamanho",
+      "sizeUnit": "Unidade"
+    },
     "fields": {
       "name": "Nome",
       "path": "Caminho",

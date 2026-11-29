@@ -1,6 +1,6 @@
 ---
 status: APPROVED
-last_updated: 2026-11-28
+last_updated: 2026-11-29
 scope: Workspace search, the view behind the left rail's Search button, the readers that make each format searchable, the in-memory index, the query language and its filters, the results and how they are sorted, opened, and shown in the explorer, replace across files, the limits, and the stages it ships in.
 ---
 
@@ -10,7 +10,7 @@ This document adds searching across the open workspace: inside file contents and
 
 ## Current behavior
 
-- **The Search view** is built: the rail's Search button, which has the plain magnifier, unlike Go to file and Find, and **Find in Files** (`Ctrl+Shift+F`) show it in the explorer's column with the field, its three toggles, the hints, the summary with Sort, the results grouped by file, and the footer, as [The Search view](#the-search-view) and [Results](#results) describe. The field keeps to one line. The Filters panel, the replace row and **Replace in Files**, **Show in Explorer**, selecting and opening several results, and dismissing a result are still to come.
+- **The Search view** is built: the rail's Search button, which has the plain magnifier, unlike Go to file and Find, and **Find in Files** (`Ctrl+Shift+F`) show it in the explorer's column with the field, its three toggles, the hints, the summary with Sort, the results grouped by file, and the footer, as [The Search view](#the-search-view) and [Results](#results) describe. The field keeps to one line. The **Filters** panel is built, as [Filters](#filters) describes; the panel's **Modified** and **Created** take a date as `>2026-01-15`, changed after that day, and its **Size** is a bound, Larger than or Smaller than, with a number and KB, MB, or GB. A value the panel has no control for, such as `modified:2026-03`, shows as typed in its list. The explorer's **Find in Folder**, the replace row and **Replace in Files**, **Show in Explorer**, selecting and opening several results, and dismissing a result are still to come.
 - **Finding a file by name** is the `Ctrl+P` picker's job, as [Go to file and line](workspaces.md#go-to-file-and-line) describes, and stays there: jumping to a known file has to be instant, and the two tasks rank results differently.
 - **Finding inside one file** is the find bar's job, as [Find and replace](workspaces.md#find-and-replace) describes. `createFindPattern` (`packages/app/src/domain/find.ts`) builds its pattern, and whole word counts letters and digits of any script.
 - **Formats** are described in one registry, `packages/app/src/domain/viewers.ts`, which says which views each format offers.
