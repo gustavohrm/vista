@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { foldText, originalSpan } from "./fold";
 import { MAX_RESULT_MATCHES, searchFiles, type FileResult, type MatchOptions, type SearchFolder } from "./match";
 import { parseQuery } from "./query";
+import { readCsv } from "./read-csv";
 import { readMarkdown } from "./read-markdown";
 import { readText } from "./readers";
 import type { IndexedFile } from "./search-index";
@@ -16,7 +17,7 @@ const FOLDERS: SearchFolder[] = [
 
 function file(path: string, text: string, extra: Partial<IndexedFile> = {}): IndexedFile {
   const bytes = new TextEncoder().encode(text);
-  const reader = path.endsWith(".md") ? readMarkdown : readText;
+  const reader = path.endsWith(".md") ? readMarkdown : path.endsWith(".csv") ? readCsv : readText;
   const reading = reader({ path, bytes });
   if (reading.kind !== "fields") {
     throw new Error("Expected text.");
@@ -66,6 +67,15 @@ describe("foldText", () => {
     expect(folded.text).toBe("cafe bar");
     expect(originalSpan(folded, 5, 8)).toEqual({ from: 6, to: 9 });
     expect(originalSpan(folded, 0, 4)).toEqual({ from: 0, to: 5 });
+  });
+
+  it("keeps a Hangul syllable one character, so a syllable doesn't match its first letters", () => {
+    expect(foldText("한국", false)).toEqual({ text: "한국", spans: null });
+    expect(paths(search([file("k.md", "한국")], "하"))).toEqual([]);
+  });
+
+  it("folds a final sigma as the sigma a capital lowercases to", () => {
+    expect(paths(search([file("g.md", "ΛΌΓΟΣ")], "λόγος"))).toEqual(["g.md"]);
   });
 });
 
@@ -137,6 +147,11 @@ describe("searchFiles matches", () => {
       ["heading", { kind: "text", line: 4, column: 4 }],
       ["content", { kind: "text", line: 6, column: 1 }],
     ]);
+  });
+
+  it("keeps a CSV header's match replaceable through the content it is also in", () => {
+    const [result] = results(search([file("t.csv", "name,date\n1,2")], "date"));
+    expect(result?.matches.map((match) => [match.field, match.isReplaceable])).toEqual([["header", true]]);
   });
 
   it("lists the file's name and path matches first, with no location", () => {
@@ -244,5 +259,10 @@ describe("searchFiles filters", () => {
     const tagged = [file("a.md", "# Work log\n\n#ideas"), file("b.md", "#work")];
     expect(paths(search(tagged, "tag:work"))).toEqual(["b.md"]);
     expect(paths(search(tagged, "title:work"))).toEqual(["a.md"]);
+  });
+
+  it("matches a field filter in every file whatever its key's case", () => {
+    const keyed = [file("a.md", "---\nStatus: done\n---\n"), file("b.md", "---\nstatus: done\n---\n")];
+    expect(paths(search(keyed, "status:done")).toSorted()).toEqual(["a.md", "b.md"]);
   });
 });

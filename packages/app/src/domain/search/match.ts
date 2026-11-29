@@ -141,7 +141,8 @@ export function searchFiles(
     const found: FieldMatch[] = [];
     const isFound = required.every((finder) => collect(file.fields, finder, found));
     const isFiltered = fieldFilters.every(({ field, finders, isExcluded }) => {
-      const named = file.fields.filter((candidate) => candidate.name === field);
+      // A field's key is matched without case, as the query's parser reads it.
+      const named = file.fields.filter((candidate) => candidate.name.toLowerCase() === field.toLowerCase());
       if (isExcluded) {
         return !finders.some((finder) => named.some((candidate) => finder(candidate).length > 0));
       }
@@ -264,8 +265,13 @@ function mergeSameMatches(found: readonly FieldMatch[], path: string): FieldMatc
     }
     const key = `${match.location.line}:${match.location.column}:${match.length}`;
     const current = kept.get(key);
-    if (current === undefined || fieldWeight(match.field) > fieldWeight(current.field)) {
+    if (current === undefined) {
       kept.set(key, match);
+    } else {
+      // The match is replaced once, where any of its fields can replace it, as a CSV header's cell
+      // is replaced through the file's content.
+      const heavier = fieldWeight(match.field) > fieldWeight(current.field) ? match : current;
+      kept.set(key, { ...heavier, isReplaceable: match.isReplaceable || current.isReplaceable });
     }
   }
   const unique = new Map(unplaced.map((match) => [`${match.field}:${match.offset}:${match.length}`, match]));
