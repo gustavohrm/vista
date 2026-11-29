@@ -46,6 +46,10 @@ describe("setFilterText", () => {
     expect(setFilterText("-in:archive", "in", null)).toBe("-in:archive");
   });
 
+  it("adds the filter before a phrase whose quote isn't closed yet, so it stays a filter", () => {
+    expect(setFilterText('notes "weekly plan', "in", "work")).toBe('notes in:work "weekly plan');
+  });
+
   it("writes the lowercase key whatever case it was typed in", () => {
     expect(setFilterText("IN:work", "in", "notes")).toBe("in:notes");
   });

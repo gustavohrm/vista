@@ -51,6 +51,11 @@ export function setFilterText(text: string, key: string, value: string | null): 
     if (written === null) {
       return text;
     }
+    // A phrase still being typed, as `"weekly plan`, would take in what follows it, so the filter goes before it.
+    const last = tokenizeQuery(text).at(-1);
+    if (last && (last.raw.match(/"/gu) ?? []).length % 2 === 1) {
+      return `${text.slice(0, last.start)}${written} ${text.slice(last.start)}`;
+    }
     const rest = text.trimEnd();
     return rest === "" ? written : `${rest} ${written}`;
   }
