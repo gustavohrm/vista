@@ -242,8 +242,11 @@ export function SearchView({
       onExplorerResultsChangeRef.current(null);
     } else if (results !== null) {
       onExplorerResultsChangeRef.current(results.files);
+    } else if (answer?.outcome.kind === "invalid-regex") {
+      // Nothing is searched, so the tree holds no results rather than the last query's.
+      onExplorerResultsChangeRef.current([]);
     }
-  }, [isEmpty, isShownInExplorer, results]);
+  }, [answer, isEmpty, isShownInExplorer, results]);
 
   const toggle = (name: keyof SearchToggles) => onTogglesChange({ ...toggles, [name]: !toggles[name] });
 

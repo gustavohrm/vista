@@ -314,6 +314,18 @@ describe("SearchView Show in Explorer", () => {
     await user.clear(field());
     expect(props.onExplorerResultsChange).toHaveBeenLastCalledWith(null);
   });
+
+  it("passes no files on for an invalid regular expression, so the explorer drops the last results", async () => {
+    const user = userEvent.setup();
+    const { props } = renderView(
+      { isShownInExplorer: true },
+      { problems: [], outcome: { kind: "invalid-regex" }, isTimedOut: false },
+    );
+
+    await user.type(field(), "(plan{Enter}");
+
+    await waitFor(() => expect(props.onExplorerResultsChange).toHaveBeenLastCalledWith([]));
+  });
 });
 
 describe("SearchView Filters panel", () => {
