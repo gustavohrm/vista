@@ -245,3 +245,85 @@ describe("createSearchIndexer after Vista's own changes", () => {
     expect(paths()).toEqual([]);
   });
 });
+
+describe("createSearchIndexer with Vista's changes during a sync", () => {
+  /** Holds the sync's first read until `release` is called. */
+  function holdFirstRead(workspace: ReturnType<typeof setUp>["workspace"]) {
+    const held = { release: () => {} };
+    const read = workspace.readFile.getMockImplementation()!;
+    workspace.readFile.mockImplementationOnce(async (...args) => {
+      const contents = await read(...args);
+      await new Promise<void>((resolve) => {
+        held.release = resolve;
+      });
+      return contents;
+    });
+    return held;
+  }
+
+  it("drops a read that a save of the same file overtook", async () => {
+    const { indexer, workspace, contentOf } = setUp({ "a.md": "old" });
+    const held = holdFirstRead(workspace);
+    const syncing = indexer.sync([folder]);
+    await vi.waitFor(() => expect(workspace.readFile).toHaveBeenCalled());
+    await workspace.writeFile(folder, "a.md", new TextEncoder().encode("saved"));
+    await indexer.refreshFile(folder, "a.md");
+    held.release();
+    await syncing;
+    expect(contentOf("a.md")).toBe("saved");
+  });
+
+  it("drops a read of a file Vista deleted meanwhile", async () => {
+    const { indexer, workspace, paths } = setUp({ "a.md": "a" });
+    const held = holdFirstRead(workspace);
+    const syncing = indexer.sync([folder]);
+    await vi.waitFor(() => expect(workspace.readFile).toHaveBeenCalled());
+    await workspace.remove(folder, "a.md");
+    await indexer.removed(folder, "a.md");
+    held.release();
+    await syncing;
+    expect(paths()).toEqual([]);
+  });
+
+  it("indexes a file Vista renamed before the sync had read it", async () => {
+    const { indexer, workspace, paths } = setUp({ "a.md": "a", "b.md": "b" });
+    // The sync has listed a.md but not yet looked at it.
+    let release = () => {};
+    const stat = workspace.stat.getMockImplementation()!;
+    workspace.stat.mockImplementation(async (...args) => {
+      if (args[1] === "a.md") {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      }
+      return stat(...args);
+    });
+    const syncing = indexer.sync([folder]);
+    await vi.waitFor(() => expect(workspace.stat).toHaveBeenCalledWith(folder, "a.md"));
+    await workspace.move(folder, "a.md", "renamed.md");
+    await indexer.moved(folder, "a.md", "renamed.md");
+    release();
+    await syncing;
+    expect(paths()).toEqual(["b.md", "renamed.md"]);
+  });
+
+  it("keeps nothing of a folder that left while it was being read", async () => {
+    const { indexer, workspace, paths } = setUp({ "a.md": "a" });
+    const held = holdFirstRead(workspace);
+    const syncing = indexer.sync([folder]);
+    await vi.waitFor(() => expect(workspace.readFile).toHaveBeenCalled());
+    await indexer.removeFolder(folder);
+    held.release();
+    await syncing;
+    expect(paths()).toEqual([]);
+  });
+
+  it("skips a file that can't be read, so the footer counts it", async () => {
+    const { indexer, workspace, paths } = setUp({ "a.md": "a" });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    workspace.readFile.mockRejectedValueOnce(new WorkspaceError("permission-denied", "denied"));
+    const { counts } = await indexer.sync([folder]);
+    expect(paths()).toEqual([]);
+    expect(counts?.skipped.unreadable).toBe(1);
+  });
+});
