@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-11-25
+last_updated: 2026-11-28
 scope: Index of the project documentation.
 ---
 
@@ -49,3 +49,4 @@ Every document in `docs/` is listed here. Adding, moving, or deleting one update
 | [Languages](specs/languages.md)          | The interface languages, how one is chosen, stored, and applied, what is and is not translated, including changelog entries, and how translations are reviewed. |
 | [Changelog](specs/changelog.md)          | The changelog pages, the check that holds a release to them, and where the app and GitHub show them.                                                            |
 | [Keyboard shortcuts](specs/shortcuts.md) | Customizable shortcuts: which commands take keys, several per command, how a key is added, refused, and removed, and how choices are stored.                    |
+| [Workspace search](specs/search.md)      | Searching file contents across the workspace: which files are read, the query and filters, the results, replacing across files, and the limits.                 |
