@@ -409,6 +409,7 @@ export interface WindowControls {
 export interface FileStat {
   size: number; // bytes
   modifiedAt: number; // milliseconds since the epoch
+  createdAt?: number; // milliseconds since the epoch; left out where the host can't tell, and not part of the version
 }
 
 export interface FileContents {
