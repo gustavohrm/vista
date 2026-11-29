@@ -1,115 +1,207 @@
 ---
 status: DRAFT
 last_updated: 2026-11-28
-scope: Workspace search, the view behind the left rail's Search button, which files it reads, how it matches, filters, and shows results, how replace across files writes them, and its limits.
+scope: Workspace search, the view behind the left rail's Search button, the readers that make each format searchable, the in-memory index, the query language and its filters, the results and how they are sorted, opened, and shown in the explorer, replace across files, the limits, and the stages it ships in.
 ---
 
 # Workspace search
 
-This document adds searching inside file contents across the open workspace, with filters by folder, file type, and date, regular expressions, and replace across files. Sections marked **Current behavior** are facts from the code. Sections marked **Direction** are proposals for the owner to approve or change; they are not implemented. [Open questions](#open-questions) lists the choices the direction leaves to the owner.
+This document adds searching across the open workspace: inside file contents and inside what a format stores about a file, such as a Markdown note's title and tags, in one or several folders, with results that can be sorted, opened together, and browsed in the explorer. It is designed so that each format Vista opens later, such as JSON, PDF, or images, becomes searchable by adding to it, not by changing it. Sections marked **Current behavior** are facts from the code. Sections marked **Direction** are the design the owner approved in discussion; the document becomes the contract once it is marked APPROVED.
 
 ## Current behavior
 
 - **The rail's Search button** is shown disabled with the tooltip `Coming soon`, as [Shell layout](workspaces.md#shell-layout) describes, so its place is already where users look for it. It has the plain magnifier, unlike Go to file and Find.
 - **Finding a file by name** is the `Ctrl+P` picker's job, as [Go to file and line](workspaces.md#go-to-file-and-line) describes, and stays there: jumping to a known file has to be instant, and the two tasks rank results differently.
-- **Finding inside one file** is the find bar's job, as [Find and replace](workspaces.md#find-and-replace) describes. Its query is `FindQuery` (`packages/app/src/domain/find.ts`): the text and the Match case, Whole word, and Regular expression toggles. `createFindPattern` turns it into a JavaScript `RegExp` with the `u` flag, and whole word counts letters and digits of any script.
-- **What the host gives.** `readTree` lists every folder's entries, leaving out `.vista`, `.git`, `.svn`, `.hg`, `node_modules`, `.DS_Store`, and `Thumbs.db`. `stat` returns a file's size and modification time, `readFile` its bytes and the version they were read at, and `writeFile` with `expected` refuses to overwrite a file whose version changed, as [Platform capability contract](workspaces.md#platform-capability-contract) describes. Nothing else is needed: search is built on these, with no new host operation.
-- **Opening a file** refuses one over **Largest file to open (MB)**, a binary one, and opens one that isn't UTF-8 read-only, as [Opening a file](workspaces.md#opening-a-file) describes. Decoding is the shared app's (`domain/text-codec.ts`).
+- **Finding inside one file** is the find bar's job, as [Find and replace](workspaces.md#find-and-replace) describes. `createFindPattern` (`packages/app/src/domain/find.ts`) builds its pattern, and whole word counts letters and digits of any script.
+- **Formats** are described in one registry, `packages/app/src/domain/viewers.ts`, which says which views each format offers.
+- **What the host gives.** `readTree` lists every folder's entries, leaving out `.vista`, `.git`, `.svn`, `.hg`, `node_modules`, `.DS_Store`, and `Thumbs.db`. `stat` returns a file's size and modification time, `readFile` its bytes and the version they were read at, and `writeFile` with `expected` refuses to overwrite a file whose version changed, as [Platform capability contract](workspaces.md#platform-capability-contract) describes. No host reports changes as they happen. The browser knows no creation date; the desktop can read one on Windows and macOS, and on Linux only on some file systems.
+- **Opening a file** refuses one over **Largest file to open (MB)**, a binary one, and opens one that isn't UTF-8 read-only, as [Opening a file](workspaces.md#opening-a-file) describes.
 
 ## Direction
 
-### Where it lives
+### The parts
 
-Search is a place, like Explorer and Settings. The rail's **Search** button is enabled while a workspace is open, and choosing it shows the Search view in the explorer's column, with the rail's marked background sliding to it. **Explorer** goes back to the tree; the tree and the view keep their state while the other shows. Below `md`, the rail's buttons sit at the top of the explorer drawer, as they do today, and Search shows in the drawer.
+Search has five parts, each with one job, so a later format or a later kind of index changes one part and not the others:
 
-Two commands mirror the button, in the **Edit** category beside Find and Replace:
+1. **Readers** turn a file into fields, one reader per format.
+2. **The index** holds every file's fields, size, and dates in memory and answers queries.
+3. **The query** is what the user types, parsed into words, phrases, and filters.
+4. **Results** are the files that match, with their matches and a relevance score, sorted as the user chooses.
+5. **Opening a match** is each format's own: a text file opens at a line, a later PDF at a page.
 
-- **Find in Files**, `Ctrl + Shift + F`, shows the view with focus in the search field and its text selected. With text selected in the editor, and the selection on one line, the field takes that text, as the find bar does.
-- **Replace in Files**, `Ctrl + Shift + H`, does the same with the replace row open.
+Searching the files on disk at each query, without an index, was rejected: a workspace of 5,000 notes would be read in full at every query, which takes seconds and longer in the browser, and a later PDF's text would be extracted again each time. Keeping the index between runs was left for later, as [Stages](#stages) describes: it would keep copies of the notes' text outside the user's folders, a privacy property to decide once a measured need exists.
 
-Neither key is kept by the browser, so both work in both hosts, and both can be changed in [Settings](shortcuts.md).
+### Readers
 
-Showing results in a tab of the frame, as some editors do, was rejected: a tab is for a file, and the rail already reserves a place for search.
+A reader takes a file's bytes and path and returns its fields. Each field has a name, its text, the kind of location its text maps to, and whether replace can change it. Readers are registered by format beside the viewers, so adding a format adds its viewer and its reader together:
+
+```ts
+type SearchLocation = { kind: "text"; line: number; column: number } | { kind: "page"; page: number } | { kind: "time"; seconds: number } | { kind: "key"; path: readonly string[] };
+
+interface SearchField {
+  name: string; // "name", "path", "content", "title", "tag", or a format's own, such as "camera"
+  text: string;
+  location: SearchLocation["kind"];
+  replaceable: boolean;
+}
+```
+
+A match's location comes from its field and its offset in the field's text, such as the line and column for a `text` field. Only `text` locations exist in the first stage; the other kinds are in the type from the start so a later format adds no case to code that already handles locations.
+
+The first readers:
+
+| Format             | Fields                                                                                                                                                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.md`, `.markdown` | `name`, `path`, `content`; `title`, from the front matter's `title` or else the first heading; `heading`, each heading; `tag`, the front matter's `tags` and `#tag`s; each other front-matter key by its own name |
+| `.txt`             | `name`, `path`, `content`                                                                                                                                                                                         |
+| `.csv`             | `name`, `path`, `content`; `header`, the first record's cells                                                                                                                                                     |
+
+Only `content` is replaceable among these; a field derived from it, such as `title`, points into the content and is replaced there. A front matter that does not parse is searched as content only, so a broken note is still found.
+
+A reader runs in the index's worker, so it is a function of the bytes alone, with no access to the window or the host. A reader is loaded the first time a file of its format is indexed, so a large library a later format needs, such as a PDF parser, costs nothing in a workspace without that format.
+
+Later readers add fields of their own, such as a PDF's page text, an image's camera, date taken, and dimensions, a JSON or YAML file's keys and values, and a video's subtitles and length. Each such field is a filter by its name, as [Filters](#filters) describes, with no change to the parser.
+
+### The index
+
+The index lives in a Web Worker, so building it and searching it never stall typing. It holds, for each file, its folder and path, size, modification time, creation time where the host knows one, and its fields.
+
+- **Building.** It starts when the workspace opens, reading through the adapter at most 16 files at once, the native host's limit for a scan. The view shows `Indexing 1,204 of 5,000 files…`, and a search while it builds shows the results so far with the same note.
+- **What is skipped.** A file over **Largest file to open (MB)**, a binary file by the rule [Opening a file](workspaces.md#opening-a-file) uses, a file of a format with no reader, and a folder that can't be reached, such as one that needs permission again on the web, are not indexed. A file that isn't UTF-8 is indexed as it would open, decoded with replacement characters, and its results say **Read-only**. The view's footer counts what was skipped, as in `2 files over the 10 MB limit and 1 folder that needs access weren't searched.`, so a missing result has a visible reason.
+- **Vista's own changes.** A save, a rename, a move, a delete, or a new file or folder updates the index at once.
+- **Other programs' changes.** When the window regains focus after 30 seconds or more away, and when the user chooses **Refresh**, Vista lists the folders again, compares each file's size and modification time, and reads again only the files that changed or are new. Hosts report no changes as they happen, so this is the nearest the index can stay without a new host operation; a watch is a later change to the host contract, not a part of this one.
+- **Unsaved edits.** A file open in a tab with unsaved edits is searched in its buffer, not on disk, so the results match what the user sees.
+- **Memory.** The index holds at most 256 MB of field text. Past it, the remaining files are not indexed and the footer counts them. Like the CSV table's limit, it is a constant, not a setting: it protects the window.
+
+Words and literal phrases are matched with patterns that cannot backtrack, so they never hang. A regular expression can: `(a+)+$` can take minutes on one long line. Regular expressions therefore run in a second worker, which the index sends the text to search; when a new query starts, the view closes, or a match takes too long, that worker is ended and a fresh one started, and the index is kept. Running regular expressions in the index's worker was rejected, since ending it would lose the index and read every file again.
+
+The index searches the text in memory directly. A word index, which finds words without reading all the text, was left out: tens of megabytes of text are searched in tens of milliseconds, and one can be added inside the index later if a measurement asks for it, with no change to the other parts.
 
 ### The query
 
-The view's top holds the search field, the same three toggles as the find bar with the same names and icons, and a chevron that shows the replace row. The toggles mean what they mean in the find bar, through `createFindPattern`, so a query finds the same text in the view as in the bar. They start off when the app starts and are kept while it runs, unlike the find bar's, which start off each time it opens: a workspace search is often refined over several tries, with the view coming and going between them. They are not remembered across restarts.
+The search field holds the whole query as text: `meeting notes -draft in:work,personal type:md modified:<30d` finds files that contain both `meeting` and `notes` and not `draft`, in the Work or Personal folders, among Markdown files changed in the last 30 days.
 
-Searching starts 250 ms after the last key, and at once on Enter, so the list follows typing without a read of every file on every key. A new query cancels the search in progress. An invalid regular expression shows `Invalid regex` below the field, as the find bar says it, and searches nothing. A match must lie on one line: a line break is never part of a match, so `\n` in a regular expression finds nothing, which the hint below the field says once the regular expression toggle is on and the text holds `\n`. Matches that span lines would need a result list that shows several lines per match, and nobody has asked for it.
+- **Words.** Every word must appear somewhere in the file, in any field, in any order, as in a web search, so a note with `meeting` in its title and `notes` in its body matches.
+- **Phrases.** `"weekly meeting"` matches the words together, in that order.
+- **Exclusion.** `-draft` leaves out the files that contain the word.
+- **Case and accents.** Neither counts by default, so `programacao` finds `Programação`, as the [workspace switcher](workspaces.md#workspace-switcher) matches. The **Match case** and **Whole word** toggles, with the find bar's names and icons, apply to the whole query.
+- **Regular expressions.** The **Regular expression** toggle makes all the text that isn't a filter one pattern, in JavaScript's syntax with the `u` flag, as in the find bar. Filters still apply; `in\:` writes a literal `in:` inside the pattern. A match never crosses a line break, so the results show one line per match.
+- **When it searches.** 250 ms after the last key, and at once on Enter. A new query stops the one in progress.
 
-### Which files are searched
+The toggles start off when the app starts and are kept while it runs, unlike the find bar's, which start off each time it opens: a workspace search is often refined over several tries, with the view coming and going between them.
 
-Every file whose format Vista opens, `.txt`, `.md`, `.markdown`, and `.csv`, in every folder of the workspace that can be reached, in the entries `readTree` lists. A file that would not open is not searched, so every result opens when chosen:
-
-- A file over **Largest file to open (MB)** is skipped.
-- A binary file, by the rule [Opening a file](workspaces.md#opening-a-file) uses, is skipped.
-- A file that isn't UTF-8 is searched as it would open, decoded with replacement characters, and its results say **Read-only**.
-- A folder that can't be reached, such as one that needs permission again on the web, is skipped.
-
-The view's footer counts what was skipped, as in `2 files over the 10 MB limit and 1 folder that needs access weren't searched.`, so a missing result has a visible reason.
-
-A file open in a tab with unsaved edits is searched in its buffer, not on disk, so the results match what the user sees.
-
-Searching every text file, such as `.json` or `.log`, was weighed: a result there could not be opened, since Vista doesn't open those formats. It joins as each format does, as the [roadmap](../roadmap.md) records.
+Boolean `AND` and `OR` with parentheses were rejected: a comma in a filter and `-` cover the common cases, and nesting is a syntax few users learn. Glob patterns such as `docs/**/*.md` were rejected: `in:` and `type:` say the same in words.
 
 ### Filters
 
-A **Filters** button below the field shows three filters, and a dot on it marks that one is set, so a filter hidden from view is never forgotten:
+A filter is `key:value`. A comma between values means any of them, and `-` before the key means none of them, as in `-in:archive`.
 
-- **Folder.** `All folders`, or one folder: a workspace folder or a folder inside one, chosen from a list that matches folder paths as the `Ctrl+P` picker matches files. The explorer's right-click menu on a folder offers **Find in Folder**, which shows the view with this filter set to that folder. A filter on several folders, or on paths written as globs, such as `docs/**/*.md`, was left out: one folder covers searching a project or a section of notes, and globs are a syntax most users of a notes app never learn.
-- **File type.** Checkboxes for **Markdown**, **Text**, and **CSV**, all checked by default. A type joins the list when Vista opens it.
-- **Modified.** `Any time`, `Today`, `Past 7 days`, `Past 30 days`, or `Past year`, by the file's modification time. A date range with a calendar was left out: the presets cover "something I wrote recently", and a range is a control to build and translate for a case nobody has asked for.
+| Filter           | Examples                                           | Matches                                                                                                                              |
+| ---------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `in:`            | `in:work`, `in:work,notes/drafts`                  | Files inside any of these workspace folders, by name, or folders within them, by `{folder}/{path}` or a path unique in the workspace |
+| `type:`          | `type:md,csv`, `type:markdown`                     | Files of these formats, by extension or by kind name                                                                                 |
+| `modified:`      | `modified:today`, `<7d`, `>2026-01-15`, `2026-03`  | Changed today, within the last 7 days, after a date, or within a month or a year                                                     |
+| `created:`       | `created:<1y`                                      | The same, by creation time; on the desktop only                                                                                      |
+| `size:`          | `size:>1mb`, `<10kb`                               | Files larger or smaller than a size                                                                                                  |
+| `name:`, `path:` | `name:readme`                                      | The text only in the file name, or only in its path                                                                                  |
+| A field's name   | `title:roadmap`, `tag:work,ideas`, `heading:goals` | The text only in that field, for every field a reader declares                                                                       |
 
-The filters are kept while the app runs and reset when the workspace changes, since a folder from one workspace means nothing in another. A file's date comes from `stat`, read only while the Modified filter is set, so a search without it reads each file once.
+Filter keys come from the fixed keys above and the field names the registered readers declare, so a reader's new field is a filter as soon as the reader exists. Keys are English in every interface language, so a query copied into a note or sent to someone using another language still works; the panel below shows translated labels and writes the English keys.
+
+A query with filters and no words, such as `type:md modified:today`, lists every file the filters match.
+
+Mistakes are said, not ignored, in a hint below the field:
+
+- An unknown key, such as `colr:red`, is searched as text: `colr: isn't a filter. Searching it as text.`
+- A value that can't be read says what it takes, as in `modified: takes today, a number of days such as <7d, or a date such as 2026-03.`
+- `created:` in the browser says `The browser doesn't show when files were created.` and matches nothing.
+- An invalid regular expression says `Invalid regex`, as the find bar does, and searches nothing.
+
+**The Filters panel.** The **Filters** button below the field shows a panel with **Folders**, a list of the workspace's folders and their subfolders, matched as the `Ctrl+P` picker matches paths, with several to choose; **Type**, a checkbox per format; **Modified**, with `Any time`, `Today`, `Past 7 days`, `Past 30 days`, `Past year`, and a date; **Size**; and, on the desktop, **Created**. The panel edits the text in the field: choosing two folders writes `in:work,personal`, and deleting that text clears them. The field is the one source of the query, so the two never disagree. A dot on the button marks that a filter is set while the panel is hidden. The explorer's right-click menu on a folder offers **Find in Folder**, which shows the view with `in:` set to that folder.
+
+A panel without a typed syntax was rejected: a query could not be typed fast, copied, or saved, and each later format's fields would need a control of their own.
+
+### The Search view
+
+The rail's **Search** button is enabled while a workspace is open and shows the Search view in the explorer's column, with the rail's marked background sliding to it; **Explorer** goes back to the tree, and each keeps its state while the other shows. Below `md`, the rail's buttons sit at the top of the explorer drawer, as they do today, and the view shows in the drawer.
+
+Two commands mirror the button, in the **Edit** category beside Find and Replace: **Find in Files**, `Ctrl + Shift + F`, shows the view with focus in the field and its text selected, taking the editor's selection when it lies on one line, as the find bar does; **Replace in Files**, `Ctrl + Shift + H`, does the same with the replace row open. Neither key is kept by the browser, and both can be changed in [Settings](shortcuts.md).
+
+From the top, the view holds the field, which grows to two lines for a long query, with the three toggles; the **Filters** button and the chevron that shows the replace row; a summary such as `214 results in 80 files`, `No results`, or `Searching…`, with the **Sort** control and **Show in Explorer** beside it; the results; and the footer that counts what was skipped.
+
+Results in a tab of the frame were rejected for this stage: a tab is for a file, and the rail already reserves a place for search.
 
 ### Results
 
-Results are grouped by file, in the explorer's order: the workspace's folders in their order, and paths within each as the tree sorts them. A predictable order was chosen over ranking by number of matches, since the user scans the list rather than taking the first result, as with the `Ctrl+P` picker.
+Results are grouped by file.
 
-- **A file's row** shows its name, its folder and path in a fainter colour, as `notes / drafts`, and its match count. It starts expanded, and its chevron collapses it. **Collapse All** at the view's top collapses every file.
-- **A match's row** shows its line, trimmed to the match with about 40 characters before it and the rest of the line as fits, with the match marked in the find bar's highlight colour, and its line number in the fainter colour.
-- **The summary** above the list says `214 results in 80 files`, or `No results`, and while files are still being read it says `Searching…` with the results found so far below it.
-- **Choosing a match** opens its file in a tab, or switches to its tab, in the raw view with the match selected, as `Go to line` switches to the raw view, since only the raw view shows the file's text exactly. Opening the rendered view and finding the match there was rejected: a match across formatting, such as one ending in `**bold**`, is not found in the rendered views, so the result would sometimes open nowhere. The arrow keys move through the rows and Enter chooses one.
-- **Dismissing.** A match's row and a file's row have an X, shown as the pointer rests on the row or the keyboard reaches it, that takes it out of the list, and out of a replace. `Delete` does the same for the highlighted row.
+- **A file's row** shows its format's icon, its name, its folder and path in a fainter colour, as `notes / drafts`, and its match count. Its chevron collapses it, and **Collapse All** collapses every file.
+- **A match's row** shows its line, trimmed to the match with about 40 characters before it, with the match in the find bar's highlight colour. A match in a field other than `content` carries the field's label before it, such as `Title`, `Tag`, `Name`, or `Header`, so the user sees why the file matched.
+- **Relevance.** Each file's score weighs its matches by field, with `name` and `title` above `heading` and `tag`, above other fields, above `content`, and a whole-word match above a part of a word, and grows with the number of matches less than in proportion, so a file that says a word fifty times does not bury one that has it in its title.
+- **Sort.** Relevance, the default, then Name, Modified, Size, Matches, and, on the desktop, Created; each can be reversed. Sorting reorders the results already found and never searches again. The choice is kept while the app runs. Sort is not part of the query, since it changes how the results are shown, not which files match.
+- **Opening.** Choosing a match opens its file in a tab, or switches to its tab, at the match's location; a text location opens in the raw view with the match selected, as Go to line switches to the raw view, since only the raw view shows the file's text exactly. Choosing a file's row opens the file in its default view. The arrow keys move through the rows and Enter chooses one.
+- **Opening several.** Ctrl+click and Shift+click select several rows, and Enter opens each of their files in a tab. Opening more than 20 asks first: `Open 64 files in tabs?`
+- **Dismissing.** A row's X, shown as the pointer rests on it or the keyboard reaches it, or `Delete` on the highlighted row, takes a match or a file out of the results and out of a replace.
+- **Limit.** The list draws only the rows on screen, and stops at 10,000 matches with `Showing the first 10,000 results. Narrow the search to see the rest.`
 
-The list stops at 10,000 matches and says `Showing the first 10,000 results. Narrow the search to see the rest.`, so a one-letter query doesn't fill the view with rows it can't draw. Like the CSV table's limit, it is a constant, not a setting: it protects the window.
+A result is what the index held when the query ran. A file the index updates while results show is searched again in place, so the list follows a save without the user searching again.
 
-The results are what the files held when they were read. They do not change as files change on disk or in tabs; editing the query, a filter, or a toggle, or the **Refresh** button at the view's top, searches again. Results that update as files change were left out: they need a watch on every folder, which the host contract does not have, and a list that moves while being read loses the user's place.
+### Show in Explorer
+
+**Show in Explorer** filters the explorer's tree to the files in the results and the folders above them, each file with its match count, and goes to the explorer. Its header says `Showing search results`, with **Clear**. The tree works as it always does, so a result can be opened, renamed, or dragged there, and it follows the query while it is filtered. **Clear**, or emptying the query, shows the whole tree again.
+
+A second tree inside the Search view was rejected: two trees that look alike and act differently would leave the user asking which one they are in.
 
 ### Replacing across files
 
-The replace row holds the replacement and **Replace All**. While it shows, each match's row shows the match struck through with the replacement after it, so the change is seen before it is made. The replacement follows the find bar's: with the regular expression toggle on, `$1` and `$&` stand for the groups and the whole match.
+The replace row holds the replacement and **Replace All**. While it shows, each match's row shows the match struck through with the replacement after it, so the change is seen before it is made. With the regular expression toggle on, `$1` and `$&` stand for a group and the whole match, as in the find bar.
 
-Replace All asks first, through the app's confirmation: `Replace 214 matches in 80 files? The files are saved.` It then, for each file still in the list:
+Replace All asks first, through the app's confirmation: `Replace 214 matches in 80 files? The files are saved.` It then, for each file still in the results:
 
-- **A file not open in a tab, or open without unsaved edits**, is read again and written with `writeFile` and its `expected` version. A file whose version differs from the one the search read was changed since, and is skipped, so a replace never writes over a change it didn't show. Its tab, when it has one, takes the new contents as any file changed on disk does, as [Changes on disk](workspaces.md#changes-on-disk) describes.
-- **A file open with unsaved edits** is skipped, since writing it would either drop the user's edits or save them without being asked.
-- **A read-only file** is skipped: it opens read-only because saving would replace its unreadable characters.
+- reads it again and writes it with `writeFile` and its `expected` version, so a file changed since the search is skipped rather than overwritten. Its tab, when it has one, takes the new contents as any file changed on disk does, as [Changes on disk](workspaces.md#changes-on-disk) describes;
+- skips a file open with unsaved edits, since writing it would either drop those edits or save them without being asked;
+- skips a read-only file, since saving would replace its unreadable characters;
+- skips each match in a field that isn't replaceable, such as a file name.
 
-When it is done, a toast says `Replaced 214 matches in 80 files.`, and, when files were skipped, the view keeps them in the list with the reason on each row, such as `Changed since the search` or `Has unsaved changes`, so the user can deal with each and replace again. On the web, writing asks for write access as saving does, from the Replace All click. A folder opened in the web's fallback mode, where saving downloads a file, offers no Replace All: replacing in 80 files would download 80 files. The replace row says `Replacing in files isn't available for folders opened this way.` instead.
+A toast says `Replaced 214 matches in 80 files.`, and the skipped files stay in the results with their reason on the row, such as `Changed since the search` or `Has unsaved changes`. There is no undo across files: a written file is changed on disk, as after a save. On the web, writing asks for write access as saving does, from the Replace All click. A folder opened in the web's fallback mode, where saving downloads a file, offers no Replace All, and the replace row says `Replacing in files isn't available for folders opened this way.`
 
-Replace All writes files without each one being saved by the user, which the [core philosophy](workspaces.md#core-philosophy)'s **Explicit saving** rules out today; see [Open questions](#open-questions), item 1. There is no undo across files: once written, a file is changed on disk, as after a save.
+Writing files on one confirmation is an exception to **Explicit saving** in the [core philosophy](workspaces.md#core-philosophy), which this document's approval records there: the confirmation, which names the count and says the files are saved, is the explicit act the rule asks for. Opening every changed file in a tab with unsaved edits, for **Save All**, was rejected: it keeps the rule whole but opens a tab per file, 80 for the example above.
 
-### Running it
+### Failures
 
-Files are read through the adapter, at most 16 at once, the native host's limit for a scan. The matching runs in a Web Worker, which the search ends when a new query starts or the view closes. A regular expression such as `(a+)+$` can take minutes on one long line, and in the window's own thread it would stop every key and click until it finished; a worker can be stopped. This is Vista's first worker, so it adds the build's worker setup (Vite's `new Worker(new URL(…), { type: "module" })`), which needs no new dependency.
+A file that fails to read while indexing is skipped and counted in the footer, and logged as [Errors](errors.md) describes, without a toast for each file. A failed write in Replace All keeps that file in the results with its message, worded as the errors spec words it, and the replace goes on with the others. A worker that stops is started again, the index is built again from the disk, and the view says `Search had to restart. Indexing again…`. A folder that needs permission again on the web is indexed once the user chooses **Allow access** in the explorer.
 
 ### Text
 
-Every string in this document is written in all three [languages](languages.md) as it is added, and counts and dates follow the interface language, as the languages spec requires. The worker returns matches, never words, so it carries no text to translate.
+Every string in this document is written in all three [languages](languages.md) as it is added, and counts and dates follow the interface language. Filter keys and their values, such as `modified:<7d`, are not translated, for the reason [Filters](#filters) gives. The workers return matches and counts, never words, so they carry no text to translate.
+
+### Stages
+
+**First stage, for 0.0.4:** everything above, for `.md`, `.txt`, and `.csv`.
+
+The first stage MUST build, even where only these three formats use them:
+
+- the reader registry, rather than reading the three formats directly;
+- locations with a kind, rather than a line and column alone;
+- the `replaceable` flag on each field;
+- filter keys taken from the readers' fields, rather than a fixed list.
+
+These are what keep each later stage an addition.
+
+**Later stages**, each an addition:
+
+- **A new format**, such as JSON, YAML, PDF, images, or video, adds its reader and how its viewer opens at its locations, in the change that adds its viewer.
+- **An index kept between runs**, behind the same index, once a measurement shows the first search waits too long, and with the privacy decision it needs.
+- **A results table in a tab**, with sortable columns, which suits images and PDFs, and **saved searches**, both built on the same results.
 
 ### Tests
 
-- **Files.** The formats, the size limit, binary and non-UTF-8 files, an unreachable folder, and a dirty buffer are searched or skipped as [Which files are searched](#which-files-are-searched) describes, and the footer counts the skipped ones.
-- **Query.** Each toggle, an invalid regular expression, a match that would cross a line, and an accented whole word, against the same cases the find bar's tests use.
-- **Filters.** Each filter alone and together, **Find in Folder** setting the folder, and the filters resetting when the workspace changes.
-- **Results.** The order, the 10,000-match limit, dismissing a match and a file, and choosing a match opening the raw view with it selected.
-- **Replace.** A replace writes every file left in the list, and skips one changed since the search, one with unsaved edits, and a read-only one, with each reason shown; `$1` in a regular-expression replace; no Replace All in fallback mode.
-- **Running it.** A new query stops the search in progress, and a catastrophic regular expression leaves the window responding.
-
-## Open questions
-
-1. **Replace All saves files.** Replacing `colour` with `color` in 80 notes. (a) Write the files after one confirmation, skipping any with unsaved edits, as [Replacing across files](#replacing-across-files) proposes: one step, and the confirmation says the files are saved, but it is an exception to **Explicit saving**, recorded in the core philosophy, and it can't be undone. (b) Open every changed file in a tab with the replacement as unsaved edits, then **Save All**: keeps the rule whole and each tab can undo, but 80 tabs open at once. (c) Leave replace across files out of 0.0.4. Recommendation: (a), recorded as a named exception in the core philosophy, since the confirmation is the explicit act the rule asks for and (b) buries the workspace in tabs.
-2. **Where a match opens.** (a) The raw view, with the match selected, as proposed: always exact, but a Markdown note opens as source. (b) The tab's own view, with the find bar opened on the query: reads as the note, but misses a match across formatting. Recommendation: (a), the same choice Go to line made.
-3. **The worker.** It is new build setup for the one case of a slow regular expression. (a) Use it, as proposed. (b) Match in the window's thread in small batches: no worker, but a catastrophic regular expression still freezes the window until it ends, and nothing can stop it. Recommendation: (a).
-4. **Filters for 0.0.4.** The owner named folder, file type, and date. With only three formats, the file type filter does little until more formats land. Recommendation: build all three as proposed, since the filter is small and the formats are planned.
+- **Readers.** Each field of each format, with its location: Markdown front matter, `#tag`s, headings, the first heading as the title, and a missing or broken front matter; a CSV's header.
+- **Query.** Every filter in the table, commas and `-`, phrases, words in different fields, an unknown key, a value that can't be read, `created:` in the browser, `in\:` in a regular expression, and accented text.
+- **Matching and relevance.** Each toggle, a match that would cross a line, the field weights, and a file with many body matches against one with a title match.
+- **Index.** The skipped files and the footer's counts, an update after each of Vista's own changes, the size-and-date check on focus and on Refresh, a dirty buffer, and the 256 MB limit.
+- **Workers.** A catastrophic regular expression is stopped and the index kept; a new query stops the one in progress; a stopped worker rebuilds the index.
+- **Results.** Each sort and its reverse, opening several files and the question past 20, dismissing a match and a file, the 10,000-match limit, and a match opening the raw view with it selected.
+- **Show in Explorer.** The filtered tree, its counts, renaming a result there, and Clear.
+- **Replace.** Every file left is written; a file changed since the search, one with unsaved edits, a read-only one, and a match in a field that isn't replaceable are skipped with their reasons; `$1` in a regular-expression replace; no Replace All in fallback mode.
+- **End to end, in each host.** Search, open a match at its line, and replace in two files.

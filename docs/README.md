@@ -39,14 +39,14 @@ Every document in `docs/` is listed here. Adding, moving, or deleting one update
 
 ## Specifications
 
-| Document                                 | Contains                                                                                                                                                        |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Workspaces](specs/workspaces.md)        | Workspaces of one or more folders, the shell layout, view modes, platform capabilities, and file management.                                                    |
-| [Tests](specs/tests.md)                  | Test categories, where each lives, coverage, and what no automated test reaches.                                                                                |
-| [Stack tests](specs/stack-tests.md)      | The runners, file names, configuration, scripts, and commands for Vitest, Playwright, and cargo.                                                                |
-| [Errors](specs/errors.md)                | The failure kinds, how the adapters classify failures, how the app words them, and what is logged.                                                              |
-| [Appearance](specs/appearance.md)        | The theme, scheme, contrast, and motion preferences, how each is chosen, stored, and applied, and what each theme provides.                                     |
-| [Languages](specs/languages.md)          | The interface languages, how one is chosen, stored, and applied, what is and is not translated, including changelog entries, and how translations are reviewed. |
-| [Changelog](specs/changelog.md)          | The changelog pages, the check that holds a release to them, and where the app and GitHub show them.                                                            |
-| [Keyboard shortcuts](specs/shortcuts.md) | Customizable shortcuts: which commands take keys, several per command, how a key is added, refused, and removed, and how choices are stored.                    |
-| [Workspace search](specs/search.md)      | Searching file contents across the workspace: which files are read, the query and filters, the results, replacing across files, and the limits.                 |
+| Document                                 | Contains                                                                                                                                                                         |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Workspaces](specs/workspaces.md)        | Workspaces of one or more folders, the shell layout, view modes, platform capabilities, and file management.                                                                     |
+| [Tests](specs/tests.md)                  | Test categories, where each lives, coverage, and what no automated test reaches.                                                                                                 |
+| [Stack tests](specs/stack-tests.md)      | The runners, file names, configuration, scripts, and commands for Vitest, Playwright, and cargo.                                                                                 |
+| [Errors](specs/errors.md)                | The failure kinds, how the adapters classify failures, how the app words them, and what is logged.                                                                               |
+| [Appearance](specs/appearance.md)        | The theme, scheme, contrast, and motion preferences, how each is chosen, stored, and applied, and what each theme provides.                                                      |
+| [Languages](specs/languages.md)          | The interface languages, how one is chosen, stored, and applied, what is and is not translated, including changelog entries, and how translations are reviewed.                  |
+| [Changelog](specs/changelog.md)          | The changelog pages, the check that holds a release to them, and where the app and GitHub show them.                                                                             |
+| [Keyboard shortcuts](specs/shortcuts.md) | Customizable shortcuts: which commands take keys, several per command, how a key is added, refused, and removed, and how choices are stored.                                     |
+| [Workspace search](specs/search.md)      | Searching across the workspace: the readers that make each format searchable, the index, the query language and filters, results, sorting, replace across files, and the stages. |
