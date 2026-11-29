@@ -78,6 +78,41 @@ describe("readMarkdown title", () => {
   });
 });
 
+describe("readMarkdown front matter", () => {
+  const note = "---\ntitle: Plan\ntags: [work, '#q4']\nstatus: draft\n---\n# Heading\nText #idea\n";
+
+  it("takes the title from the front matter over the first heading", () => {
+    expect(fields(note, "title")).toEqual([{ text: "Plan", line: 2, column: 8 }]);
+  });
+
+  it("reads the front matter's tags with the #tags in the text", () => {
+    expect(fields(note, "tag")).toEqual([
+      { text: "work", line: 3, column: 8 },
+      { text: "q4", line: 3, column: 16 },
+      { text: "idea", line: 7, column: 7 },
+    ]);
+  });
+
+  it("reads each other key as a field by its own name", () => {
+    expect(fields(note, "status")).toEqual([{ text: "draft", line: 4, column: 9 }]);
+  });
+
+  it("searches a front matter that doesn't parse as content only, and still reads the note", () => {
+    const broken = "---\ntitle: Plan\nauthor:\n  name: Ada\n---\n# Heading\n";
+    expect(texts(broken, "title")).toEqual(["Heading"]);
+    expect(texts(broken, "author")).toEqual([]);
+    expect(texts(broken, "content")[0]).toContain("name: Ada");
+  });
+
+  it("reads a note with no front matter", () => {
+    expect(texts("# Heading\n", "title")).toEqual(["Heading"]);
+  });
+
+  it("reads front matter that closes with ...", () => {
+    expect(texts("---\nstatus: done\n...\n", "status")).toEqual(["done"]);
+  });
+});
+
 describe("readMarkdown tags", () => {
   it("reads each #tag by its name, starting after the #", () => {
     expect(fields("Met about #project/vista and #café-2026.\n", "tag")).toEqual([

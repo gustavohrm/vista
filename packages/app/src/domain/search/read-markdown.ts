@@ -1,23 +1,17 @@
 import { createTextLocator, type SearchField, type TextLocation } from "./fields";
+import { type FrontMatterEntry, type Line, parseFrontMatter, type Span } from "./front-matter";
 import { readTextFile, type SearchReader } from "./readers";
 
 /**
- * A Markdown note: its name, path, and content; `heading`, each heading; `title`, the first heading;
- * and `tag`, each `#tag`. Each is the note's own text from its start, so each is replaceable.
+ * A Markdown note: its name, path, and content; `heading`, each heading; `title`, the front matter's
+ * `title` or else the first heading; `tag`, the front matter's `tags` and each `#tag`; and each other
+ * front-matter key by its own name. Each is the note's own text from its start, so each is replaceable.
  */
 export const readMarkdown: SearchReader = (file) => readTextFile(file, markdownFields);
 
-interface Line {
-  /** The line without its line break. */
-  text: string;
-  /** The offset of the line's first character in the note. */
-  offset: number;
-}
-
-interface Span {
-  text: string;
-  offset: number;
-}
+/** The front-matter key whose values are `tag` fields, as `#tag`s in the text are. */
+const TAGS_KEY = "tags";
+const TITLE_KEY = "title";
 
 const FRONT_MATTER_OPEN = /^---[ \t]*$/;
 const FRONT_MATTER_CLOSE = /^(---|\.\.\.)[ \t]*$/;
@@ -39,6 +33,8 @@ function markdownFields(text: string): SearchField[] {
   const lines = splitLines(text);
   const bodyStart = frontMatterEnd(lines);
   const body = lines.slice(bodyStart);
+  // A front matter that doesn't parse leaves the note searched as content only.
+  const entries = bodyStart === 0 ? [] : (parseFrontMatter(lines.slice(1, bodyStart - 1)) ?? []);
   const locate = createTextLocator(text);
   const toField = (name: string) => (span: Span) => ({
     name,
@@ -47,11 +43,25 @@ function markdownFields(text: string): SearchField[] {
     isReplaceable: true,
   });
   const headings = readHeadings(text, body);
+  const titles = valuesOf(entries, TITLE_KEY);
   return [
-    ...headings.slice(0, 1).map(toField("title")),
+    ...(titles.length > 0 ? titles : headings.slice(0, 1)).map(toField("title")),
     ...headings.map(toField("heading")),
+    ...valuesOf(entries, TAGS_KEY).map(withoutHash).map(toField("tag")),
     ...readTags(body).map(toField("tag")),
+    ...entries
+      .filter((entry) => entry.key !== TITLE_KEY && entry.key !== TAGS_KEY)
+      .flatMap((entry) => entry.values.map(toField(entry.key))),
   ];
+}
+
+function valuesOf(entries: readonly FrontMatterEntry[], key: string): Span[] {
+  return entries.find((entry) => entry.key === key)?.values ?? [];
+}
+
+/** A front-matter tag written `#work` is the tag `work`, as in the text. */
+function withoutHash(span: Span): Span {
+  return span.text.startsWith("#") ? { text: span.text.slice(1), offset: span.offset + 1 } : span;
 }
 
 function splitLines(text: string): Line[] {
