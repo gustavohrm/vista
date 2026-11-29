@@ -37,6 +37,8 @@ export const DEFAULT_RAW_EDITOR_OPTIONS: RawEditorOptions = DEFAULT_EDITOR_SETTI
 export interface EditorPosition {
   line: number;
   column?: number;
+  /** UTF-16 code units to select from the position, as a search match is shown; none puts only the cursor there. */
+  length?: number;
 }
 
 /** Where the main cursor is, as people count it: lines and columns start at 1. */
@@ -423,12 +425,12 @@ function followVimMode(view: EditorView, binding: EditorBinding) {
   binding.props.onVimModeChange?.(adapter ? "normal" : null);
 }
 
-function jumpTo(view: EditorView, { line, column = 1 }: EditorPosition) {
+function jumpTo(view: EditorView, { line, column = 1, length = 0 }: EditorPosition) {
   const doc = view.state.doc;
   const target = doc.line(Math.min(Math.max(line, 1), doc.lines));
   const position = target.from + Math.min(Math.max(column, 1) - 1, target.length);
   view.dispatch({
-    selection: { anchor: position },
+    selection: { anchor: position, head: Math.min(position + length, doc.length) },
     effects: EditorView.scrollIntoView(position, { y: "center" }),
     userEvent: "select",
   });

@@ -1,7 +1,8 @@
+import { handleIndexRequest } from "../domain/search/index-requests";
 import { sortByRelevance, type FileResult, type SearchOutcome } from "../domain/search/match";
 import type { QueryProblem } from "../domain/search/query";
-import type { IndexCounts } from "../domain/search/search-index";
-import type { RegexPart, SearchRequest } from "../domain/search/search-requests";
+import { SearchIndex, type IndexCounts } from "../domain/search/search-index";
+import { runRegexJob, startSearch, type RegexPart, type SearchRequest } from "../domain/search/search-requests";
 import type { IndexPort } from "./search-indexer";
 
 /** How long a regular expression may run before its worker is ended and what it found is shown. */
@@ -57,6 +58,19 @@ export function createIndexWorkerPort({
   /** Stops the search in progress: resolves it with null and ends a regular expression it runs. */
   let stopRunning: (() => void) | null = null;
 
+  /** Set once the worker fails outside a request, such as running out of memory; nothing it is sent is answered then. */
+  let isStopped = false;
+  const failPending = () => {
+    for (const { reject } of pending.values()) {
+      reject(new Error("The search index stopped."));
+    }
+    pending.clear();
+  };
+  worker.addEventListener("error", () => {
+    isStopped = true;
+    failPending();
+  });
+
   worker.addEventListener("message", (event: MessageEvent<IndexAnswer>) => {
     const answer = event.data;
     const waiting = pending.get(answer.id);
@@ -70,6 +84,10 @@ export function createIndexWorkerPort({
 
   function post(message: object, transfer: Transferable[]): Promise<IndexAnswer> {
     return new Promise((answer, reject) => {
+      if (isStopped) {
+        reject(new Error("The search index stopped."));
+        return;
+      }
       const id = nextId;
       nextId += 1;
       pending.set(id, { answer, reject });
@@ -183,10 +201,76 @@ export function createIndexWorkerPort({
       stopRunning?.();
       endRegexWorker();
       worker.terminate();
-      for (const { reject } of pending.values()) {
-        reject(new Error("The search index stopped."));
-      }
-      pending.clear();
+      isStopped = true;
+      failPending();
     },
   };
+}
+
+/**
+ * The same port without workers, for a runtime that has none, such as the test environment. It
+ * holds the index in the window and searches there; a regular expression is not stopped at
+ * `REGEX_TIME_LIMIT_MS`, since nothing can end it.
+ */
+export function createInThreadIndexPort(): IndexWorkerPort {
+  const index = new SearchIndex();
+  let searchId = 0;
+  /** The requests sent so far, applied one after another as the worker applies them. */
+  let applied: Promise<unknown> = Promise.resolve();
+  return {
+    send(request) {
+      const previous = applied;
+      const answer = (async () => {
+        await previous;
+        return handleIndexRequest(index, request);
+      })();
+      applied = (async () => {
+        try {
+          await answer;
+        } catch {
+          // A failed request doesn't stop the ones after it.
+        }
+      })();
+      return answer;
+    },
+    async search(request) {
+      searchId += 1;
+      const id = searchId;
+      // Answers after the requests sent before it and the current task, as a worker would, so a
+      // later search can stop this one.
+      await applied;
+      await Promise.resolve();
+      if (id !== searchId) {
+        return null;
+      }
+      const started = startSearch(index, request);
+      if ("outcome" in started) {
+        return { problems: started.problems, outcome: started.outcome, isTimedOut: false };
+      }
+      const found: FileResult[] = [];
+      let matchCount = 0;
+      let isTruncated = false;
+      runRegexJob(started.job, (part) => {
+        found.push(...part.files);
+        matchCount += part.matchCount;
+        isTruncated ||= part.isTruncated;
+      });
+      return {
+        problems: started.problems,
+        outcome: { kind: "results", files: sortByRelevance(found), matchCount, isTruncated },
+        isTimedOut: false,
+      };
+    },
+    stopSearch() {
+      searchId += 1;
+    },
+    terminate() {
+      searchId += 1;
+    },
+  };
+}
+
+/** The index's port: in workers where the runtime has them, in the window otherwise. */
+export function createSearchPort(): IndexWorkerPort {
+  return typeof Worker === "undefined" ? createInThreadIndexPort() : createIndexWorkerPort();
 }

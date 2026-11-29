@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createIndexWorkerPort, REGEX_TIME_LIMIT_MS } from "./index-worker-port";
+import { createInThreadIndexPort, createIndexWorkerPort, REGEX_TIME_LIMIT_MS } from "./index-worker-port";
 
 function fakeWorker() {
   const target = new EventTarget();
@@ -180,5 +180,37 @@ describe("createIndexWorkerPort searches", () => {
     const searched = port.search(request("a", false));
     port.stopSearch();
     await expect(searched).resolves.toBeNull();
+  });
+});
+
+describe("createIndexWorkerPort when the worker fails", () => {
+  it("rejects what it hadn't answered, and what is sent after", async () => {
+    const { worker } = fakeWorker();
+    const port = createIndexWorkerPort({ createWorker: () => worker });
+    const sent = port.send({ type: "remove-folder", folderId: "a" });
+    worker.dispatchEvent(new Event("error"));
+    await expect(sent).rejects.toThrow("The search index stopped.");
+    await expect(port.send({ type: "remove-folder", folderId: "a" })).rejects.toThrow("The search index stopped.");
+  });
+});
+
+describe("createInThreadIndexPort", () => {
+  it("applies requests in the order they were sent, as the worker does", async () => {
+    const port = createInThreadIndexPort();
+    const bytes = new TextEncoder().encode("plan");
+    const indexed = port.send({
+      type: "index",
+      folderId: "a",
+      path: "a.md",
+      bytes,
+      size: 4,
+      modifiedAt: 0,
+      createdAt: null,
+    });
+    const removed = port.send({ type: "remove", folderId: "a", path: "a.md" });
+    await Promise.all([indexed, removed]);
+    await expect(removed).resolves.toMatchObject({ files: 0 });
+    const answer = await port.search({ ...request("plan", false), folders: [{ id: "a", name: "A" }] });
+    expect(answer?.outcome).toMatchObject({ files: [] });
   });
 });

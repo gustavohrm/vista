@@ -312,7 +312,8 @@
     },
     "find": {
       "find": "Buscar",
-      "replace": "Reemplazar"
+      "replace": "Reemplazar",
+      "inFiles": "Buscar en archivos"
     },
     "goto": {
       "file": "Ir al archivo",
@@ -417,6 +418,84 @@
     "unavailable": "No se encuentra esta carpeta. Puede que se haya movido o eliminado.",
     "allowAccess": "Permitir acceso",
     "locate": "Ubicar…"
+  },
+  "search": {
+    "label": "Buscar",
+    "field": "Buscar en archivos",
+    "refresh": "Actualizar",
+    "sort": "Ordenar",
+    "sortBy": {
+      "relevance": "Relevancia",
+      "name": "Nombre",
+      "modified": "Modificación",
+      "size": "Tamaño",
+      "matches": "Coincidencias",
+      "created": "Creación"
+    },
+    "reverse": "Orden inverso",
+    "results": "Resultados",
+    "searching": "Buscando…",
+    "noResults": "Sin resultados",
+    "summary": "{results} en {files}",
+    "resultCount": {
+      "one": "{count, number} resultado",
+      "other": "{count, number} resultados"
+    },
+    "fileCount": {
+      "one": "{count, number} archivo",
+      "other": "{count, number} archivos"
+    },
+    "matchCount": {
+      "one": "{count, number} coincidencia",
+      "other": "{count, number} coincidencias"
+    },
+    "readOnly": "Solo lectura",
+    "fields": {
+      "name": "Nombre",
+      "path": "Ruta",
+      "title": "Título",
+      "heading": "Encabezado",
+      "tag": "Etiqueta",
+      "header": "Columna"
+    },
+    "hints": {
+      "unknownKey": "{key}: no es un filtro. Se busca como texto.",
+      "shadowedField": "{key}: es un filtro. Escribe field.{key}: para buscar en el campo con ese nombre.",
+      "emptyValue": "{key}: necesita un valor, como {key}:notas.",
+      "timeValue": "{key}: acepta today, un número de días como <7d o una fecha como 2026-03.",
+      "sizeValue": "size: acepta un tamaño tras < o >, como >1mb o <10kb.",
+      "createdUnavailable": "El navegador no muestra cuándo se crearon los archivos.",
+      "timedOut": "Esta expresión regular tardó demasiado. Prueba una más sencilla.",
+      "truncated": "Se muestran los primeros {count, number} resultados. Acota la búsqueda para ver el resto."
+    },
+    "indexing": "Indexando {done, number} de {total, number} archivos…",
+    "restarting": "La búsqueda tuvo que reiniciarse. Indexando de nuevo…",
+    "notSearched": {
+      "one": "No se buscó en {list}.",
+      "other": "No se buscó en {list}."
+    },
+    "skipped": {
+      "tooLarge": {
+        "one": "{count, number} archivo de más de {limit, number} MB",
+        "other": "{count, number} archivos de más de {limit, number} MB"
+      },
+      "notText": {
+        "one": "{count, number} archivo que no es texto",
+        "other": "{count, number} archivos que no son texto"
+      },
+      "unreadable": {
+        "one": "{count, number} archivo que no se pudo leer",
+        "other": "{count, number} archivos que no se pudieron leer"
+      },
+      "overMemory": {
+        "one": "{count, number} archivo que supera el límite de memoria de la búsqueda",
+        "other": "{count, number} archivos que superan el límite de memoria de la búsqueda"
+      },
+      "unreachable": {
+        "one": "{count, number} carpeta inaccesible",
+        "other": "{count, number} carpetas inaccesibles"
+      }
+    }
   },
   "startScreen": {
     "openingFolder": "Abriendo carpeta…",

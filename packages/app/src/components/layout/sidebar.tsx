@@ -103,6 +103,9 @@ interface SidebarProps {
   newEntryRequest?: NewEntryRequest | null;
   /** Actions shown at the top of the panel, such as the rail's when the rail is not shown. */
   activities?: ReactNode;
+  /** The Search view, shown in place of the tree while `isSearchShown`; both keep their state. */
+  searchView?: ReactNode;
+  isSearchShown?: boolean;
 }
 
 /** Icon classes for file and folder glyphs in the tree, matching the row text color. */
@@ -165,6 +168,8 @@ export function Sidebar({
   onLocate,
   newEntryRequest,
   activities,
+  searchView,
+  isSearchShown = false,
 }: SidebarProps) {
   // Root rows start expanded, so only the collapsed ones are tracked.
   const [collapsedFolderIds, setCollapsedFolderIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -297,77 +302,84 @@ export function Sidebar({
       >
         <div className="flex min-h-0 w-full flex-1 flex-col md:w-64 md:min-w-64">
           {activities}
-          {/* The title sits as far from the rail's glyphs as the last button's glyph sits from the frame. */}
-          <div className="flex h-9 flex-none items-center justify-between gap-2 pr-3.5 pl-[7px]">
-            <span className="text-text-muted min-w-0 truncate text-xs font-semibold">{t("common.explorer")}</span>
-            <div className="flex flex-none items-center">
-              <ExplorerActionButton label={t("sidebar.addFolder")} onClick={onAddFolder}>
-                <i className="ic-folder-input" aria-hidden="true" />
-              </ExplorerActionButton>
-              <ExplorerActionButton label={t("sidebar.collapseAll")} onClick={handleCollapseAll}>
-                <i className="ic-chevrons-down-up" aria-hidden="true" />
-              </ExplorerActionButton>
+          <div hidden={isSearchShown} className="flex min-h-0 flex-1 flex-col">
+            {/* The title sits as far from the rail's glyphs as the last button's glyph sits from the frame. */}
+            <div className="flex h-9 flex-none items-center justify-between gap-2 pr-3.5 pl-[7px]">
+              <span className="text-text-muted min-w-0 truncate text-xs font-semibold">{t("common.explorer")}</span>
+              <div className="flex flex-none items-center">
+                <ExplorerActionButton label={t("sidebar.addFolder")} onClick={onAddFolder}>
+                  <i className="ic-folder-input" aria-hidden="true" />
+                </ExplorerActionButton>
+                <ExplorerActionButton label={t("sidebar.collapseAll")} onClick={handleCollapseAll}>
+                  <i className="ic-chevrons-down-up" aria-hidden="true" />
+                </ExplorerActionButton>
+              </div>
+            </div>
+
+            <div
+              className="flex-1 overflow-y-auto pr-2 pb-2 pl-1"
+              onContextMenu={(event) => {
+                if (firstFolderId === undefined) {
+                  return;
+                }
+                event.preventDefault();
+                setContextMenu({
+                  folderId: firstFolderId,
+                  path: "",
+                  kind: "directory",
+                  x: event.clientX,
+                  y: event.clientY,
+                });
+              }}
+            >
+              {isLoading ? (
+                <LoadingIndicator />
+              ) : (
+                <div className="flex flex-col gap-px">
+                  {folders.map((folder) => (
+                    <FolderRoot
+                      key={folder.id}
+                      folder={folder}
+                      isCollapsed={collapsedFolderIds.has(folder.id)}
+                      onToggle={() => handleToggleFolder(folder.id)}
+                      onNewEntry={(path, kind) => handleNewEntry({ folderId: folder.id, path }, kind)}
+                      onContextMenu={(path, kind, x, y) => setContextMenu({ folderId: folder.id, path, kind, x, y })}
+                      onAllowAccess={() => onAllowAccess(folder.id)}
+                      onLocate={folder.canLocate && onLocate ? () => onLocate(folder.id) : undefined}
+                      onRemove={onRemoveFolder ? () => onRemoveFolder(folder.id) : undefined}
+                      tree={{
+                        activePath: activeFolderId === folder.id ? activePath : undefined,
+                        isDirty: (path) => dirtyKeys.has(documentKey(folder.id, path)),
+                        isExpanded: (path) => expandedKeys.has(documentKey(folder.id, path)),
+                        onToggleCollapse: (path) => handleToggleCollapse(documentKey(folder.id, path)),
+                        onSelectFile: (path) => handleSelectFile({ folderId: folder.id, path }),
+                        onContextMenu: (path, kind, x, y) =>
+                          setContextMenu({
+                            folderId: folder.id,
+                            path,
+                            kind,
+                            x,
+                            y,
+                          }),
+                        onNewEntry: (path, kind) => handleNewEntry({ folderId: folder.id, path }, kind),
+                        renamingPath: renaming?.folderId === folder.id ? renaming.path : null,
+                        onCommitRename: (path, name) => handleCommitRename({ folderId: folder.id, path }, name),
+                        onCancelRename: () => setRenaming(null),
+                        pendingNewEntry: pendingNewEntry?.folderId === folder.id ? pendingNewEntry : null,
+                        onCommitNewEntry: handleCommitNewEntry,
+                        onCancelNewEntry: () => setPendingNewEntry(null),
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           </div>
-
-          <div
-            className="flex-1 overflow-y-auto pr-2 pb-2 pl-1"
-            onContextMenu={(event) => {
-              if (firstFolderId === undefined) {
-                return;
-              }
-              event.preventDefault();
-              setContextMenu({
-                folderId: firstFolderId,
-                path: "",
-                kind: "directory",
-                x: event.clientX,
-                y: event.clientY,
-              });
-            }}
-          >
-            {isLoading ? (
-              <LoadingIndicator />
-            ) : (
-              <div className="flex flex-col gap-px">
-                {folders.map((folder) => (
-                  <FolderRoot
-                    key={folder.id}
-                    folder={folder}
-                    isCollapsed={collapsedFolderIds.has(folder.id)}
-                    onToggle={() => handleToggleFolder(folder.id)}
-                    onNewEntry={(path, kind) => handleNewEntry({ folderId: folder.id, path }, kind)}
-                    onContextMenu={(path, kind, x, y) => setContextMenu({ folderId: folder.id, path, kind, x, y })}
-                    onAllowAccess={() => onAllowAccess(folder.id)}
-                    onLocate={folder.canLocate && onLocate ? () => onLocate(folder.id) : undefined}
-                    onRemove={onRemoveFolder ? () => onRemoveFolder(folder.id) : undefined}
-                    tree={{
-                      activePath: activeFolderId === folder.id ? activePath : undefined,
-                      isDirty: (path) => dirtyKeys.has(documentKey(folder.id, path)),
-                      isExpanded: (path) => expandedKeys.has(documentKey(folder.id, path)),
-                      onToggleCollapse: (path) => handleToggleCollapse(documentKey(folder.id, path)),
-                      onSelectFile: (path) => handleSelectFile({ folderId: folder.id, path }),
-                      onContextMenu: (path, kind, x, y) =>
-                        setContextMenu({
-                          folderId: folder.id,
-                          path,
-                          kind,
-                          x,
-                          y,
-                        }),
-                      onNewEntry: (path, kind) => handleNewEntry({ folderId: folder.id, path }, kind),
-                      renamingPath: renaming?.folderId === folder.id ? renaming.path : null,
-                      onCommitRename: (path, name) => handleCommitRename({ folderId: folder.id, path }, name),
-                      onCancelRename: () => setRenaming(null),
-                      pendingNewEntry: pendingNewEntry?.folderId === folder.id ? pendingNewEntry : null,
-                      onCommitNewEntry: handleCommitNewEntry,
-                      onCancelNewEntry: () => setPendingNewEntry(null),
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
+          {searchView !== undefined && (
+            <div hidden={!isSearchShown} className="flex min-h-0 flex-1 flex-col">
+              {searchView}
+            </div>
+          )}
         </div>
       </nav>
 

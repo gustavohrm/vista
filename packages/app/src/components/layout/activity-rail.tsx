@@ -11,6 +11,10 @@ interface ActivityRailProps {
   isExplorerCurrent: boolean;
   /** Shows the explorer, closing Settings if it is open. */
   onShowExplorer: () => void;
+  /** Whether the frame shows the files and the explorer's column shows the Search view. */
+  isSearchCurrent: boolean;
+  /** Shows the Search view, closing Settings if it is open; omitted while no workspace is open. */
+  onShowSearch?: () => void;
   /** Whether Settings is shown, which presses the gear. */
   isSettingsOpen: boolean;
   onToggleSettings: () => void;
@@ -19,7 +23,7 @@ interface ActivityRailProps {
 }
 
 /**
- * The narrow column at the left edge, from `md` up: Explorer, the Search and Graph places that are
+ * The narrow column at the left edge, from `md` up: Explorer, Search, the Graph place that is
  * still to come, and at its foot the desktop download in the browser, then the Settings gear. One background marks the place the frame shows,
  * so one button is always marked, and slides from one button to the other as it changes. Explorer only goes
  * to the explorer, never hides it; the title bar's panel toggle does that. Below `md` the explorer
@@ -31,6 +35,8 @@ interface ActivityRailProps {
 export function ActivityRail({
   isExplorerCurrent,
   onShowExplorer,
+  isSearchCurrent,
+  onShowSearch,
   isSettingsOpen,
   onToggleSettings,
   desktopDownload = null,
@@ -51,6 +57,7 @@ export function ActivityRail({
       >
         <i className="ic-files" aria-hidden="true" />
       </RailButton>
+      <SearchButton position="right" onClick={onShowSearch} isCurrent={isSearchCurrent} indicatorId={indicatorId} />
       <ComingSoonButtons position="right" />
       <div className="flex-1" />
       {desktopDownload && <DownloadLink download={desktopDownload} position="right" />}
@@ -70,23 +77,44 @@ export function ActivityRail({
 
 /**
  * The rail's actions at the top of the explorer drawer, below `md`, where the rail is not shown. The
- * drawer is the explorer itself, so its toggle stays in the title bar.
+ * drawer is the explorer itself, so its toggle stays in the title bar; Explorer and Search switch what
+ * it shows.
  *
- * @param props - Whether Settings is shown, the action that opens or closes it, and the desktop
- *   download to offer in the browser, if any.
+ * @param props - Which view the drawer shows and the actions that switch it, whether Settings is
+ *   shown, the action that opens or closes it, and the desktop download to offer in the browser, if any.
  * @returns Row of buttons, hidden from `md` up.
  */
 export function DrawerActivities({
+  isExplorerCurrent,
+  onShowExplorer,
+  isSearchCurrent,
+  onShowSearch,
   isSettingsOpen,
   onToggleSettings,
   desktopDownload = null,
 }: {
+  isExplorerCurrent: boolean;
+  onShowExplorer: () => void;
+  isSearchCurrent: boolean;
+  onShowSearch?: () => void;
   isSettingsOpen: boolean;
   onToggleSettings: () => void;
   desktopDownload?: DesktopDownload | null;
 }) {
+  const indicatorId = useId();
   return (
     <div className="flex flex-none items-center gap-0.5 px-1.5 pt-1 md:hidden">
+      <RailButton
+        label={t("common.explorer")}
+        tooltip={t("common.explorer")}
+        position="bottom"
+        onClick={onShowExplorer}
+        isCurrent={isExplorerCurrent}
+        indicatorId={indicatorId}
+      >
+        <i className="ic-files" aria-hidden="true" />
+      </RailButton>
+      <SearchButton position="bottom" onClick={onShowSearch} isCurrent={isSearchCurrent} indicatorId={indicatorId} />
       <ComingSoonButtons position="bottom" />
       <div className="flex-1" />
       {desktopDownload && <DownloadLink download={desktopDownload} position="bottom" />}
@@ -103,13 +131,36 @@ export function DrawerActivities({
   );
 }
 
-/** Search and Graph, shown where they will be but not working yet. */
+/** Search, which is disabled while no workspace is open, since there is nothing to search. */
+function SearchButton({
+  position,
+  onClick,
+  isCurrent,
+  indicatorId,
+}: {
+  position: "right" | "bottom";
+  onClick?: () => void;
+  isCurrent: boolean;
+  indicatorId: string;
+}) {
+  return (
+    <RailButton
+      label={t("activityRail.search")}
+      tooltip={t("activityRail.search")}
+      position={position}
+      onClick={onClick}
+      isCurrent={onClick !== undefined && isCurrent}
+      indicatorId={indicatorId}
+    >
+      <i className="ic-search" aria-hidden="true" />
+    </RailButton>
+  );
+}
+
+/** Graph, shown where it will be but not working yet. */
 function ComingSoonButtons({ position }: { position: "right" | "bottom" }) {
   return (
     <>
-      <RailButton label={t("activityRail.search")} tooltip={t("activityRail.comingSoon")} position={position}>
-        <i className="ic-search" aria-hidden="true" />
-      </RailButton>
       <RailButton label={t("activityRail.graph")} tooltip={t("activityRail.comingSoon")} position={position}>
         <i className="ic-waypoints" aria-hidden="true" />
       </RailButton>

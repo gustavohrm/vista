@@ -312,7 +312,8 @@
     },
     "find": {
       "find": "Localizar",
-      "replace": "Substituir"
+      "replace": "Substituir",
+      "inFiles": "Pesquisar nos arquivos"
     },
     "goto": {
       "file": "Ir para arquivo",
@@ -417,6 +418,84 @@
     "unavailable": "Esta pasta não foi encontrada. Ela pode ter sido movida ou excluída.",
     "allowAccess": "Permitir acesso",
     "locate": "Localizar…"
+  },
+  "search": {
+    "label": "Pesquisar",
+    "field": "Pesquisar nos arquivos",
+    "refresh": "Atualizar",
+    "sort": "Ordenar",
+    "sortBy": {
+      "relevance": "Relevância",
+      "name": "Nome",
+      "modified": "Modificação",
+      "size": "Tamanho",
+      "matches": "Ocorrências",
+      "created": "Criação"
+    },
+    "reverse": "Inverter ordem",
+    "results": "Resultados",
+    "searching": "Pesquisando…",
+    "noResults": "Nenhum resultado",
+    "summary": "{results} em {files}",
+    "resultCount": {
+      "one": "{count, number} resultado",
+      "other": "{count, number} resultados"
+    },
+    "fileCount": {
+      "one": "{count, number} arquivo",
+      "other": "{count, number} arquivos"
+    },
+    "matchCount": {
+      "one": "{count, number} ocorrência",
+      "other": "{count, number} ocorrências"
+    },
+    "readOnly": "Somente leitura",
+    "fields": {
+      "name": "Nome",
+      "path": "Caminho",
+      "title": "Título",
+      "heading": "Cabeçalho",
+      "tag": "Tag",
+      "header": "Coluna"
+    },
+    "hints": {
+      "unknownKey": "{key}: não é um filtro. Pesquisando como texto.",
+      "shadowedField": "{key}: é um filtro. Escreva field.{key}: para pesquisar no campo com esse nome.",
+      "emptyValue": "{key}: precisa de um valor, como {key}:notas.",
+      "timeValue": "{key}: aceita today, um número de dias como <7d ou uma data como 2026-03.",
+      "sizeValue": "size: aceita um tamanho depois de < ou >, como >1mb ou <10kb.",
+      "createdUnavailable": "O navegador não mostra quando os arquivos foram criados.",
+      "timedOut": "Esta expressão regular demorou demais. Tente uma mais simples.",
+      "truncated": "Mostrando os primeiros {count, number} resultados. Refine a pesquisa para ver o resto."
+    },
+    "indexing": "Indexando {done, number} de {total, number} arquivos…",
+    "restarting": "A pesquisa precisou reiniciar. Indexando de novo…",
+    "notSearched": {
+      "one": "Ficou fora da pesquisa: {list}.",
+      "other": "Ficaram fora da pesquisa: {list}."
+    },
+    "skipped": {
+      "tooLarge": {
+        "one": "{count, number} arquivo acima do limite de {limit, number} MB",
+        "other": "{count, number} arquivos acima do limite de {limit, number} MB"
+      },
+      "notText": {
+        "one": "{count, number} arquivo que não é texto",
+        "other": "{count, number} arquivos que não são texto"
+      },
+      "unreadable": {
+        "one": "{count, number} arquivo que não pôde ser lido",
+        "other": "{count, number} arquivos que não puderam ser lidos"
+      },
+      "overMemory": {
+        "one": "{count, number} arquivo além do limite de memória da pesquisa",
+        "other": "{count, number} arquivos além do limite de memória da pesquisa"
+      },
+      "unreachable": {
+        "one": "{count, number} pasta inacessível",
+        "other": "{count, number} pastas inacessíveis"
+      }
+    }
   },
   "startScreen": {
     "openingFolder": "Abrindo pasta…",
