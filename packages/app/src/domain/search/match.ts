@@ -135,9 +135,6 @@ export function searchFiles(
   const results: FileResult[] = [];
   let matchCount = 0;
   for (const file of passing) {
-    if (matchCount >= maxMatches) {
-      return { kind: "results", files: sortByRelevance(results), matchCount, isTruncated: true };
-    }
     if (excluded.some((finder) => file.fields.some((field) => finder(field).length > 0))) {
       continue;
     }
@@ -154,6 +151,10 @@ export function searchFiles(
       continue;
     }
     const merged = mergeSameMatches(found, file.path);
+    if (merged.length > 0 && matchCount >= maxMatches) {
+      // A match past the limit, so some are left out.
+      return { kind: "results", files: sortByRelevance(results), matchCount, isTruncated: true };
+    }
     const matches = merged.slice(0, maxMatches - matchCount);
     matchCount += matches.length;
     results.push({
@@ -212,26 +213,29 @@ function locationOf(
     : { kind: "text", line: field.start.line + line - 1, column };
 }
 
-/** The line around a match, from about 40 characters before it. */
+/**
+ * The line around a match, from about 40 characters before it. It looks only that far around the
+ * match, so a file with many matches isn't scanned from its start for each.
+ */
 function previewOf(text: string, offset: number, length: number): MatchPreview {
-  let lineStart = 0;
-  let lineEnd = text.length;
-  LINE_BREAK.lastIndex = 0;
-  for (let lineBreak = LINE_BREAK.exec(text); lineBreak !== null; lineBreak = LINE_BREAK.exec(text)) {
-    if (lineBreak.index >= offset + length) {
-      lineEnd = lineBreak.index;
-      break;
-    }
-    lineStart = lineBreak.index + lineBreak[0].length;
+  let start = offset;
+  while (start > 0 && offset - start < PREVIEW_BEFORE && !isLineBreak(text.charCodeAt(start - 1))) {
+    start -= 1;
   }
-  const start = Math.max(lineStart, offset - PREVIEW_BEFORE);
-  const end = Math.min(lineEnd, offset + length + PREVIEW_AFTER);
+  let end = offset + length;
+  while (end < text.length && end - offset - length < PREVIEW_AFTER && !isLineBreak(text.charCodeAt(end))) {
+    end += 1;
+  }
   return {
     text: text.slice(start, end),
     from: offset - start,
     to: offset - start + length,
-    isTrimmed: start > lineStart,
+    isTrimmed: start > 0 && !isLineBreak(text.charCodeAt(start - 1)),
   };
+}
+
+function isLineBreak(code: number): boolean {
+  return code === 10 || code === 13;
 }
 
 /**

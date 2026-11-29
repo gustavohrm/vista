@@ -100,7 +100,7 @@ export function createIndexWorkerPort({
         let matchCount = 0;
         let isTruncated = false;
 
-        const settle = (answer: SearchAnswer | null) => {
+        const finish = (done: () => void) => {
           if (isSettled) {
             return;
           }
@@ -108,8 +108,9 @@ export function createIndexWorkerPort({
           clearTimeout(timer);
           regexWorker?.removeEventListener("message", onPart);
           stopRunning = null;
-          resolve(answer);
+          done();
         };
+        const settle = (answer: SearchAnswer | null) => finish(() => resolve(answer));
         const finishRegex = (isTimedOut: boolean) => {
           settle({
             problems: problems ?? [],
@@ -159,11 +160,10 @@ export function createIndexWorkerPort({
           }
         };
         const onError = (error: unknown) => {
-          if (!isSettled) {
-            isSettled = true;
-            stopRunning = null;
-            reject(error);
+          if (!isSettled && request.isRegex && !isRegexDone) {
+            endRegexWorker();
           }
+          finish(() => reject(error));
         };
         void (async () => {
           try {

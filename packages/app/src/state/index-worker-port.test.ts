@@ -102,6 +102,8 @@ describe("createIndexWorkerPort searches", () => {
     const { index, regex, port } = setUpSearch();
     const searched = port.search(request("p.an", true));
     index.answer({ id: 0, search: { problems: [{ kind: "unknown-key", key: "x" }], outcome: null } });
+    // Lets the index's answer arrive first, so the regular expression's last part finishes the search.
+    await Promise.resolve();
     regex.answer({ files: [result("low.md", 1)], matchCount: 1, isTruncated: false, isDone: false });
     regex.answer({ files: [result("high.md", 5)], matchCount: 2, isTruncated: false, isDone: true });
     await expect(searched).resolves.toEqual({
@@ -114,6 +116,16 @@ describe("createIndexWorkerPort searches", () => {
       },
       isTimedOut: false,
     });
+  });
+
+  it("ends the regular expression's worker when the index fails its search", async () => {
+    const { index, regex, port, createRegexWorker } = setUpSearch();
+    const searched = port.search(request("p.an", true));
+    index.answer({ id: 0, error: "broken" });
+    await expect(searched).rejects.toThrow("broken");
+    expect(regex.worker.terminate).toHaveBeenCalled();
+    void port.search(request("p.an", true));
+    expect(createRegexWorker).toHaveBeenCalledTimes(2);
   });
 
   it("waits for the index's answer when the regular expression finishes first", async () => {
