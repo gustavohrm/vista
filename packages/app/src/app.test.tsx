@@ -1101,6 +1101,86 @@ describe("App", () => {
       expect(await within(results).findByRole("treeitem", { name: /readme\.md/ })).toBeInTheDocument();
     });
 
+    describe("Show in Explorer", () => {
+      const DOCS_TREE: WorkspaceNode[] = [
+        {
+          id: "docs",
+          name: "docs",
+          path: "docs",
+          kind: "directory",
+          children: [
+            { id: "docs/a.txt", name: "a.txt", path: "docs/a.txt", kind: "file", extension: "txt" },
+            { id: "docs/guide.md", name: "guide.md", path: "docs/guide.md", kind: "file", extension: "md" },
+          ],
+        },
+        ...ROOT_TREE,
+      ];
+
+      async function showResultsInExplorer(user: UserEvent, text: string) {
+        render(
+          <App
+            adapter={{
+              platform: "web",
+              workspace: createMockWorkspaceCapability({ readTree: vi.fn().mockResolvedValue(DOCS_TREE) }),
+            }}
+          />,
+        );
+        await openFolderFromWelcome(user);
+        const field = await searchFor(user, text);
+        await within(screen.getByRole("tree", { name: "Results" })).findAllByRole("treeitem", { name: /\.txt|\.md/ });
+        await user.click(screen.getByRole("button", { name: "Show in Explorer" }));
+        return field;
+      }
+
+      it("filters the tree to the files in the results, with their match counts, and goes to the explorer", async () => {
+        const user = userEvent.setup();
+        await showResultsInExplorer(user, "plain");
+
+        const explorer = explorerPanel();
+        expect(within(explorer).getByText("Showing search results")).toBeVisible();
+        expect(within(explorer).getByRole("button", { name: "docs" })).toHaveAttribute("aria-expanded", "true");
+        expect(within(explorer).getByRole("button", { name: /^a\.txt\s*1 match$/ })).toBeVisible();
+        expect(within(explorer).getByRole("button", { name: /^guide\.md/ })).toBeVisible();
+        expect(within(explorer).queryByRole("button", { name: /^readme\.md/ })).not.toBeInTheDocument();
+        expect(within(explorer).queryByRole("button", { name: /^data\.csv/ })).not.toBeInTheDocument();
+        expect(
+          within(screen.getByRole("navigation", { name: "Activity bar" })).getByRole("button", { name: "Explorer" }),
+        ).toHaveAttribute("aria-current", "true");
+      });
+
+      it("shows the whole tree again on Clear", async () => {
+        const user = userEvent.setup();
+        await showResultsInExplorer(user, "plain");
+
+        await user.click(within(explorerPanel()).getByRole("button", { name: "Clear" }));
+
+        expect(within(explorerPanel()).queryByText("Showing search results")).not.toBeInTheDocument();
+        expect(within(explorerPanel()).getByRole("button", { name: "readme.md" })).toBeVisible();
+      });
+
+      it("follows the query while filtered, and shows the whole tree once the query is emptied", async () => {
+        const user = userEvent.setup();
+        const field = await showResultsInExplorer(user, "plain");
+        await user.click(
+          within(screen.getByRole("navigation", { name: "Activity bar" })).getByRole("button", { name: "Search" }),
+        );
+
+        await user.tripleClick(field);
+        await user.keyboard("hello{Enter}");
+        // The tree is hidden behind the Search view, which stays shown while the tree follows it.
+        const explorer = explorerPanel();
+        expect(field).toBeVisible();
+        expect(await within(explorer).findByRole("button", { name: /^readme\.md/, hidden: true })).toBeInTheDocument();
+        await waitFor(() =>
+          expect(within(explorer).queryByRole("button", { name: "docs", hidden: true })).not.toBeInTheDocument(),
+        );
+
+        await user.clear(field);
+        await waitFor(() => expect(within(explorer).queryByText("Showing search results")).not.toBeInTheDocument());
+        expect(within(explorer).getByRole("button", { name: "docs", hidden: true })).toBeInTheDocument();
+      });
+    });
+
     it("searches a folder with Find in Folder, from a folder's row and a root row", async () => {
       const user = userEvent.setup();
       const readTree = vi

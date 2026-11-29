@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 
 import { joinWorkspacePath } from "../../domain/path-validation";
 import { isDesktopViewport } from "../../domain/viewport";
@@ -108,6 +108,13 @@ interface SidebarProps {
   /** The Search view, shown in place of the tree while `isSearchShown`; both keep their state. */
   searchView?: ReactNode;
   isSearchShown?: boolean;
+  /**
+   * The search results the tree is filtered to, each file's match count by its `documentKey`, as
+   * **Show in Explorer** sets them; null shows the whole tree.
+   */
+  searchResults?: ReadonlyMap<string, number> | null;
+  /** Shows the whole tree again, from the filtered tree's **Clear**. */
+  onClearSearchResults?: () => void;
 }
 
 /** Icon classes for file and folder glyphs in the tree, matching the row text color. */
@@ -173,6 +180,8 @@ export function Sidebar({
   activities,
   searchView,
   isSearchShown = false,
+  searchResults = null,
+  onClearSearchResults,
 }: SidebarProps) {
   // Root rows start expanded, so only the collapsed ones are tracked.
   const [collapsedFolderIds, setCollapsedFolderIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -208,6 +217,27 @@ export function Sidebar({
     setCollapsedFolderIds((prev) => without(prev, activeFolderId));
     onExpandedKeysChange((prev) => (ancestors.every((key) => prev.has(key)) ? prev : new Set([...prev, ...ancestors])));
   }, [activeFolderId, activePath, onExpandedKeysChange]);
+
+  // Filtered to search results, the tree keeps the folders that hold one and opens the way to each.
+  const shownFolders = useMemo(
+    () => (searchResults === null ? folders : filterFolders(folders, searchResults)),
+    [folders, searchResults],
+  );
+  const shownFoldersRef = useRef(shownFolders);
+  shownFoldersRef.current = shownFolders;
+  // Only new results open folders, not a change to the tree, so the user can still close one.
+  useEffect(() => {
+    if (searchResults === null) {
+      return;
+    }
+    const directories = shownFoldersRef.current.flatMap((folder) =>
+      directoryPaths(folder.tree).map((path) => documentKey(folder.id, path)),
+    );
+    setCollapsedFolderIds(new Set());
+    onExpandedKeysChange((prev) =>
+      directories.every((key) => prev.has(key)) ? prev : new Set([...prev, ...directories]),
+    );
+  }, [searchResults, onExpandedKeysChange]);
 
   // The panel clips its content only while closed or on its way open, so the rows don't spill past
   // its moving edge. Open and settled, it doesn't, so a header tooltip can reach over the frame.
@@ -308,8 +338,19 @@ export function Sidebar({
           <div hidden={isSearchShown} className="flex min-h-0 flex-1 flex-col">
             {/* The title sits as far from the rail's glyphs as the last button's glyph sits from the frame. */}
             <div className="flex h-9 flex-none items-center justify-between gap-2 pr-3.5 pl-[7px]">
-              <span className="text-text-muted min-w-0 truncate text-xs font-semibold">{t("common.explorer")}</span>
+              <span className="text-text-muted min-w-0 truncate text-xs font-semibold">
+                {searchResults === null ? t("common.explorer") : t("sidebar.showingResults")}
+              </span>
               <div className="flex flex-none items-center">
+                {searchResults !== null && onClearSearchResults && (
+                  <button
+                    type="button"
+                    onClick={onClearSearchResults}
+                    className="text-text-muted hover:bg-hover hover:text-text flex h-6 items-center rounded-[4px] px-1.5 text-xs leading-[18px]"
+                  >
+                    {t("sidebar.clearResults")}
+                  </button>
+                )}
                 <ExplorerActionButton label={t("sidebar.addFolder")} onClick={onAddFolder}>
                   <i className="ic-folder-input" aria-hidden="true" />
                 </ExplorerActionButton>
@@ -339,7 +380,10 @@ export function Sidebar({
                 <LoadingIndicator />
               ) : (
                 <div className="flex flex-col gap-px">
-                  {folders.map((folder) => (
+                  {searchResults !== null && shownFolders.length === 0 && (
+                    <p className="text-text-muted px-2.5 py-1 text-xs">{t("search.noResults")}</p>
+                  )}
+                  {shownFolders.map((folder) => (
                     <FolderRoot
                       key={folder.id}
                       folder={folder}
@@ -353,6 +397,7 @@ export function Sidebar({
                       tree={{
                         activePath: activeFolderId === folder.id ? activePath : undefined,
                         isDirty: (path) => dirtyKeys.has(documentKey(folder.id, path)),
+                        matchCount: (path) => searchResults?.get(documentKey(folder.id, path)),
                         isExpanded: (path) => expandedKeys.has(documentKey(folder.id, path)),
                         onToggleCollapse: (path) => handleToggleCollapse(documentKey(folder.id, path)),
                         onSelectFile: (path) => handleSelectFile({ folderId: folder.id, path }),
@@ -676,6 +721,8 @@ function DisclosureChevron({ isCollapsed }: DisclosureChevronProps) {
 interface FolderTree {
   activePath?: string;
   isDirty: (path: string) => boolean;
+  /** The file's match count while the tree is filtered to search results. */
+  matchCount: (path: string) => number | undefined;
   isExpanded: (path: string) => boolean;
   onToggleCollapse: (path: string) => void;
   onSelectFile: (path: string) => void;
@@ -946,6 +993,7 @@ function TreeNode({ node, siblings, level, tree }: TreeNodeProps) {
   }
 
   const isActive = activePath === node.path;
+  const matchCount = tree.matchCount(node.path);
 
   return (
     <button
@@ -961,6 +1009,12 @@ function TreeNode({ node, siblings, level, tree }: TreeNodeProps) {
     >
       <EntryIcon kind="file" extension={node.extension} />
       <span className="min-w-0 flex-1 truncate">{node.name}</span>
+      {matchCount !== undefined && (
+        <span className="text-text-muted flex-none text-xs tabular-nums">
+          <span aria-hidden="true">{matchCount}</span>
+          <span className="visually-hidden"> {t("search.matchCount", { count: matchCount })}</span>
+        </span>
+      )}
       {tree.isDirty(node.path) && (
         <>
           <span aria-hidden="true" className="bg-text-muted size-1.5 flex-none rounded-full" />
@@ -968,6 +1022,31 @@ function TreeNode({ node, siblings, level, tree }: TreeNodeProps) {
         </>
       )}
     </button>
+  );
+}
+
+/** Keeps the folders that hold a search result, each with only the results and the directories above them. */
+function filterFolders(folders: readonly ExplorerFolder[], results: ReadonlyMap<string, number>): ExplorerFolder[] {
+  return folders.flatMap((folder) => {
+    const tree = folder.status === "ready" ? filterNodes(folder.tree, folder.id, results) : [];
+    return tree.length > 0 ? [{ ...folder, tree }] : [];
+  });
+}
+
+function filterNodes(nodes: readonly WorkspaceNode[], folderId: string, results: ReadonlyMap<string, number>) {
+  return nodes.flatMap((node): WorkspaceNode[] => {
+    if (node.kind === "file") {
+      return results.has(documentKey(folderId, node.path)) ? [node] : [];
+    }
+    const children = filterNodes(node.children ?? [], folderId, results);
+    return children.length > 0 ? [{ ...node, children }] : [];
+  });
+}
+
+/** Lists the paths of every directory in `nodes`, at any depth. */
+function directoryPaths(nodes: readonly WorkspaceNode[]): string[] {
+  return nodes.flatMap((node) =>
+    node.kind === "directory" ? [node.path, ...directoryPaths(node.children ?? [])] : [],
   );
 }
 

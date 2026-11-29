@@ -83,6 +83,15 @@ interface SearchViewProps {
   onFocusHandled: () => void;
   /** Opens a file at a match, or in its default view when `match` is null or has no place in the file. */
   onOpen: (file: FileResult, match: FieldMatch | null) => void;
+  /** Whether the explorer's tree is filtered to the results, which then follow the query. */
+  isShownInExplorer: boolean;
+  /** Filters the explorer's tree to the results and goes to it, from **Show in Explorer**. */
+  onShowInExplorer: (files: readonly FileResult[]) => void;
+  /**
+   * Gives the explorer's filtered tree the results as they change, without leaving the view; null once
+   * the query is emptied, which shows the whole tree again.
+   */
+  onExplorerResultsChange: (files: readonly FileResult[] | null) => void;
 }
 
 /**
@@ -108,6 +117,9 @@ export function SearchView({
   focusRequest,
   onFocusHandled,
   onOpen,
+  isShownInExplorer,
+  onShowInExplorer,
+  onExplorerResultsChange,
 }: SearchViewProps) {
   const locale = useLocale();
   const [text, setText] = useState("");
@@ -218,6 +230,20 @@ export function SearchView({
   const footer = describeFooter(search, closedFolders, maxOpenSizeMb, locale);
 
   const isFilterMarked = !isFiltersShown && hasPanelFilter(text);
+
+  // While the explorer shows the results, it follows them, and an emptied query shows the whole tree.
+  const onExplorerResultsChangeRef = useRef(onExplorerResultsChange);
+  onExplorerResultsChangeRef.current = onExplorerResultsChange;
+  useEffect(() => {
+    if (!isShownInExplorer) {
+      return;
+    }
+    if (isEmpty) {
+      onExplorerResultsChangeRef.current(null);
+    } else if (results !== null) {
+      onExplorerResultsChangeRef.current(results.files);
+    }
+  }, [isEmpty, isShownInExplorer, results]);
 
   const toggle = (name: keyof SearchToggles) => onTogglesChange({ ...toggles, [name]: !toggles[name] });
 
@@ -398,7 +424,14 @@ export function SearchView({
             <output className="text-text-muted min-w-0 truncate text-xs" aria-live="polite">
               {summary}
             </output>
-            <SortButton sort={sort} onChange={onSortChange} canTellCreated={canTellCreated} />
+            <div className="flex flex-none items-center">
+              {results !== null && results.files.length > 0 && (
+                <ViewButton label={t("search.showInExplorer")} onClick={() => onShowInExplorer(results.files)}>
+                  <i className="ic-list-tree" aria-hidden="true" />
+                </ViewButton>
+              )}
+              <SortButton sort={sort} onChange={onSortChange} canTellCreated={canTellCreated} />
+            </div>
           </div>
         )}
       </search>
