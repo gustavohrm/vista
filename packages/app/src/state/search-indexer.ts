@@ -60,10 +60,20 @@ export interface SearchIndexerOptions {
  * window, since hosts aren't reachable from a worker, and hands the bytes to the worker to read.
  */
 export function createSearchIndexer({ workspace, index, maxBytes }: SearchIndexerOptions): SearchIndexer {
-  /** The version each file was indexed or skipped at, so a sync reads only what changed. */
-  const indexed = new Map<string, FileStat>();
+  /**
+   * The version each file was indexed or skipped at, and whether it was over the size limit, so a
+   * sync reads only what changed or what a new limit lets in or leaves out.
+   */
+  const indexed = new Map<string, { stat: FileStat; isTooLarge: boolean }>();
   /** Files indexed from unsaved edits, which a sync leaves alone. */
   const buffered = new Set<string>();
+  /** When Vista last wrote each file to the index, counted in `writes`, so a sync doesn't drop a file written after it listed. */
+  const writtenAt = new Map<string, number>();
+  let writes = 0;
+  const wrote = (key: string) => {
+    writes += 1;
+    writtenAt.set(key, writes);
+  };
 
   async function indexFile(folder: WorkspaceFolder, path: string, known: FileStat | null): Promise<void> {
     const key = keyOf(folder, path);
@@ -77,12 +87,16 @@ export function createSearchIndexer({ workspace, index, maxBytes }: SearchIndexe
       return;
     }
     if (stat.size > maxBytes()) {
-      indexed.set(key, stat);
+      indexed.set(key, { stat, isTooLarge: true });
       await index.send({ type: "skip-too-large", folderId: folder.id, path });
       return;
     }
     const contents = await workspace.readFile(folder, path);
-    indexed.set(key, contents.stat);
+    if (buffered.has(key)) {
+      // Unsaved edits came in during the read; they stay in place of the disk's text.
+      return;
+    }
+    indexed.set(key, { stat: contents.stat, isTooLarge: false });
     await index.send({ type: "index", folderId: folder.id, path, bytes: contents.bytes, ...versionOf(contents.stat) });
   }
 
@@ -99,9 +113,9 @@ export function createSearchIndexer({ workspace, index, maxBytes }: SearchIndexe
     }
   }
 
-  async function listFiles(folder: WorkspaceFolder): Promise<string[] | null> {
+  async function listFiles(folder: WorkspaceFolder): Promise<Listing | null> {
     try {
-      return filePaths(await workspace.readTree(folder));
+      return listingOf(await workspace.readTree(folder));
     } catch (error) {
       console.warn("Failed to list a folder to index:", error);
       return null;
@@ -110,8 +124,9 @@ export function createSearchIndexer({ workspace, index, maxBytes }: SearchIndexe
 
   return {
     async sync(folders, onProgress) {
-      const listings = await Promise.all(folders.map(async (folder) => ({ folder, paths: await listFiles(folder) })));
-      const files = listings.flatMap(({ folder, paths }) => (paths ?? []).map((path) => ({ folder, path })));
+      const startedAt = writes;
+      const listings = await Promise.all(folders.map(async (folder) => ({ folder, listing: await listFiles(folder) })));
+      const files = listings.flatMap(({ folder, listing }) => (listing?.files ?? []).map((path) => ({ folder, path })));
       let done = 0;
       onProgress?.({ done, total: files.length });
       await forEachLimited(files, MAX_CONCURRENT_READS, async ({ folder, path }) => {
@@ -119,31 +134,53 @@ export function createSearchIndexer({ workspace, index, maxBytes }: SearchIndexe
         if (!buffered.has(key)) {
           const stat = await workspace.stat(folder, path).catch(() => null);
           const known = indexed.get(key);
-          if (stat === null || known === undefined || !sameVersion(known, stat)) {
+          if (
+            stat === null ||
+            known === undefined ||
+            !sameVersion(known.stat, stat) ||
+            known.isTooLarge !== stat.size > maxBytes()
+          ) {
             await indexOrDrop(folder, path, stat);
           }
         }
         done += 1;
         onProgress?.({ done, total: files.length });
       });
-      const listed = listings.flatMap(({ folder, paths }) => (paths === null ? [] : [{ folder, paths }]));
+      const listed = listings.flatMap(({ folder, listing }) => (listing === null ? [] : [{ folder, listing }]));
       const answers = await Promise.all(
-        listed.map(({ folder, paths }) => {
-          forgetMissing(folder, new Set(paths));
-          return index.send({ type: "keep-only", folderId: folder.id, paths });
+        listed.map(({ folder, listing }) => {
+          const present = new Set(listing.files);
+          // Keeps what the listing can't show is gone: files with unsaved edits, files Vista wrote
+          // after the listing started, and files inside directories that couldn't be listed.
+          for (const key of [...indexed.keys(), ...buffered]) {
+            const path = pathOf(folder, key);
+            if (
+              path !== null &&
+              (buffered.has(key) ||
+                (writtenAt.get(key) ?? 0) > startedAt ||
+                listing.unreadable.some((directory) => isAtOrInside(path, directory)))
+            ) {
+              present.add(path);
+            }
+          }
+          forgetMissing(folder, present);
+          return index.send({ type: "keep-only", folderId: folder.id, paths: [...present] });
         }),
       );
-      return { unreachableFolders: listings.length - listed.length, counts: answers.at(-1) ?? null };
+      const unreadable = listed.reduce((total, { listing }) => total + listing.unreadable.length, 0);
+      return { unreachableFolders: listings.length - listed.length + unreadable, counts: answers.at(-1) ?? null };
     },
 
     async refreshFile(folder, path) {
       buffered.delete(keyOf(folder, path));
+      wrote(keyOf(folder, path));
       await indexOrDrop(folder, path, null);
     },
 
     async setBuffer(folder, path, text) {
       const key = keyOf(folder, path);
       buffered.add(key);
+      wrote(key);
       const bytes = new TextEncoder().encode(text);
       const known = indexed.get(key);
       await index.send({
@@ -152,7 +189,7 @@ export function createSearchIndexer({ workspace, index, maxBytes }: SearchIndexe
         path,
         bytes,
         size: bytes.length,
-        modifiedAt: known?.modifiedAt ?? 0,
+        modifiedAt: known?.stat.modifiedAt ?? 0,
         createdAt: null,
       });
     },
@@ -167,6 +204,9 @@ export function createSearchIndexer({ workspace, index, maxBytes }: SearchIndexe
         buffered.add(newKey);
         buffered.delete(oldKey);
       }
+      for (const [key] of movedKeys(folder, [...indexed.keys(), ...buffered], to, to)) {
+        wrote(key);
+      }
       if (changesFormat && indexed.has(keyOf(folder, to))) {
         // A file renamed to another format is read by that format's reader, or no longer indexed.
         await index.send({ type: "remove", folderId: folder.id, path: from });
@@ -177,9 +217,10 @@ export function createSearchIndexer({ workspace, index, maxBytes }: SearchIndexe
     },
 
     async removed(folder, path) {
-      for (const [key] of movedKeys(folder, indexed.keys(), path, path)) {
+      for (const [key] of movedKeys(folder, [...indexed.keys(), ...buffered], path, path)) {
         indexed.delete(key);
         buffered.delete(key);
+        writtenAt.delete(key);
       }
       await index.send({ type: "remove", folderId: folder.id, path });
     },
@@ -196,9 +237,16 @@ export function createSearchIndexer({ workspace, index, maxBytes }: SearchIndexe
       if (path !== null && !present.has(path)) {
         indexed.delete(key);
         buffered.delete(key);
+        writtenAt.delete(key);
       }
     }
   }
+}
+
+/** A folder's files, and the directories in it that couldn't be listed. */
+interface Listing {
+  files: string[];
+  unreadable: string[];
 }
 
 /** Each key at or inside `from` in the folder, with the key it has once moved to `to`. */
@@ -232,8 +280,17 @@ function versionOf(stat: FileStat): { size: number; modifiedAt: number; createdA
   return { size: stat.size, modifiedAt: stat.modifiedAt, createdAt: null };
 }
 
-function filePaths(nodes: readonly WorkspaceNode[]): string[] {
-  return nodes.flatMap((node) => (node.kind === "file" ? [node.path] : filePaths(node.children ?? [])));
+function listingOf(nodes: readonly WorkspaceNode[], listing: Listing = { files: [], unreadable: [] }): Listing {
+  for (const node of nodes) {
+    if (node.kind === "file") {
+      listing.files.push(node.path);
+    } else if (node.isUnreadable) {
+      listing.unreadable.push(node.path);
+    } else {
+      listingOf(node.children ?? [], listing);
+    }
+  }
+  return listing;
 }
 
 /** Runs `task` over `items`, at most `limit` at a time. */
