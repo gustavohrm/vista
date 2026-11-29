@@ -303,8 +303,13 @@ export function splitFilterValues(value: string): string[] {
   return values.map((item) => item.trim()).filter((item) => item !== "");
 }
 
-/** `type:.MD` is `type:md`: an extension or a kind name, lowercase, without a dot. */
-function normalizeType(value: string): string {
+/**
+ * `type:.MD` is `type:md`: an extension or a kind name, lowercase, without a dot.
+ *
+ * @param value - A `type:` value as typed.
+ * @returns The value as the filter compares it.
+ */
+export function normalizeType(value: string): string {
   return value.toLowerCase().replace(/^\./, "");
 }
 

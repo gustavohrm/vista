@@ -328,6 +328,17 @@ describe("SearchView Filters panel", () => {
     expect(screen.getByRole("checkbox", { name: "Work" })).toBeChecked();
   });
 
+  it("reads a type typed with a dot or in capitals, and removes it with its box", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.type(field(), "plan type:.CSV");
+    await openFilters(user);
+
+    expect(screen.getByRole("checkbox", { name: "CSV" })).toBeChecked();
+    await user.click(screen.getByRole("checkbox", { name: "CSV" }));
+    expect(field()).toHaveValue("plan");
+  });
+
   it("sets the type by kind name, and removes the filter with its last box", async () => {
     const user = userEvent.setup();
     renderView();

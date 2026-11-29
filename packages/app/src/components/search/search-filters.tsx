@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import type { SupportedFileKind } from "../../domain/file-types";
 import { rankFiles } from "../../domain/goto";
 import { getFilterText, getFilterValues, joinFilterValues, setFilterText } from "../../domain/search/filter-text";
+import { normalizeType } from "../../domain/search/query";
 import { SEARCHABLE_KINDS } from "../../domain/search/readers";
 import { t } from "../../i18n";
 
@@ -147,7 +148,7 @@ function TypeFilter({ text, onChange }: { text: string; onChange: (values: strin
     text: t("search.filters.kinds.text"),
   };
   const toggle = (kind: string, isChosen: boolean) =>
-    onChange(isChosen ? [...values, kind] : values.filter((value) => value.toLowerCase() !== kind));
+    onChange(isChosen ? [...values, kind] : values.filter((value) => normalizeType(value) !== kind));
   return (
     <FilterGroup label={t("search.filters.type")}>
       <div className="flex flex-col">
@@ -155,7 +156,7 @@ function TypeFilter({ text, onChange }: { text: string; onChange: (values: strin
           <CheckRow
             key={kind}
             label={labels[kind] ?? kind}
-            checked={values.some((value) => value.toLowerCase() === kind)}
+            checked={values.some((value) => normalizeType(value) === kind)}
             onChange={(checked) => toggle(kind, checked)}
           />
         ))}
