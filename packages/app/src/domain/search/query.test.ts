@@ -82,6 +82,11 @@ describe("parseQuery filters", () => {
     expect(query.problems).toEqual([{ kind: "shadowed-field", key: "type" }]);
   });
 
+  it("says a fixed key shadows a field whatever the field's case", () => {
+    const query = parse("type:meeting", { fieldNames: new Set(["Type"]) });
+    expect(query.problems).toEqual([{ kind: "shadowed-field", key: "type" }]);
+  });
+
   it("searches an unknown key as text and says so", () => {
     const query = parse("colr:red");
     expect(query.terms).toEqual([{ text: "colr:red", isPhrase: false, isExcluded: false }]);

@@ -183,7 +183,7 @@ function readFilterToken(
     const field = findField(context.fieldNames, typed.toLowerCase()) ?? typed;
     return fieldFilter(field, values, isExcluded, problems);
   }
-  if ((FIXED_KEYS as readonly string[]).includes(key) && context.fieldNames.has(key)) {
+  if ((FIXED_KEYS as readonly string[]).includes(key) && findField(context.fieldNames, key) !== undefined) {
     problems.push({ kind: "shadowed-field", key });
   }
   switch (key) {
