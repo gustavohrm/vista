@@ -72,6 +72,9 @@ test.describe("Search results", () => {
       await search(page, query);
       await page.getByRole("button", { name: "Use regular expression" }).click();
       const mark = page.getByRole("treeitem").locator("mark");
+      // Answers for the queries typed on the way, such as `A`, can still show many marks, and a
+      // locator matching several fails `toHaveText` at once rather than waiting.
+      await expect(mark).toHaveCount(1);
       await expect(mark).toHaveText(start);
       const row = page.getByRole("treeitem").filter({ has: page.locator("mark") });
       await expect
