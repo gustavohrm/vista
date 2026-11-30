@@ -92,6 +92,25 @@ const field = () => screen.getByRole("textbox", { name: "Search files" });
 const results = () => screen.getByRole("tree", { name: "Results" });
 
 describe("SearchView", () => {
+  it("shows example queries while the field is empty, and not once something is typed", async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    expect(screen.getByText("modified:<7d")).toBeInTheDocument();
+    expect(screen.getByText("Changed in the past 7 days")).toBeInTheDocument();
+
+    await user.type(field(), "plan");
+    expect(screen.queryByText("modified:<7d")).not.toBeInTheDocument();
+  });
+
+  it("hides the example queries while the Filters panel shows", async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    expect(screen.queryByText("modified:<7d")).not.toBeInTheDocument();
+  });
+
   it("searches once typing pauses, not at each key", async () => {
     const user = userEvent.setup();
     const { props } = renderView();
@@ -111,10 +130,11 @@ describe("SearchView", () => {
     const rows = await within(results()).findAllByRole("treeitem");
     expect(rows.map((row) => row.textContent)).toEqual([
       "plan.mdWork / notes22 matches",
-      "Nameplan.md",
-      "the plan is set",
+      // A match's row shows its parts, then the whole line for assistive technology, with a space after the label.
+      "Nameplan.mdName plan.md",
+      "the plan is setthe plan is set",
       "todo.mdWork11 match",
-      "Heading# Plan",
+      "Heading# PlanHeading # Plan",
     ]);
   });
 

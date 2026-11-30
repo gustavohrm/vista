@@ -471,6 +471,14 @@ const en = {
       other: "{count, number} matches",
     },
     readOnly: "Read-only",
+    examples: {
+      intro: "Search file contents and what notes store about them, such as titles and tags.",
+      phrase: { query: '"weekly meeting"', label: "These words together, in order" },
+      exclude: { query: "-draft", label: "Leave out files with a word" },
+      field: { query: "title:roadmap", label: "Only in a field, such as title or tag" },
+      folder: { query: "in:notes", label: "Only in a folder" },
+      modified: { query: "modified:<7d", label: "Changed in the past 7 days" },
+    },
     filters: {
       label: "Filters",
       isSet: "A filter is set",

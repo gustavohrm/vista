@@ -454,6 +454,29 @@
       "other": "{count, number} coincidencias"
     },
     "readOnly": "Solo lectura",
+    "examples": {
+      "intro": "Busca en el contenido de los archivos y en lo que las notas guardan sobre ellos, como títulos y etiquetas.",
+      "phrase": {
+        "query": "\"reunión semanal\"",
+        "label": "Estas palabras juntas, en este orden"
+      },
+      "exclude": {
+        "query": "-borrador",
+        "label": "Dejar fuera los archivos con una palabra"
+      },
+      "field": {
+        "query": "title:planificación",
+        "label": "Solo en un campo, como título o etiqueta"
+      },
+      "folder": {
+        "query": "in:notas",
+        "label": "Solo en una carpeta"
+      },
+      "modified": {
+        "query": "modified:<7d",
+        "label": "Modificados en los últimos 7 días"
+      }
+    },
     "filters": {
       "label": "Filtros",
       "isSet": "Hay un filtro aplicado",
