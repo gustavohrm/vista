@@ -209,7 +209,7 @@ export function FindBar({ getTarget, targetKey, content, canReplace, mode, focus
 
 /** A sunk field with no border; the bar is its frame, and its options sit inside its end. */
 const FIELD_CLASS =
-  "input-group soft edgeless w-72 max-w-full min-w-0 [--control-height:2rem] [--input-group-gap:2px] [--input-group-pad:0.375rem] [--ui-radius:4px]";
+  "input-group soft edgeless [--focus-ring-width:1px] w-72 max-w-full min-w-0 [--control-height:2rem] [--input-group-gap:2px] [--input-group-pad:0.375rem] [--ui-radius:4px]";
 
 function describeResult(query: FindQuery, result: FindResult): string {
   if (result.invalid) {

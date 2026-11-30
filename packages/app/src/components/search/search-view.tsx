@@ -1171,7 +1171,7 @@ function SortButton({
 
 /** A sunk field with no border, its toggles inside its end, as the find bar's. */
 const FIELD_CLASS =
-  "input-group soft edgeless w-full min-w-0 [--control-height:2rem] [--input-group-gap:2px] [--input-group-pad:0.375rem] [--ui-radius:6px]";
+  "input-group soft edgeless [--focus-ring-width:1px] w-full min-w-0 [--control-height:2rem] [--input-group-gap:2px] [--input-group-pad:0.375rem] [--ui-radius:6px]";
 
 function ToggleButton({
   label,
