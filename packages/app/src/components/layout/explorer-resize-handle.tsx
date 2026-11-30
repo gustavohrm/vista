@@ -87,10 +87,10 @@ export function ExplorerResizeHandle({ width, onResize, onCommit }: ExplorerResi
       onPointerCancel={endDrag}
       onKeyDown={handleKeyDown}
       onDoubleClick={() => onCommit(DEFAULT_LAYOUT_SETTINGS.explorerWidth)}
-      // A wider strip than the line it shows, centred on the column's edge, so it is easy to catch.
-      className="group absolute top-0 -right-1 bottom-0 z-10 hidden w-2 cursor-col-resize touch-none outline-none md:flex md:justify-center"
+      // A strip wider than the pill it shows, inside the column's edge, so it is easy to catch.
+      className="group absolute top-0 right-0 bottom-0 z-10 hidden w-2.5 cursor-col-resize touch-none items-center justify-center outline-none md:flex"
     >
-      <span className="group-hover:bg-line-strong group-active:bg-line-strong h-full w-px transition-colors duration-100 group-focus-visible:bg-(--focus-ring)" />
+      <span className="group-hover:bg-text-faint group-active:bg-text-muted h-8 w-1 rounded-full transition-colors duration-100 group-focus-visible:bg-(--focus-ring)" />
     </div>
   );
 }

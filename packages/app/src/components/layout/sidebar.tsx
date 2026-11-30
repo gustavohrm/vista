@@ -320,7 +320,8 @@ export function Sidebar({
         // Never past 40% of the window, so a window just past `md` keeps room for the document.
         style={{ "--explorer-width": `min(${shownWidth}px, 40vw)` } as CSSProperties}
         className={`bg-chrome text-text fixed top-11 bottom-0 left-0 z-40 flex w-[85vw] max-w-72 min-w-0 flex-none flex-col duration-300 ease-(--ease-move) select-none motion-reduce:transition-none md:relative md:top-0 md:z-auto md:max-w-none ${
-          dragWidth === null ? "transition-[width,transform]" : ""
+          // The width eases only as the column opens and closes; resizing an open column follows the pointer or key.
+          isOpen && isSettledOpen ? "transition-transform" : "transition-[width,transform]"
         } ${isOpen ? "translate-x-0 md:w-(--explorer-width)" : "-translate-x-full md:w-0 md:translate-x-0"} ${
           isOpen && isSettledOpen ? "" : "overflow-hidden"
         }`}
