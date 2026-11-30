@@ -143,22 +143,26 @@ export function searchFiles(
     }
     const termMatches: FieldMatch[] = [];
     const isFound = required.every((finder) => collect(file.fields, finder, termMatches));
-    // A word in the file's folders is listed only when nothing else in the file matches: the row
-    // already shows the folders, and every file in a folder would otherwise list it again.
-    const found = termMatches.some((match) => match.field !== "path")
-      ? termMatches.filter((match) => match.field !== "path")
-      : termMatches;
+    const filterMatches: FieldMatch[] = [];
     const isFiltered = fieldFilters.every(({ field, finders, isExcluded }) => {
       // A field's key is matched without case, as the query's parser reads it.
       const named = file.fields.filter((candidate) => candidate.name.toLowerCase() === field.toLowerCase());
       if (isExcluded) {
         return !finders.some((finder) => named.some((candidate) => finder(candidate).length > 0));
       }
-      return finders.map((finder) => collect(named, finder, found)).some(Boolean);
+      return finders.map((finder) => collect(named, finder, filterMatches)).some(Boolean);
     });
     if (!isFound || !isFiltered) {
       continue;
     }
+    // A word in the file's folders is listed only when nothing else in the file matches: the row
+    // already shows the folders, and every file in a folder would otherwise list it again. A
+    // `path:` filter's match is kept, since the query asks for it.
+    const isElsewhere = [...termMatches, ...filterMatches].some((match) => match.field !== "path");
+    const found = [
+      ...(isElsewhere ? termMatches.filter((match) => match.field !== "path") : termMatches),
+      ...filterMatches,
+    ];
     const merged = mergeSameMatches(found, file.path);
     if (merged.length > 0 && matchCount >= maxMatches) {
       // A match past the limit, so some are left out.

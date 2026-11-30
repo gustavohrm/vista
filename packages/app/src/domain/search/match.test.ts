@@ -191,6 +191,11 @@ describe("searchFiles matches", () => {
     expect(result?.matches.map((match) => match.field)).toEqual(["path", "content"]);
   });
 
+  it("leaves out a word in the file's folders when a field's filter matches elsewhere in the file", () => {
+    const [result] = results(search([file("garden/beds.txt", "the gate")], "garden content:gate"));
+    expect(result?.matches.map((match) => match.field)).toEqual(["content"]);
+  });
+
   it("lists a word in the file's name once, under Name, not again under Path", () => {
     const [result] = results(search([file("notes/todo.md", "")], "todo"));
     expect(result?.matches.map((match) => [match.field, match.offset])).toEqual([["name", 0]]);
