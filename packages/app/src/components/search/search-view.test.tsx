@@ -799,6 +799,22 @@ describe("SearchView replacing", () => {
     await waitFor(() => expect(replaceAllButton()).toBeEnabled());
   });
 
+  it("offers no Replace All when the search after a toggle changed fails, keeping older results", async () => {
+    const user = userEvent.setup();
+    const { props, rerenderWith } = renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+    await user.click(screen.getByRole("button", { name: "Show replace" }));
+    expect(replaceAllButton()).toBeEnabled();
+
+    vi.mocked(props.search.search).mockResolvedValue(null);
+    rerenderWith({ toggles: { ...DEFAULT_SEARCH_TOGGLES, isRegex: true } });
+
+    await waitFor(() => expect(props.search.search).toHaveBeenCalledTimes(2));
+    expect(within(results()).getAllByRole("treeitem").length).toBeGreaterThan(0);
+    expect(replaceAllButton()).toBeDisabled();
+  });
+
   it("drops a replace's reasons when the query changed while it ran", async () => {
     const user = userEvent.setup();
     let finish: (skips: { file: FileResult; reason: string }[]) => void = () => {};

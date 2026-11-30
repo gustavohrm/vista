@@ -155,8 +155,8 @@ export function SearchView({
   const [text, setText] = useState("");
   const [answer, setAnswer] = useState<SearchAnswer | null>(null);
   const [isSearching, setIsSearching] = useState(false);
-  /** The query the answer is for, so Replace All waits while a changed query's search is still to run. */
-  const [answeredText, setAnsweredText] = useState<string | null>(null);
+  /** The query and toggles the answer is for, so Replace All waits until results for what is set now arrive. */
+  const [answeredFor, setAnsweredFor] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(() => new Set());
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
@@ -207,7 +207,7 @@ export function SearchView({
     setIsSearching(false);
     if (result !== null) {
       setAnswer(result);
-      setAnsweredText(query);
+      setAnsweredFor(searchKeyOf(query, options));
     }
   }, []);
 
@@ -319,7 +319,7 @@ export function SearchView({
     canReplace &&
     !isReplacing &&
     !isSearching &&
-    answeredText === text &&
+    answeredFor === searchKeyOf(text, toggles) &&
     files.some((file) => file.matches.some(isReplaceableMatch));
 
   const replaceAll = async () => {
@@ -829,6 +829,10 @@ function FiltersPanel({
 
 /** A file's id among the rows, which its folder and path make unique. */
 const fileIdOf = (file: FileResult) => `${file.folderId}\u0000${file.path}`;
+
+/** A query with its toggles, compared to tell whether an answer is for what is set now. */
+const searchKeyOf = (query: string, { isRegex, isMatchCase, isWholeWord }: SearchToggles) =>
+  JSON.stringify([query, isRegex, isMatchCase, isWholeWord]);
 
 function pushFile(
   rows: Row[],
