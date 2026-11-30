@@ -785,6 +785,42 @@ describe("SearchView replacing", () => {
     expect(todo).toHaveTextContent("Has unsaved changes");
   });
 
+  it("offers no Replace All while a changed query is still to be searched", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+    await user.click(screen.getByRole("button", { name: "Show replace" }));
+    expect(replaceAllButton()).toBeEnabled();
+
+    // The old results still show, but they aren't for the query in the field.
+    await user.type(field(), " in:notes");
+    expect(replaceAllButton()).toBeDisabled();
+    await waitFor(() => expect(replaceAllButton()).toBeEnabled());
+  });
+
+  it("drops a replace's reasons when the query changed while it ran", async () => {
+    const user = userEvent.setup();
+    let finish: (skips: { file: FileResult; reason: string }[]) => void = () => {};
+    const onReplace = vi.fn(
+      (files: FileResult[]) =>
+        new Promise<{ file: FileResult; reason: string }[]>((resolve) => {
+          finish = () => resolve([{ file: files[1]!, reason: "Has unsaved changes" }]);
+        }),
+    );
+    renderView({ onReplace });
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+    await user.click(screen.getByRole("button", { name: "Show replace" }));
+    await user.click(replaceAllButton());
+
+    await user.type(field(), "s{Enter}");
+    finish([]);
+
+    await waitFor(() => expect(replaceAllButton()).toBeEnabled());
+    expect(screen.queryByText("Has unsaved changes")).not.toBeInTheDocument();
+  });
+
   it("opens with the replace row when Replace in Files asks", () => {
     renderView({ focusRequest: { serial: 1, text: null, isReplace: true } });
     expect(replaceField()).toBeInTheDocument();

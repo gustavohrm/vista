@@ -155,6 +155,8 @@ export function SearchView({
   const [text, setText] = useState("");
   const [answer, setAnswer] = useState<SearchAnswer | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  /** The query the answer is for, so Replace All waits while a changed query's search is still to run. */
+  const [answeredText, setAnsweredText] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(() => new Set());
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
@@ -205,6 +207,7 @@ export function SearchView({
     setIsSearching(false);
     if (result !== null) {
       setAnswer(result);
+      setAnsweredText(query);
     }
   }, []);
 
@@ -313,16 +316,22 @@ export function SearchView({
     [canReplace, isReplaceShown, replaceSpec],
   );
   const canReplaceAll =
-    canReplace && !isReplacing && !isSearching && files.some((file) => file.matches.some(isReplaceableMatch));
+    canReplace &&
+    !isReplacing &&
+    !isSearching &&
+    answeredText === text &&
+    files.some((file) => file.matches.some(isReplaceableMatch));
 
   const replaceAll = async () => {
     if (!canReplaceAll) {
       return;
     }
     setIsReplacing(true);
+    // The field stays editable meanwhile; a new query's results don't take this one's reasons.
+    const query = ranTextRef.current;
     try {
       const skipped = await onReplace(files, replaceSpec);
-      if (skipped !== null) {
+      if (skipped !== null && ranTextRef.current === query) {
         setSkipReasons(new Map(skipped.map(({ file, reason }) => [fileIdOf(file), reason])));
       }
     } finally {
