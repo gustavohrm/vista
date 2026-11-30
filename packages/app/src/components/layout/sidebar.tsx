@@ -1,5 +1,13 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 
 import { joinWorkspacePath } from "../../domain/path-validation";
 import { isDesktopViewport } from "../../domain/viewport";
@@ -9,6 +17,7 @@ import { documentKey } from "../../state/documents";
 import { useReducedMotion } from "../../theme/appearance";
 import { Tooltip } from "../feedback/tooltip";
 import { Menu, MENU_SEPARATOR, type MenuEntry } from "../menu/menu";
+import { ExplorerResizeHandle } from "./explorer-resize-handle";
 import { FileIcon } from "./file-icon";
 import { TREE_ICON_PX, TREE_INDENT_PX, TREE_ROW_INSET_PX, TreeEntryNameInput } from "./tree-node-rename-input";
 
@@ -108,6 +117,10 @@ interface SidebarProps {
   /** The Search view, shown in place of the tree while `isSearchShown`; both keep their state. */
   searchView?: ReactNode;
   isSearchShown?: boolean;
+  /** The column's width from `md` up, in pixels, as stored. */
+  width: number;
+  /** Keeps a new width, once the user has finished resizing the column. */
+  onWidthChange: (width: number) => void;
 }
 
 /** Icon classes for file and folder glyphs in the tree, matching the row text color. */
@@ -173,8 +186,13 @@ export function Sidebar({
   activities,
   searchView,
   isSearchShown = false,
+  width,
+  onWidthChange,
 }: SidebarProps) {
   // Root rows start expanded, so only the collapsed ones are tracked.
+  // The width while a drag is under way, so the column follows the pointer and the width is stored once.
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const shownWidth = dragWidth ?? width;
   const [collapsedFolderIds, setCollapsedFolderIds] = useState<ReadonlySet<string>>(() => new Set());
   const [contextMenu, setContextMenu] = useState<ContextMenuTarget | null>(null);
   const [renaming, setRenaming] = useState<ExplorerEntry | null>(null);
@@ -299,11 +317,15 @@ export function Sidebar({
         }}
         // The panel's width animates open and closed while its content keeps the open width, so the
         // rows slide in with the edge instead of rewrapping on every frame.
-        className={`bg-chrome text-text fixed top-11 bottom-0 left-0 z-40 flex w-[85vw] max-w-72 min-w-0 flex-none flex-col transition-[width,transform] duration-300 ease-(--ease-move) select-none motion-reduce:transition-none md:static md:z-auto md:max-w-none ${
-          isOpen ? "translate-x-0 md:w-64" : "-translate-x-full md:w-0 md:translate-x-0"
-        } ${isOpen && isSettledOpen ? "" : "overflow-hidden"}`}
+        // Never past 40% of the window, so a window just past `md` keeps room for the document.
+        style={{ "--explorer-width": `min(${shownWidth}px, 40vw)` } as CSSProperties}
+        className={`bg-chrome text-text fixed top-11 bottom-0 left-0 z-40 flex w-[85vw] max-w-72 min-w-0 flex-none flex-col duration-300 ease-(--ease-move) select-none motion-reduce:transition-none md:relative md:top-0 md:z-auto md:max-w-none ${
+          dragWidth === null ? "transition-[width,transform]" : ""
+        } ${isOpen ? "translate-x-0 md:w-(--explorer-width)" : "-translate-x-full md:w-0 md:translate-x-0"} ${
+          isOpen && isSettledOpen ? "" : "overflow-hidden"
+        }`}
       >
-        <div className="flex min-h-0 w-full flex-1 flex-col md:w-64 md:min-w-64">
+        <div className="flex min-h-0 w-full flex-1 flex-col md:w-(--explorer-width) md:min-w-(--explorer-width)">
           {activities}
           <div hidden={isSearchShown} className="flex min-h-0 flex-1 flex-col">
             {/* The title sits as far from the rail's glyphs as the last button's glyph sits from the frame. */}
@@ -384,6 +406,16 @@ export function Sidebar({
             </div>
           )}
         </div>
+        {isOpen && (
+          <ExplorerResizeHandle
+            width={shownWidth}
+            onResize={setDragWidth}
+            onCommit={(next) => {
+              setDragWidth(null);
+              onWidthChange(next);
+            }}
+          />
+        )}
       </nav>
 
       {contextMenu && (

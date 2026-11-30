@@ -1,8 +1,30 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_SETTINGS, MAX_OPEN_SIZE_MB_LIMIT, MIN_OPEN_SIZE_MB, parseSettings } from "./settings";
+import {
+  DEFAULT_SETTINGS,
+  MAX_EXPLORER_WIDTH,
+  MAX_OPEN_SIZE_MB_LIMIT,
+  MIN_EXPLORER_WIDTH,
+  MIN_OPEN_SIZE_MB,
+  parseSettings,
+} from "./settings";
 
 describe("parseSettings", () => {
+  it("reads a stored explorer width within its range", () => {
+    const stored = JSON.stringify({ version: 1, layout: { explorerWidth: 320 } });
+
+    expect(parseSettings(stored).layout).toEqual({ explorerWidth: 320 });
+  });
+
+  it.each([MIN_EXPLORER_WIDTH - 1, MAX_EXPLORER_WIDTH + 1, 300.5, "300", null])(
+    "falls back to the default explorer width for %j",
+    (explorerWidth) => {
+      const stored = JSON.stringify({ version: 1, layout: { explorerWidth } });
+
+      expect(parseSettings(stored).layout).toEqual(DEFAULT_SETTINGS.layout);
+    },
+  );
+
   it("uses the defaults when nothing is stored", () => {
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
   });

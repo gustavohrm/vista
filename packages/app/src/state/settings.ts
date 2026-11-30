@@ -6,6 +6,7 @@ import {
   SETTINGS_STORAGE_KEY,
   type EditorSettings,
   type FileSettings,
+  type LayoutSettings,
   type Settings,
   type UpdateSettings,
 } from "../domain/settings";
@@ -16,6 +17,7 @@ export interface SettingsChanges {
   editor?: Partial<EditorSettings>;
   files?: Partial<FileSettings>;
   updates?: Partial<UpdateSettings>;
+  layout?: Partial<LayoutSettings>;
   /** Replaces every shortcut choice. */
   shortcuts?: Settings["shortcuts"];
 }
@@ -37,6 +39,7 @@ export function useSettings(): [Settings, (changes: SettingsChanges) => void] {
         editor: { ...previous.editor, ...changes.editor },
         files: { ...previous.files, ...changes.files },
         updates: { ...previous.updates, ...changes.updates },
+        layout: { ...previous.layout, ...changes.layout },
         shortcuts: changes.shortcuts ?? previous.shortcuts,
       };
       try {
