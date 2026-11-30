@@ -457,6 +457,7 @@
       "other": "{count, number} ocorrências"
     },
     "readOnly": "Somente leitura",
+    "dismiss": "Dispensar",
     "examples": {
       "phrase": {
         "query": "\"reunião semanal\"",

@@ -46,6 +46,24 @@ test.describe("Search results", () => {
     });
   }
 
+  test("keeps the whole match in view beside the X a hovered row shows", async ({ page }) => {
+    await search(page, "zinnia");
+    const row = page.getByRole("treeitem").filter({ has: page.locator("mark") });
+    await row.hover();
+    const mark = row.locator("mark");
+    const dismiss = row.getByLabel("Dismiss");
+    await expect(dismiss).toBeVisible();
+    await expect
+      .poll(async () => {
+        const [markBox, dismissBox] = await Promise.all([mark.boundingBox(), dismiss.boundingBox()]);
+        return markBox && dismissBox ? markBox.width > 0 && markBox.x + markBox.width <= dismissBox.x : null;
+      })
+      .toBe(true);
+
+    await dismiss.click();
+    await expect(page.getByRole("treeitem")).toHaveCount(0);
+  });
+
   for (const [where, query, start] of [
     ["in a line", "Sunflower.*", /^Sunflower opens this line/],
     ["after a field's label", "A title long.*", /^A title long enough/],
