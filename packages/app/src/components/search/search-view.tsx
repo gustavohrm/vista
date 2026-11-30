@@ -124,6 +124,7 @@ export function SearchView({
   const [answer, setAnswer] = useState<SearchAnswer | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(() => new Set());
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [isFiltersShown, setIsFiltersShown] = useState(false);
   const [layout, setLayout] = useState<ResultLayout>("list");
@@ -137,8 +138,15 @@ export function SearchView({
   const stopRef = useRef(search.stopSearch);
   stopRef.current = search.stopSearch;
   const runIdRef = useRef(0);
+  /** The query last run, so a new query, however it runs, starts with every row open and nothing dismissed. */
+  const ranTextRef = useRef("");
   const run = useCallback(async (query: string, options: SearchToggles) => {
     runIdRef.current += 1;
+    if (query !== ranTextRef.current) {
+      ranTextRef.current = query;
+      setCollapsed(new Set());
+      setDismissed(new Set());
+    }
     const id = runIdRef.current;
     if (query.trim() === "") {
       stopRef.current();
@@ -162,14 +170,11 @@ export function SearchView({
   const togglesRef = useRef(toggles);
   togglesRef.current = toggles;
 
-  // Typing searches once it pauses; a new query starts with every row open.
+  // Typing searches once it pauses.
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const searchSoon = (query: string) => {
     clearTimeout(typingTimerRef.current);
-    typingTimerRef.current = setTimeout(() => {
-      setCollapsed(new Set());
-      void run(query, togglesRef.current);
-    }, SEARCH_DELAY_MS);
+    typingTimerRef.current = setTimeout(() => void run(query, togglesRef.current), SEARCH_DELAY_MS);
   };
   const searchNow = () => {
     clearTimeout(typingTimerRef.current);
@@ -177,7 +182,8 @@ export function SearchView({
   };
   useEffect(() => () => clearTimeout(typingTimerRef.current), []);
 
-  // A toggle, or a change to the index, searches again at once, keeping the rows the user collapsed.
+  // A toggle, or a change to the index, searches again at once, keeping the rows the user collapsed and
+  // dismissed while the query is the same.
   const { isRegex, isMatchCase, isWholeWord } = toggles;
   useEffect(() => {
     if (textRef.current.trim() !== "") {
@@ -202,7 +208,6 @@ export function SearchView({
     if (next !== null && next !== textRef.current) {
       setText(next);
       clearTimeout(typingTimerRef.current);
-      setCollapsed(new Set());
       void run(next, togglesRef.current);
     }
     fieldRef.current?.focus();
@@ -211,10 +216,19 @@ export function SearchView({
   }, [serial, requestedText, requestedFolder, run]);
 
   const results = answer?.outcome.kind === "results" ? answer.outcome : null;
-  const files = useMemo(() => sortResults(results?.files ?? [], sort), [results, sort]);
+  const matchKeys = useMemo(() => keyMatches(results?.files ?? []), [results]);
+  const files = useMemo(
+    () => sortResults(withoutDismissed(results?.files ?? [], dismissed, matchKeys), sort),
+    [results, dismissed, matchKeys, sort],
+  );
+  const shown = useMemo(
+    () =>
+      results === null ? null : { files, matchCount: files.reduce((total, file) => total + file.matches.length, 0) },
+    [results, files],
+  );
   const rows = useMemo(
-    () => (layout === "tree" ? buildTreeRows(files, folders, collapsed) : buildListRows(files, collapsed)),
-    [files, folders, collapsed, layout],
+    () => buildRows(files, folders, collapsed, layout, matchKeys),
+    [files, folders, collapsed, layout, matchKeys],
   );
   const tops = useMemo(() => rowTops(rows, layout), [rows, layout]);
   const highlightedIndex = rows.findIndex((row) => row.id === highlightedId);
@@ -230,7 +244,7 @@ export function SearchView({
 
   const isEmpty = text.trim() === "";
   const hints = isEmpty ? [] : describeHints(answer, isCreatedAsked);
-  const summary = isEmpty ? null : describeSummary(results, isSearching);
+  const summary = isEmpty ? null : describeSummary(shown, isSearching);
   const footer = describeFooter(search, closedFolders, maxOpenSizeMb, locale);
   const hasResults = !isEmpty && files.length > 0;
   const filterCount = countPanelFilters(text);
@@ -249,11 +263,25 @@ export function SearchView({
   const collapseAll = () =>
     setCollapsed(
       new Set(
-        (layout === "tree" ? buildTreeRows(files, folders, new Set()) : buildListRows(files, new Set()))
+        buildRows(files, folders, new Set(), layout, matchKeys)
           .filter((row) => row.kind !== "match")
           .map((row) => row.id),
       ),
     );
+
+  // The highlight goes to the first row after the dismissed one that is still shown, or to the last row,
+  // so Delete can go on. A file's and a match's row ids are the keys `withoutDismissed` reads.
+  const dismiss = (row: Row, index: number) => {
+    if (row.kind === "folder") {
+      return;
+    }
+    const nextDismissed = new Set(dismissed).add(row.id);
+    const nextFiles = sortResults(withoutDismissed(results?.files ?? [], nextDismissed, matchKeys), sort);
+    const nextIds = new Set(buildRows(nextFiles, folders, collapsed, layout, matchKeys).map((next) => next.id));
+    const successor = rows.slice(index + 1).find((next) => nextIds.has(next.id));
+    setDismissed(nextDismissed);
+    setHighlightedId(successor?.id ?? [...nextIds].at(-1) ?? null);
+  };
 
   const chooseRow = (row: Row) => {
     if (row.kind === "folder") {
@@ -335,6 +363,11 @@ export function SearchView({
       case "Enter":
         if (row) {
           chooseRow(row);
+        }
+        break;
+      case "Delete":
+        if (row) {
+          dismiss(row, highlightedIndex);
         }
         break;
       default:
@@ -471,6 +504,7 @@ export function SearchView({
           chooseRow(row);
         }}
         onToggle={toggleCollapsed}
+        onDismiss={dismiss}
       />
 
       {footer.length > 0 && (
@@ -624,21 +658,82 @@ function pushFile(
   depth: number,
   parentId: string | null,
   collapsed: ReadonlySet<string>,
+  matchKeys: ReadonlyMap<FieldMatch, string>,
 ) {
   const fileId = fileIdOf(file);
   const isCollapsed = collapsed.has(fileId);
   rows.push({ kind: "file", id: fileId, depth, parentId, file, isCollapsed });
   if (!isCollapsed) {
-    file.matches.forEach((match, index) =>
-      rows.push({ kind: "match", id: `${fileId}#${index}`, depth: depth + 1, parentId: fileId, file, match }),
-    );
+    for (const match of file.matches) {
+      const id = matchKeys.get(match) ?? "";
+      rows.push({ kind: "match", id, depth: depth + 1, parentId: fileId, file, match });
+    }
   }
 }
 
-function buildListRows(files: readonly FileResult[], collapsed: ReadonlySet<string>): Row[] {
+/**
+ * Each match's key for dismissing it: its file, field, and line's text with where it lies on it, and how many
+ * matches before it in the file share those. Its offset is left out, since an edit above the match, saved or
+ * not, moves it while the user still sees the same match, so a dismissed match stays dismissed as the
+ * results are searched again in place. It is the match's row id too, so a highlighted match keeps its
+ * row as others are dismissed.
+ */
+function keyMatches(files: readonly FileResult[]): ReadonlyMap<FieldMatch, string> {
+  const keys = new Map<FieldMatch, string>();
+  for (const file of files) {
+    const seen = new Map<string, number>();
+    for (const match of file.matches) {
+      const { text, from, to } = match.preview;
+      const base = `${fileIdOf(file)}\u0000${match.field}\u0000${from}\u0000${to}\u0000${text}`;
+      const count = seen.get(base) ?? 0;
+      seen.set(base, count + 1);
+      keys.set(match, `${base}\u0000${count}`);
+    }
+  }
+  return keys;
+}
+
+/** The results without the files and matches dismissed, and without a file whose every match was. */
+function withoutDismissed(
+  files: readonly FileResult[],
+  dismissed: ReadonlySet<string>,
+  matchKeys: ReadonlyMap<FieldMatch, string>,
+): FileResult[] {
+  if (dismissed.size === 0) {
+    return [...files];
+  }
+  return files.flatMap((file) => {
+    if (dismissed.has(fileIdOf(file))) {
+      return [];
+    }
+    const matches = file.matches.filter((match) => !dismissed.has(matchKeys.get(match) ?? ""));
+    if (matches.length === 0) {
+      return [];
+    }
+    return [matches.length === file.matches.length ? file : { ...file, matches }];
+  });
+}
+
+function buildRows(
+  files: readonly FileResult[],
+  folders: readonly SearchFolder[],
+  collapsed: ReadonlySet<string>,
+  layout: ResultLayout,
+  matchKeys: ReadonlyMap<FieldMatch, string>,
+): Row[] {
+  return layout === "tree"
+    ? buildTreeRows(files, folders, collapsed, matchKeys)
+    : buildListRows(files, collapsed, matchKeys);
+}
+
+function buildListRows(
+  files: readonly FileResult[],
+  collapsed: ReadonlySet<string>,
+  matchKeys: ReadonlyMap<FieldMatch, string>,
+): Row[] {
   const rows: Row[] = [];
   for (const file of files) {
-    pushFile(rows, file, 0, null, collapsed);
+    pushFile(rows, file, 0, null, collapsed, matchKeys);
   }
   return rows;
 }
@@ -658,6 +753,7 @@ function buildTreeRows(
   files: readonly FileResult[],
   folders: readonly SearchFolder[],
   collapsed: ReadonlySet<string>,
+  matchKeys: ReadonlyMap<FieldMatch, string>,
 ): Row[] {
   const roots = new Map<string, FolderNode>();
   for (const file of files) {
@@ -692,7 +788,7 @@ function buildTreeRows(
       pushFolder(folder, depth, parentId);
     }
     for (const file of node.files) {
-      pushFile(rows, file, depth, parentId, collapsed);
+      pushFile(rows, file, depth, parentId, collapsed, matchKeys);
     }
   };
   const pushFolder = (node: FolderNode, depth: number, parentId: string | null) => {
@@ -875,6 +971,7 @@ interface ResultListProps {
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   onRowClick: (row: Row, index: number) => void;
   onToggle: (id: string) => void;
+  onDismiss: (row: Row, index: number) => void;
 }
 
 /** The results, of which only the rows on screen are drawn, since a search can list 10,000 matches. */
@@ -888,6 +985,7 @@ function ResultList({
   onKeyDown,
   onRowClick,
   onToggle,
+  onDismiss,
 }: ResultListProps) {
   const [scrollTop, setScrollTop] = useState(0);
   const [height, setHeight] = useState(0);
@@ -938,7 +1036,7 @@ function ResultList({
               aria-selected={isHighlighted}
               onClick={() => onRowClick(row, index)}
               style={{ top: tops[index], height: ROW_PX, paddingLeft: rowIndent(row) }}
-              className={`absolute inset-x-0 flex cursor-pointer items-center gap-1.5 rounded-md pr-2 text-[13px] leading-5 ${
+              className={`group absolute inset-x-0 flex cursor-pointer items-center gap-1.5 rounded-md pr-2 text-[13px] leading-5 ${
                 isHighlighted ? "bg-selected text-text-strong" : "text-text hover:bg-hover"
               }`}
             >
@@ -948,10 +1046,14 @@ function ResultList({
                   row={row}
                   folderName={folders.length > 1 ? (folderNames.get(row.file.folderId) ?? "") : ""}
                   isLocationShown={layout === "list"}
+                  isHighlighted={isHighlighted}
                   onToggle={onToggle}
                 />
               )}
               {row.kind === "match" && <MatchRow match={row.match} />}
+              {row.kind !== "folder" && (
+                <DismissButton isHighlighted={isHighlighted} onDismiss={() => onDismiss(row, index)} />
+              )}
             </div>
           );
         })}
@@ -986,6 +1088,32 @@ function Chevron({ id, isCollapsed, onToggle }: { id: string; isCollapsed: boole
   );
 }
 
+/**
+ * A row's X, shown while the pointer rests on the row or the keyboard highlights it; Delete does the
+ * same from the keyboard. Like the chevron, it takes no focus and is hidden from assistive technology,
+ * since the tree takes the keys and points at its rows.
+ */
+function DismissButton({ isHighlighted, onDismiss }: { isHighlighted: boolean; onDismiss: () => void }) {
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-hidden="true"
+      aria-label={t("search.dismiss")}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={(event) => {
+        event.stopPropagation();
+        onDismiss();
+      }}
+      className={`icon-button ml-auto size-5 flex-none rounded-[4px] text-[13px] ${
+        isHighlighted ? "flex" : "hidden group-hover:flex"
+      }`}
+    >
+      <i className="ic-x" aria-hidden="true" />
+    </button>
+  );
+}
+
 function FolderRow({ row, onToggle }: { row: Extract<Row, { kind: "folder" }>; onToggle: (id: string) => void }) {
   return (
     <>
@@ -1004,6 +1132,7 @@ function FileRow({
   row,
   folderName,
   isLocationShown,
+  isHighlighted,
   onToggle,
 }: {
   row: Extract<Row, { kind: "file" }>;
@@ -1011,6 +1140,8 @@ function FileRow({
   folderName: string;
   /** Whether the row names the file's folders, which the tree shows above it instead. */
   isLocationShown: boolean;
+  /** Whether the row is highlighted, where the X takes the count's place. */
+  isHighlighted: boolean;
   onToggle: (id: string) => void;
 }) {
   const { file } = row;
@@ -1040,11 +1171,17 @@ function FileRow({
         </span>
         {file.isReadOnly && <span className="text-text-faint ml-1.5 flex-none text-xs">{t("search.readOnly")}</span>}
       </span>
-      {/* A badge, so a column of counts reads as each file's tally rather than as numbered lines. */}
-      <span className="bg-hover text-text-muted ml-auto flex h-4 min-w-4 flex-none items-center justify-center rounded-full px-1.5 text-[11px] leading-4 font-medium tabular-nums">
-        <span aria-hidden="true">{file.matches.length.toLocaleString()}</span>
-        <span className="visually-hidden">{t("search.matchCount", { count: file.matches.length })}</span>
+      {/* A badge, so a column of counts reads as each file's tally rather than as numbered lines. The row's X
+          takes its place while it shows, so the words for assistive technology sit outside it. */}
+      <span
+        aria-hidden="true"
+        className={`bg-hover text-text-muted ml-auto h-4 min-w-4 flex-none items-center justify-center rounded-full px-1.5 text-[11px] leading-4 font-medium tabular-nums ${
+          isHighlighted ? "hidden" : "flex group-hover:hidden"
+        }`}
+      >
+        {file.matches.length.toLocaleString()}
       </span>
+      <span className="visually-hidden">{t("search.matchCount", { count: file.matches.length })}</span>
     </>
   );
 }

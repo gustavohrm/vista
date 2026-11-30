@@ -474,6 +474,7 @@ const en = {
       other: "{count, number} matches",
     },
     readOnly: "Read-only",
+    dismiss: "Dismiss",
     examples: {
       phrase: { query: '"weekly meeting"', label: "These words together, in order" },
       exclude: { query: "-draft", label: "Leave out files with a word" },

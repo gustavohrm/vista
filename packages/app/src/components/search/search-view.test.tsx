@@ -183,6 +183,130 @@ describe("SearchView", () => {
     expect(within(results()).getAllByRole("treeitem")[0]).toHaveTextContent("plan.mdnotes22 matches");
   });
 
+  it("dismisses the highlighted match and file with Delete, counting what is left", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{Delete}");
+    expect(
+      within(results())
+        .getAllByRole("treeitem")
+        .map((row) => row.textContent),
+    ).toEqual(["plan.mdnotes11 match", "Nameplan.mdName plan.md", "todo.md11 match", "1Heading# PlanHeading # Plan"]);
+    expect(screen.getByText("2 results in 2 files")).toBeInTheDocument();
+    // The row that took the dismissed one's place is highlighted, so Delete can go on.
+    expect(within(results()).getByRole("treeitem", { selected: true })).toHaveTextContent("todo.md");
+
+    await user.keyboard("{Delete}");
+    expect(within(results()).getAllByRole("treeitem")).toHaveLength(2);
+    expect(screen.getByText("1 result in 1 file")).toBeInTheDocument();
+    expect(within(results()).getByRole("treeitem", { selected: true })).toHaveTextContent("Nameplan.md");
+
+    // A file whose last match is dismissed leaves the results.
+    await user.keyboard("{Delete}");
+    expect(within(results()).queryAllByRole("treeitem")).toHaveLength(0);
+    expect(screen.getByText("No results")).toBeInTheDocument();
+  });
+
+  it("highlights the next row still shown when a file's last match takes the file with it", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+
+    await user.keyboard("{ArrowDown}{ArrowDown}{Delete}");
+    expect(within(results()).getByRole("treeitem", { selected: true })).toHaveTextContent("the plan is set");
+
+    await user.keyboard("{Delete}");
+    expect(within(results()).getByRole("treeitem", { selected: true })).toHaveTextContent("todo.md");
+  });
+
+  it("brings what was dismissed back for a new query run with Enter before typing pauses", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+    await user.keyboard("{ArrowDown}{Delete}");
+    expect(screen.getByText("1 result in 1 file")).toBeInTheDocument();
+
+    await user.click(field());
+    await user.keyboard("s{Enter}");
+
+    expect(await screen.findByText("3 results in 2 files")).toBeInTheDocument();
+  });
+
+  it("brings what was dismissed back for a new query the index's change runs before typing pauses", async () => {
+    const user = userEvent.setup();
+    const { props, rerenderWith } = renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+    await user.keyboard("{ArrowDown}{Delete}");
+
+    await user.click(field());
+    await user.keyboard("s");
+    rerenderWith({ search: { ...props.search, version: 2 } });
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByText("3 results in 2 files")).toBeInTheDocument();
+  });
+
+  it("dismisses a row with its X, without opening it", async () => {
+    const user = userEvent.setup();
+    const { props } = renderView();
+    await user.type(field(), "plan{Enter}");
+    const [first] = await within(results()).findAllByRole("treeitem");
+
+    await user.click(within(first!).getByLabelText("Dismiss"));
+
+    expect(props.onOpen).not.toHaveBeenCalled();
+    expect(
+      within(results())
+        .getAllByRole("treeitem")
+        .map((row) => row.textContent),
+    ).toEqual(["todo.md11 match", "1Heading# PlanHeading # Plan"]);
+  });
+
+  it("leaves a folder in the tree in place on Delete", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+    await user.click(screen.getByRole("button", { name: "View as Tree" }));
+
+    await user.click(field());
+    await user.keyboard("{ArrowDown}{Delete}");
+
+    expect(within(results()).getAllByRole("treeitem")).toHaveLength(6);
+  });
+
+  it("keeps what was dismissed when the results are searched again in place, and not for a new query", async () => {
+    const user = userEvent.setup();
+    const { props, rerenderWith } = renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{Delete}");
+
+    // An edit above the dismissed match moves it to another line and offset; its line's text is the same.
+    const moved = [
+      file("notes/plan.md", [
+        match("name", 0, "plan.md", 0, 4),
+        match("content", 1, "a new plan", 6, 10),
+        { ...match("content", 3, "the plan is set", 4, 8), offset: 30 },
+      ]),
+      FILES[1]!,
+    ];
+    vi.mocked(props.search.search).mockResolvedValue(answerOf(moved));
+    rerenderWith({ search: { ...props.search, version: 2 } });
+
+    expect(await screen.findByText("3 results in 2 files")).toBeInTheDocument();
+    expect(within(results()).queryByText("the plan is set")).not.toBeInTheDocument();
+
+    await user.type(field(), "s");
+    expect(await screen.findByText("4 results in 2 files")).toBeInTheDocument();
+  });
+
   it("searches again in place when the index changes", async () => {
     const user = userEvent.setup();
     const { props, rerenderWith } = renderView();
