@@ -138,8 +138,11 @@ export function SearchView({
   const stopRef = useRef(search.stopSearch);
   stopRef.current = search.stopSearch;
   const runIdRef = useRef(0);
+  /** The query last run, so Enter can tell a new query from the one shown. */
+  const ranTextRef = useRef("");
   const run = useCallback(async (query: string, options: SearchToggles) => {
     runIdRef.current += 1;
+    ranTextRef.current = query;
     const id = runIdRef.current;
     if (query.trim() === "") {
       stopRef.current();
@@ -175,6 +178,11 @@ export function SearchView({
   };
   const searchNow = () => {
     clearTimeout(typingTimerRef.current);
+    // Enter before typing pauses runs a new query, which starts as the paused one would.
+    if (textRef.current !== ranTextRef.current) {
+      setCollapsed(new Set());
+      setDismissed(new Set());
+    }
     void run(textRef.current, togglesRef.current);
   };
   useEffect(() => () => clearTimeout(typingTimerRef.current), []);
@@ -224,7 +232,10 @@ export function SearchView({
       results === null ? null : { files, matchCount: files.reduce((total, file) => total + file.matches.length, 0) },
     [results, files],
   );
-  const rows = useMemo(() => buildRows(files, folders, collapsed, layout), [files, folders, collapsed, layout]);
+  const rows = useMemo(
+    () => buildRows(files, folders, collapsed, layout, matchKeys),
+    [files, folders, collapsed, layout, matchKeys],
+  );
   const tops = useMemo(() => rowTops(rows, layout), [rows, layout]);
   const highlightedIndex = rows.findIndex((row) => row.id === highlightedId);
 
@@ -258,26 +269,24 @@ export function SearchView({
   const collapseAll = () =>
     setCollapsed(
       new Set(
-        buildRows(files, folders, new Set(), layout)
+        buildRows(files, folders, new Set(), layout, matchKeys)
           .filter((row) => row.kind !== "match")
           .map((row) => row.id),
       ),
     );
 
-  // A dismissed row's place goes to the row after it, or to the last row, so Delete can go on.
+  // The highlight goes to the first row after the dismissed one that is still shown, or to the last row,
+  // so Delete can go on. A file's and a match's row ids are the keys `withoutDismissed` reads.
   const dismiss = (row: Row, index: number) => {
     if (row.kind === "folder") {
       return;
     }
-    const key = row.kind === "file" ? row.id : matchKeys.get(row.match);
-    if (key === undefined) {
-      return;
-    }
-    const nextDismissed = new Set(dismissed).add(key);
+    const nextDismissed = new Set(dismissed).add(row.id);
     const nextFiles = sortResults(withoutDismissed(results?.files ?? [], nextDismissed, matchKeys), sort);
-    const nextRows = buildRows(nextFiles, folders, collapsed, layout);
+    const nextIds = new Set(buildRows(nextFiles, folders, collapsed, layout, matchKeys).map((next) => next.id));
+    const successor = rows.slice(index + 1).find((next) => nextIds.has(next.id));
     setDismissed(nextDismissed);
-    setHighlightedId(nextRows[Math.min(index, nextRows.length - 1)]?.id ?? null);
+    setHighlightedId(successor?.id ?? [...nextIds].at(-1) ?? null);
   };
 
   const chooseRow = (row: Row) => {
@@ -655,14 +664,16 @@ function pushFile(
   depth: number,
   parentId: string | null,
   collapsed: ReadonlySet<string>,
+  matchKeys: ReadonlyMap<FieldMatch, string>,
 ) {
   const fileId = fileIdOf(file);
   const isCollapsed = collapsed.has(fileId);
   rows.push({ kind: "file", id: fileId, depth, parentId, file, isCollapsed });
   if (!isCollapsed) {
-    file.matches.forEach((match, index) =>
-      rows.push({ kind: "match", id: `${fileId}#${index}`, depth: depth + 1, parentId: fileId, file, match }),
-    );
+    for (const match of file.matches) {
+      const id = matchKeys.get(match) ?? "";
+      rows.push({ kind: "match", id, depth: depth + 1, parentId: fileId, file, match });
+    }
   }
 }
 
@@ -670,7 +681,8 @@ function pushFile(
  * Each match's key for dismissing it: its file, field, and line's text with where it lies on it, and how many
  * matches before it in the file share those. Its offset is left out, since an edit above the match, saved or
  * not, moves it while the user still sees the same match, so a dismissed match stays dismissed as the
- * results are searched again in place.
+ * results are searched again in place. It is the match's row id too, so a highlighted match keeps its
+ * row as others are dismissed.
  */
 function keyMatches(files: readonly FileResult[]): ReadonlyMap<FieldMatch, string> {
   const keys = new Map<FieldMatch, string>();
@@ -713,14 +725,21 @@ function buildRows(
   folders: readonly SearchFolder[],
   collapsed: ReadonlySet<string>,
   layout: ResultLayout,
+  matchKeys: ReadonlyMap<FieldMatch, string>,
 ): Row[] {
-  return layout === "tree" ? buildTreeRows(files, folders, collapsed) : buildListRows(files, collapsed);
+  return layout === "tree"
+    ? buildTreeRows(files, folders, collapsed, matchKeys)
+    : buildListRows(files, collapsed, matchKeys);
 }
 
-function buildListRows(files: readonly FileResult[], collapsed: ReadonlySet<string>): Row[] {
+function buildListRows(
+  files: readonly FileResult[],
+  collapsed: ReadonlySet<string>,
+  matchKeys: ReadonlyMap<FieldMatch, string>,
+): Row[] {
   const rows: Row[] = [];
   for (const file of files) {
-    pushFile(rows, file, 0, null, collapsed);
+    pushFile(rows, file, 0, null, collapsed, matchKeys);
   }
   return rows;
 }
@@ -740,6 +759,7 @@ function buildTreeRows(
   files: readonly FileResult[],
   folders: readonly SearchFolder[],
   collapsed: ReadonlySet<string>,
+  matchKeys: ReadonlyMap<FieldMatch, string>,
 ): Row[] {
   const roots = new Map<string, FolderNode>();
   for (const file of files) {
@@ -774,7 +794,7 @@ function buildTreeRows(
       pushFolder(folder, depth, parentId);
     }
     for (const file of node.files) {
-      pushFile(rows, file, depth, parentId, collapsed);
+      pushFile(rows, file, depth, parentId, collapsed, matchKeys);
     }
   };
   const pushFolder = (node: FolderNode, depth: number, parentId: string | null) => {

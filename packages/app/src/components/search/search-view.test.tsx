@@ -210,6 +210,33 @@ describe("SearchView", () => {
     expect(screen.getByText("No results")).toBeInTheDocument();
   });
 
+  it("highlights the next row still shown when a file's last match takes the file with it", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+
+    await user.keyboard("{ArrowDown}{ArrowDown}{Delete}");
+    expect(within(results()).getByRole("treeitem", { selected: true })).toHaveTextContent("the plan is set");
+
+    await user.keyboard("{Delete}");
+    expect(within(results()).getByRole("treeitem", { selected: true })).toHaveTextContent("todo.md");
+  });
+
+  it("brings what was dismissed back for a new query run with Enter before typing pauses", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+    await user.keyboard("{ArrowDown}{Delete}");
+    expect(screen.getByText("1 result in 1 file")).toBeInTheDocument();
+
+    await user.click(field());
+    await user.keyboard("s{Enter}");
+
+    expect(await screen.findByText("3 results in 2 files")).toBeInTheDocument();
+  });
+
   it("dismisses a row with its X, without opening it", async () => {
     const user = userEvent.setup();
     const { props } = renderView();
