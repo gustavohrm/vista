@@ -1,0 +1,43 @@
+---
+import { render } from "astro:content";
+
+import { messagesFor } from "../../../../i18n";
+import { DEFAULT_LOCALE, SITE_LOCALES, type SiteLocale } from "../../../../i18n/locales";
+import DocsPage from "../../../../layouts/docs-page.astro";
+import { guidesIn, type Guide } from "../../../../lib/guides";
+
+export async function getStaticPaths() {
+  const pages = await Promise.all(
+    SITE_LOCALES.map(async (locale) =>
+      (await guidesIn(locale)).map((guide) => ({
+        params: { locale: locale === DEFAULT_LOCALE ? undefined : locale, slug: guide.slug },
+        props: { locale, guide },
+      })),
+    ),
+  );
+  return pages.flat();
+}
+
+interface Props {
+  locale: SiteLocale;
+  guide: Guide;
+}
+
+const { locale, guide } = Astro.props;
+const messages = messagesFor(locale);
+const { Content, headings } = await render(guide.entry);
+---
+
+<DocsPage
+  locale={locale}
+  title={guide.entry.data.title}
+  description={guide.entry.data.description}
+  path={`/docs/${guide.slug}/`}
+  current={guide.slug}
+  headings={headings}
+>
+  {!guide.translated && <p class="notice">{messages.docs.untranslated}</p>}
+  <article class="prose" lang={guide.translated ? undefined : DEFAULT_LOCALE}>
+    <Content />
+  </article>
+</DocsPage>

@@ -1,0 +1,35 @@
+---
+// One release's notes, each section under its heading, in the page's language when translated.
+import { messagesFor } from "../i18n";
+import type { SiteLocale } from "../i18n/locales";
+import type { Release } from "../lib/changelog";
+import { renderInline } from "../lib/inline-markdown";
+
+interface Props {
+  locale: SiteLocale;
+  release: Release;
+  /** The level of the section headings: 2 on a release's own page, 3 under its heading in the list. */
+  level: 2 | 3;
+}
+
+const { locale, release, level } = Astro.props;
+// Notes shown in English keep English headings, so the block reads in one language.
+const sections: Readonly<Record<string, string>> = messagesFor(release.translated ? locale : "en").changelog.sections;
+const Heading = level === 2 ? "h2" : "h3";
+---
+
+<div class="prose release" lang={release.translated ? undefined : "en"}>
+  <p set:html={renderInline(release.entry.description)} />
+  {
+    release.entry.sections.map((section) => (
+      <>
+        <Heading>{sections[section.heading] ?? section.heading}</Heading>
+        <ul>
+          {section.items.map((item) => (
+            <li set:html={renderInline(item)} />
+          ))}
+        </ul>
+      </>
+    ))
+  }
+</div>

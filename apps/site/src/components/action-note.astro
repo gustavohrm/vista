@@ -1,0 +1,24 @@
+---
+// A call to action: the two ways in, each with the line that says what it takes.
+import { messagesFor } from "../i18n";
+import type { SiteLocale } from "../i18n/locales";
+import { localizePath } from "../i18n/routing";
+
+interface Props {
+  locale: SiteLocale;
+}
+
+const { locale } = Astro.props;
+const messages = messagesFor(locale).landing;
+---
+
+<div class="actions">
+  <div class="action">
+    <a class="button primary" href="/app/">{messages.openApp}<i class="ic-lucide-arrow-right" aria-hidden="true"></i></a>
+    <p>{messages.openAppNote}</p>
+  </div>
+  <div class="action">
+    <a class="button secondary" href={localizePath("/download/", locale)}><i class="ic-lucide-download" aria-hidden="true"></i>{messages.download}</a>
+    <p>{messages.downloadNote}</p>
+  </div>
+</div>

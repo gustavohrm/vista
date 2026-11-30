@@ -1,0 +1,65 @@
+---
+import ReleaseNotes from "../../../../../components/release-notes.astro";
+import { fill, formatDate, messagesFor } from "../../../../../i18n";
+import { DEFAULT_LOCALE, SITE_LOCALES, type SiteLocale } from "../../../../../i18n/locales";
+import { localizePath } from "../../../../../i18n/routing";
+import DocsPage from "../../../../../layouts/docs-page.astro";
+import { releaseFor, VERSIONS, type Release } from "../../../../../lib/changelog";
+
+export function getStaticPaths() {
+  return SITE_LOCALES.flatMap((locale) =>
+    VERSIONS.map((version, index) => ({
+      params: { locale: locale === DEFAULT_LOCALE ? undefined : locale, version },
+      props: { locale, release: releaseFor(version, locale), newer: VERSIONS[index - 1], older: VERSIONS[index + 1] },
+    })),
+  );
+}
+
+interface Props {
+  locale: SiteLocale;
+  release: Release;
+  newer: string | undefined;
+  older: string | undefined;
+}
+
+const { locale, release, newer, older } = Astro.props;
+const messages = messagesFor(locale).changelog;
+const { entry } = release;
+const title = fill(messages.versionTitle, { version: entry.version });
+---
+
+<DocsPage
+  locale={locale}
+  title={title}
+  description={entry.description}
+  path={`/docs/changelog/${entry.version}/`}
+  current="changelog"
+>
+  <header class="docs-head">
+    <h1 class="headline">{title}</h1>
+    <p class="release-date">
+      <time datetime={entry.date}>{fill(messages.released, { date: formatDate(entry.date, locale) })}</time>
+    </p>
+  </header>
+  {!release.translated && <p class="notice">{messages.untranslated}</p>}
+  <ReleaseNotes locale={locale} release={release} level={2} />
+  <nav class="pager" aria-label={messages.all}>
+    {
+      newer && (
+        <a href={localizePath(`/docs/changelog/${newer}/`, locale)}>
+          <i class="ic-lucide-arrow-left" aria-hidden="true" />
+          {fill(messages.newer, { version: newer })}
+        </a>
+      )
+    }
+    <a href={localizePath("/docs/changelog/", locale)}>{messages.all}</a>
+    {
+      older && (
+        <a href={localizePath(`/docs/changelog/${older}/`, locale)}>
+          {fill(messages.older, { version: older })}
+          <i class="ic-lucide-arrow-right" aria-hidden="true" />
+        </a>
+      )
+    }
+  </nav>
+</DocsPage>
