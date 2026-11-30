@@ -37,6 +37,12 @@ test("the manifest keeps installs' identity and opens the app", async ({ request
   const manifest = await (await request.get("/manifest.webmanifest")).json();
 
   expect(manifest).toMatchObject({ id: "/", start_url: "/app/", scope: "/app/" });
+  // Icons are relative to the manifest, so they resolve at the root here and under `/app/` in development.
+  const paths = (manifest.icons as { src: string }[]).map(
+    (icon) => new URL(icon.src, "http://site/manifest.webmanifest").pathname,
+  );
+  const statuses = await Promise.all(paths.map(async (path) => (await request.get(path)).status()));
+  expect(statuses).toEqual(paths.map(() => 200));
 });
 
 test("in an installed app's window, the landing page sends it to the app", async ({ page }) => {
