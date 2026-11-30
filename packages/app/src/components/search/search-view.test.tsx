@@ -72,6 +72,7 @@ function renderView(overrides: Partial<SearchViewProps> = {}, answer: SearchAnsw
     focusRequest: null,
     onFocusHandled: vi.fn(),
     onOpen: vi.fn(),
+    onOpenFiles: vi.fn(),
     ...overrides,
   };
   const rendered = render(<SearchView {...props} />);
@@ -422,6 +423,71 @@ describe("SearchView", () => {
     const [row] = await screen.findAllByRole("treeitem");
     await user.click(row!);
     expect(results()).toHaveFocus();
+  });
+
+  it("selects rows with Ctrl+click without opening them, and opens each of their files once with Enter", async () => {
+    const user = userEvent.setup();
+    const { props } = renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+    const rows = () => within(results()).getAllByRole("treeitem");
+
+    await user.click(rows()[2]!);
+    expect(props.onOpen).toHaveBeenCalledTimes(1);
+    await user.keyboard("{Control>}");
+    await user.click(rows()[4]!);
+    await user.click(rows()[1]!);
+    await user.keyboard("{/Control}");
+
+    expect(props.onOpen).toHaveBeenCalledTimes(1);
+    expect(rows().map((row) => row.getAttribute("aria-selected"))).toEqual(["false", "true", "true", "false", "true"]);
+    await user.keyboard("{Enter}");
+    // The two matches in plan.md open it once, and the files open in the order the results show.
+    expect(props.onOpenFiles).toHaveBeenCalledExactlyOnceWith([FILES[0], FILES[1]]);
+  });
+
+  it("selects the rows from the last one clicked to a Shift+clicked one, and a Ctrl+click takes one out", async () => {
+    const user = userEvent.setup();
+    const { props } = renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+    const rows = () => within(results()).getAllByRole("treeitem");
+
+    await user.click(rows()[1]!);
+    await user.keyboard("{Shift>}");
+    await user.click(rows()[4]!);
+    await user.keyboard("{/Shift}");
+    expect(rows().map((row) => row.getAttribute("aria-selected"))).toEqual(["false", "true", "true", "true", "true"]);
+    expect(results()).toHaveFocus();
+
+    await user.keyboard("{Control>}");
+    await user.click(rows()[3]!);
+    await user.click(rows()[4]!);
+    await user.keyboard("{/Control}");
+    await user.keyboard("{Enter}");
+    expect(props.onOpenFiles).toHaveBeenCalledExactlyOnceWith([FILES[0]]);
+  });
+
+  it("opens one selected row as choosing it does, and leaves the selection once the keys move", async () => {
+    const user = userEvent.setup();
+    const { props } = renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+    const rows = () => within(results()).getAllByRole("treeitem");
+
+    await user.keyboard("{Control>}");
+    await user.click(rows()[2]!);
+    await user.keyboard("{/Control}");
+    await user.keyboard("{Enter}");
+    expect(props.onOpen).toHaveBeenLastCalledWith(FILES[0], FILES[0]!.matches[1]);
+
+    await user.keyboard("{Control>}");
+    await user.click(rows()[4]!);
+    await user.keyboard("{/Control}{ArrowUp}");
+    expect(within(results()).getAllByRole("treeitem", { selected: true })).toHaveLength(1);
+    await user.keyboard("{Enter}");
+    expect(props.onOpen).toHaveBeenLastCalledWith(FILES[1], null);
+    expect(props.onOpenFiles).not.toHaveBeenCalled();
   });
 
   it("offers Created among the sorts only where the host reports it", async () => {

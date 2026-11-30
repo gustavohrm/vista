@@ -176,6 +176,9 @@ function commandShortcut(commands: readonly Command[], id: string): string | und
   return commands.find((command) => command.id === id)?.shortcuts?.[0];
 }
 
+/** How many search results open in tabs at once without asking first, as `docs/specs/search.md`, "Results", sets. */
+const MAX_TABS_UNASKED = 20;
+
 const EDITOR_MENU = ["edit.cut", "edit.copy", "edit.paste", "selection.all", MENU_SEPARATOR, "find.find"];
 const RAW_EDITOR_MENU = [...EDITOR_MENU, "find.replace", "goto.line"];
 
@@ -2397,6 +2400,31 @@ function AppShell({ adapter }: AppProps) {
     [handleSelectFile],
   );
 
+  /** Opens each of several search results' files in a tab, asking first past `MAX_TABS_UNASKED`. */
+  const handleOpenSearchResults = useCallback(
+    async (files: FileResult[]) => {
+      if (
+        files.length > MAX_TABS_UNASKED &&
+        !(await toast.confirm({
+          message: t("search.openFiles", { count: files.length }),
+          confirmLabel: t("common.open"),
+        }))
+      ) {
+        return;
+      }
+      if (!isDesktopViewport()) {
+        setIsSidebarOpen(false);
+      }
+      for (const file of files) {
+        // One at a time, so the tabs open in the results' order; a file that fails has been reported, and the
+        // rest still open.
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the order of the tabs follows the results
+        await handleSelectFile({ folderId: file.folderId, path: file.path });
+      }
+    },
+    [handleSelectFile, toast],
+  );
+
   const saveAllDocuments = useCallback(async () => {
     for (const doc of documentsRef.current.documents) {
       // One at a time, stopping at the first failure, which saveDocument has already reported.
@@ -3233,6 +3261,7 @@ function AppShell({ adapter }: AppProps) {
                     focusRequest={searchFocus}
                     onFocusHandled={clearSearchFocus}
                     onOpen={(file, match) => void handleOpenSearchResult(file, match)}
+                    onOpenFiles={(files) => void handleOpenSearchResults(files)}
                   />
                 }
               />

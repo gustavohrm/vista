@@ -458,6 +458,7 @@
     },
     "readOnly": "Solo lectura",
     "dismiss": "Descartar",
+    "openFiles": "¿Abrir {count, number} archivos en pestañas?",
     "examples": {
       "phrase": {
         "query": "\"reunión semanal\"",

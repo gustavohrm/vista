@@ -1071,6 +1071,55 @@ describe("App", () => {
       });
     });
 
+    it("opens each file of the results selected with Ctrl+click in a tab with Enter", async () => {
+      const user = userEvent.setup();
+      const workspace = createMemoryWorkspace({
+        "readme.md": "Hello",
+        "a.md": "zinnia",
+        "b.md": "zinnia",
+        "c.md": "zinnia",
+      });
+      render(<App adapter={{ platform: "web", workspace }} />);
+      await openFolderFromWelcome(user);
+
+      await searchFor(user, "zinnia");
+      const results = screen.getByRole("tree", { name: "Results" });
+      await user.keyboard("{Control>}");
+      await user.click(await within(results).findByRole("treeitem", { name: /^a\.md/ }));
+      await user.click(within(results).getByRole("treeitem", { name: /^c\.md/ }));
+      await user.keyboard("{/Control}");
+      expect(screen.queryAllByRole("tab")).toHaveLength(0);
+
+      await user.keyboard("{Enter}");
+      await waitFor(() => expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["a.md", "c.md"]));
+    });
+
+    it("asks before opening more than 20 results' files in tabs", async () => {
+      const user = userEvent.setup();
+      const files = Object.fromEntries(
+        Array.from({ length: 21 }, (_, index) => [`n${String(index + 1).padStart(2, "0")}.md`, "zinnia"]),
+      );
+      const workspace = createMemoryWorkspace({ ...files, "readme.md": "Hello" });
+      render(<App adapter={{ platform: "web", workspace }} />);
+      await openFolderFromWelcome(user);
+
+      await searchFor(user, "zinnia");
+      const results = screen.getByRole("tree", { name: "Results" });
+      await user.click(await within(results).findByRole("treeitem", { name: /^n01\.md/ }));
+      await user.keyboard("{Shift>}");
+      await user.click(within(results).getByRole("treeitem", { name: /^n21\.md/ }));
+      await user.keyboard("{/Shift}{Enter}");
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog).toHaveTextContent("Open 21 files in tabs?");
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      // Only the file the first click chose is open.
+      expect(screen.getAllByRole("tab")).toHaveLength(1);
+
+      await user.keyboard("{Enter}");
+      await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Open" }));
+      await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(21));
+    });
+
     it("finds a file Vista creates as soon as it exists", async () => {
       const user = userEvent.setup();
       const { container } = render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
