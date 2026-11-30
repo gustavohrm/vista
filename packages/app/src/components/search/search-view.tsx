@@ -288,6 +288,11 @@ export function SearchView({
       event.preventDefault();
       listRef.current?.focus();
       highlight(Math.max(highlightedIndex, 0));
+    } else if (event.key === "Escape" && isFiltersShown) {
+      // The field sits outside the panel, so its Escape never reaches the panel's own. Focus stays
+      // in the field, where the user is typing.
+      event.stopPropagation();
+      setIsFiltersShown(false);
     }
   };
 

@@ -470,6 +470,18 @@ describe("SearchView Filters panel", () => {
     expect(screen.queryByRole("group", { name: "Folders" })).not.toBeInTheDocument();
   });
 
+  it("closes on Escape in the field, keeping focus there", async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    await openFilters(user);
+    await user.click(field());
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("group", { name: "Folders" })).not.toBeInTheDocument();
+    expect(field()).toHaveFocus();
+  });
+
   it("sets in: to the folder Find in Folder names, keeping the rest of the query", async () => {
     const user = userEvent.setup();
     const { rerenderWith } = renderView();
