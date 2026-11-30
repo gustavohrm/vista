@@ -46,19 +46,26 @@ test.describe("Search results", () => {
     });
   }
 
-  test("cuts a match wider than the column with an ellipsis inside the row", async ({ page }) => {
-    await search(page, "Sunflower.*");
-    await page.getByRole("button", { name: "Use regular expression" }).click();
-    const mark = page.getByRole("treeitem").locator("mark");
-    await expect(mark).toHaveText(/^Sunflower opens this line/);
-    const row = page.getByRole("treeitem").filter({ has: page.locator("mark") });
-    await expect
-      .poll(async () => {
-        const [rowBox, markBox] = await Promise.all([row.boundingBox(), mark.boundingBox()]);
-        return rowBox && markBox ? markBox.x >= rowBox.x && markBox.x + markBox.width <= rowBox.x + rowBox.width : null;
-      })
-      .toBe(true);
-  });
+  for (const [where, query, start] of [
+    ["in a line", "Sunflower.*", /^Sunflower opens this line/],
+    ["after a field's label", "A title long.*", /^A title long enough/],
+  ] as const) {
+    test(`cuts a match wider than the column with an ellipsis inside the row, ${where}`, async ({ page }) => {
+      await search(page, query);
+      await page.getByRole("button", { name: "Use regular expression" }).click();
+      const mark = page.getByRole("treeitem").locator("mark");
+      await expect(mark).toHaveText(start);
+      const row = page.getByRole("treeitem").filter({ has: page.locator("mark") });
+      await expect
+        .poll(async () => {
+          const [rowBox, markBox] = await Promise.all([row.boundingBox(), mark.boundingBox()]);
+          return rowBox && markBox
+            ? markBox.x >= rowBox.x && markBox.x + markBox.width <= rowBox.x + rowBox.width
+            : null;
+        })
+        .toBe(true);
+    });
+  }
 
   test("keeps a file's nearest folder in view when its path doesn't fit", async ({ page }) => {
     await search(page, "quince");
@@ -101,6 +108,19 @@ test.describe("Search results", () => {
       .poll(async () => {
         const [optionBox, box] = await Promise.all([option.boundingBox(), path.boundingBox()]);
         return optionBox && box ? box.x < optionBox.x && box.x + box.width <= optionBox.x + optionBox.width : null;
+      })
+      .toBe(true);
+  });
+
+  test("keeps Read-only in view after a name too long for the row", async ({ page }) => {
+    await search(page, "medlar");
+    const row = page.getByRole("treeitem", { level: 1 }).filter({ hasText: "medlar.txt" });
+    const note = row.getByText("Read-only", { exact: true });
+    await expect(note).toBeVisible();
+    await expect
+      .poll(async () => {
+        const [rowBox, box] = await Promise.all([row.boundingBox(), note.boundingBox()]);
+        return rowBox && box ? box.x + box.width <= rowBox.x + rowBox.width : null;
       })
       .toBe(true);
   });

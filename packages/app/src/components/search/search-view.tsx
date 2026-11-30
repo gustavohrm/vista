@@ -737,13 +737,16 @@ function FileRow({
       {/* The folders give way before the name, from their start, since the nearest folder tells files apart;
           the name shrinks only past the row's width. */}
       <span className="flex min-w-0 items-baseline overflow-hidden whitespace-nowrap">
-        <span className="max-w-full flex-none truncate">{name}</span>
-        {location !== "" && (
-          // Right to left only so the cut and its ellipsis fall at the start; the text inside stays left to right.
-          <span className="text-text-faint ml-1.5 min-w-0 shrink-[100] overflow-hidden text-xs text-ellipsis [direction:rtl]">
-            <span dir="ltr">{location}</span>
-          </span>
-        )}
+        {/* The name and folders in the width Read-only leaves, so the name's own limit is that width. */}
+        <span className="flex min-w-0 items-baseline overflow-hidden">
+          <span className="max-w-full flex-none truncate">{name}</span>
+          {location !== "" && (
+            // Right to left only so the cut and its ellipsis fall at the start; the text inside stays left to right.
+            <span className="text-text-faint ml-1.5 min-w-0 shrink-[100] overflow-hidden text-xs text-ellipsis [direction:rtl]">
+              <span dir="ltr">{location}</span>
+            </span>
+          )}
+        </span>
         {file.isReadOnly && <span className="text-text-faint ml-1.5 flex-none text-xs">{t("search.readOnly")}</span>}
       </span>
       <span className="text-text-muted ml-auto flex-none pl-1 text-xs tabular-nums">
@@ -768,18 +771,21 @@ function MatchRow({ match }: { match: FieldMatch }) {
     <>
       <span aria-hidden="true" className="flex min-w-0 items-baseline overflow-hidden pl-[26px] whitespace-pre">
         {label !== null && <span className="text-text-faint mr-1.5 flex-none text-xs">{label}</span>}
-        {lead !== "" && (
-          // Right to left only so the cut and its ellipsis fall at the start; the text inside stays left to right.
-          <span className="min-w-0 shrink-[100] overflow-hidden text-ellipsis [direction:rtl]">
-            <span dir="ltr">{lead}</span>
-          </span>
-        )}
-        {/* Outside the right-to-left part, whose line-end spaces the bidi rules would move to its far side. */}
-        {before.length > lead.length && <span className="flex-none">{before.slice(lead.length)}</span>}
-        <mark className="bg-highlight-soft text-text-strong max-w-full flex-none overflow-hidden rounded-[2px] text-ellipsis">
-          {text.slice(from, to)}
-        </mark>
-        <span className="min-w-0 shrink-[10000] overflow-hidden text-ellipsis">{text.slice(to)}</span>
+        {/* The line in the width the label leaves, so the match's own limit is that width and not the row's. */}
+        <span className="flex min-w-0 items-baseline overflow-hidden">
+          {lead !== "" && (
+            // Right to left only so the cut and its ellipsis fall at the start; the text inside stays left to right.
+            <span className="min-w-0 shrink-[100] overflow-hidden text-ellipsis [direction:rtl]">
+              <span dir="ltr">{lead}</span>
+            </span>
+          )}
+          {/* Outside the right-to-left part, whose line-end spaces the bidi rules would move to its far side. */}
+          {before.length > lead.length && <span className="flex-none">{before.slice(lead.length)}</span>}
+          <mark className="bg-highlight-soft text-text-strong max-w-full flex-none overflow-hidden rounded-[2px] text-ellipsis">
+            {text.slice(from, to)}
+          </mark>
+          <span className="min-w-0 shrink-[10000] overflow-hidden text-ellipsis">{text.slice(to)}</span>
+        </span>
       </span>
       <span className="visually-hidden">{`${label === null ? "" : `${label} `}${before}${text.slice(from)}`}</span>
     </>
