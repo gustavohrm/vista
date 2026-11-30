@@ -314,6 +314,20 @@ describe("SearchView", () => {
     await user.click(screen.getByRole("button", { name: "Sort: Relevance" }));
     expect(screen.queryByRole("menuitemradio", { name: "Created" })).not.toBeInTheDocument();
   });
+
+  it("reverses the order with its own toggle, leaving the menu to the keys", async () => {
+    const user = userEvent.setup();
+    const { props } = renderView();
+    await user.type(field(), "plan{Enter}");
+
+    const reverse = await screen.findByRole("button", { name: "Reverse order" });
+    expect(reverse).toHaveAttribute("aria-pressed", "false");
+    await user.click(reverse);
+    expect(props.onSortChange).toHaveBeenCalledWith({ key: "relevance", isReversed: true });
+
+    await user.click(screen.getByRole("button", { name: "Sort: Relevance" }));
+    expect(screen.queryByRole("menuitemcheckbox")).not.toBeInTheDocument();
+  });
 });
 
 describe("SearchView Filters panel", () => {

@@ -21,7 +21,7 @@ import type { SearchAnswer } from "../../state/index-worker-port";
 import type { WorkspaceSearch } from "../../state/use-workspace-search";
 import { Tooltip } from "../feedback/tooltip";
 import { FileIcon } from "../layout/file-icon";
-import { Menu, MENU_SEPARATOR, type MenuEntry } from "../menu/menu";
+import { Menu, type MenuEntry } from "../menu/menu";
 import { countPanelFilters, SearchFilters } from "./search-filters";
 
 /** How long typing pauses before the query runs; Enter runs it at once. */
@@ -29,7 +29,7 @@ export const SEARCH_DELAY_MS = 250;
 /** Each row's height; the list draws only the rows on screen, so it places each from these heights. */
 const ROW_PX = 22;
 /** The space above each file after the first in the list, which sets the files apart. */
-const FILE_GAP_PX = 8;
+const FILE_GAP_PX = 12;
 /** How far each level of the tree is indented. */
 const INDENT_PX = 12;
 /** Rows drawn above and below the visible ones, so a fast scroll doesn't show a gap. */
@@ -716,12 +716,15 @@ function buildTreeRows(
   return rows;
 }
 
-/** Where each row starts in the list; in the list layout, each file after the first has space above it. */
+/**
+ * Where each row starts in the list. Space sets the groups apart: in the list layout, each file after the
+ * first has it above it, and in the tree, each top-level row after the first.
+ */
 function rowTops(rows: readonly Row[], layout: ResultLayout): number[] {
   const tops: number[] = [];
   let top = 0;
   rows.forEach((row, index) => {
-    if (layout === "list" && row.kind === "file" && index > 0) {
+    if (index > 0 && (layout === "list" ? row.kind === "file" : row.depth === 0)) {
       top += FILE_GAP_PX;
     }
     tops.push(top);
@@ -1037,7 +1040,8 @@ function FileRow({
         </span>
         {file.isReadOnly && <span className="text-text-faint ml-1.5 flex-none text-xs">{t("search.readOnly")}</span>}
       </span>
-      <span className="text-text-muted ml-auto flex-none pl-1 text-xs tabular-nums">
+      {/* A badge, so a column of counts reads as each file's tally rather than as numbered lines. */}
+      <span className="bg-hover text-text-muted ml-auto flex h-4 min-w-4 flex-none items-center justify-center rounded-full px-1.5 text-[11px] leading-4 font-medium tabular-nums">
         <span aria-hidden="true">{file.matches.length.toLocaleString()}</span>
         <span className="visually-hidden">{t("search.matchCount", { count: file.matches.length })}</span>
       </span>
@@ -1107,40 +1111,49 @@ function SortButton({
     matches: t("search.sortBy.matches"),
     created: t("search.sortBy.created"),
   };
-  const items: MenuEntry[] = [
-    ...SORT_KEYS.filter((key) => key !== "created" || canTellCreated).map((key) => ({
-      label: labels[key],
-      selected: sort.key === key,
-      onSelect: () => onChange({ ...sort, key }),
-    })),
-    MENU_SEPARATOR,
-    {
-      label: t("search.reverse"),
-      checked: sort.isReversed,
-      onSelect: () => onChange({ ...sort, isReversed: !sort.isReversed }),
-    },
-  ];
+  const items: MenuEntry[] = SORT_KEYS.filter((key) => key !== "created" || canTellCreated).map((key) => ({
+    label: labels[key],
+    selected: sort.key === key,
+    onSelect: () => onChange({ ...sort, key }),
+  }));
+  // Names run from A in their own order, and every other key from the largest, newest, or most.
+  const isAscending = (sort.key === "name") !== sort.isReversed;
   return (
     <>
-      <button
-        ref={setButton}
-        type="button"
-        aria-label={`${t("search.sort")}: ${labels[sort.key]}`}
-        aria-haspopup="menu"
-        aria-expanded={anchor !== null}
-        onClick={() => {
-          if (anchor || !button) {
-            setAnchor(null);
-            return;
+      {/* The order's direction is its own toggle, so the menu holds only the keys, one of which is chosen. */}
+      <div className="-mr-1.5 flex flex-none items-center">
+        <ToggleButton
+          label={t("search.reverse")}
+          pressed={sort.isReversed}
+          onClick={() => onChange({ ...sort, isReversed: !sort.isReversed })}
+          icon={
+            isAscending ? (
+              <i className="ic-arrow-down-narrow-wide" aria-hidden="true" />
+            ) : (
+              <i className="ic-arrow-down-wide-narrow" aria-hidden="true" />
+            )
           }
-          const rect = button.getBoundingClientRect();
-          setAnchor({ x: rect.left, y: rect.bottom + MENU_GAP_PX });
-        }}
-        className="text-text-muted hover:bg-hover hover:text-text -mr-1.5 flex h-6 flex-none items-center gap-0.5 rounded-[4px] pr-1 pl-1.5 text-xs leading-[18px]"
-      >
-        {labels[sort.key]}
-        <i className="ic-chevron-down text-sm" aria-hidden="true" />
-      </button>
+        />
+        <button
+          ref={setButton}
+          type="button"
+          aria-label={`${t("search.sort")}: ${labels[sort.key]}`}
+          aria-haspopup="menu"
+          aria-expanded={anchor !== null}
+          onClick={() => {
+            if (anchor || !button) {
+              setAnchor(null);
+              return;
+            }
+            const rect = button.getBoundingClientRect();
+            setAnchor({ x: rect.left, y: rect.bottom + MENU_GAP_PX });
+          }}
+          className="text-text-muted hover:bg-hover hover:text-text aria-expanded:bg-selected aria-expanded:text-text-strong flex h-6 flex-none items-center gap-0.5 rounded-[4px] pr-1 pl-1.5 text-xs leading-[18px] transition-colors duration-100"
+        >
+          {labels[sort.key]}
+          <i className="ic-chevron-down text-sm" aria-hidden="true" />
+        </button>
+      </div>
       {anchor && (
         <Menu
           label={t("search.sort")}
@@ -1158,7 +1171,7 @@ function SortButton({
 
 /** A sunk field with no border, its toggles inside its end, as the find bar's. */
 const FIELD_CLASS =
-  "input-group soft edgeless w-full min-w-0 [--control-height:2rem] [--input-group-gap:2px] [--input-group-pad:0.375rem] [--ui-radius:4px]";
+  "input-group soft edgeless [--focus-ring-width:1px] w-full min-w-0 [--control-height:2rem] [--input-group-gap:2px] [--input-group-pad:0.375rem] [--ui-radius:6px]";
 
 function ToggleButton({
   label,

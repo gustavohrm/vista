@@ -25,6 +25,12 @@ export interface UpdateSettings {
   dismissedVersion: string | null;
 }
 
+/** How the shell is laid out. */
+export interface LayoutSettings {
+  /** Width of the explorer's column, which the Search view shares, in pixels. A whole number in range. */
+  explorerWidth: number;
+}
+
 /** User preferences, stored by the browser or webview under `SETTINGS_STORAGE_KEY`. */
 export interface Settings {
   version: 1;
@@ -32,6 +38,7 @@ export interface Settings {
   editor: EditorSettings;
   files: FileSettings;
   updates: UpdateSettings;
+  layout: LayoutSettings;
   /**
    * The user's keyboard shortcut choices: the whole list of keys of each command whose list differs
    * from its default, by command id. Read as stored; which commands and keys apply is settled when
@@ -59,6 +66,11 @@ export const DEFAULT_FILE_SETTINGS: FileSettings = { maxOpenSizeMb: 10 };
 
 export const DEFAULT_UPDATE_SETTINGS: UpdateSettings = { checkAtStartup: false, dismissedVersion: null };
 
+export const MIN_EXPLORER_WIDTH = 200;
+export const MAX_EXPLORER_WIDTH = 480;
+
+export const DEFAULT_LAYOUT_SETTINGS: LayoutSettings = { explorerWidth: 256 };
+
 /** Longer than any version Vista publishes, such as `1.2.3-beta.4`, and short enough to bound a damaged store. */
 const MAX_VERSION_LENGTH = 64;
 
@@ -68,6 +80,7 @@ export const DEFAULT_SETTINGS: Settings = {
   editor: DEFAULT_EDITOR_SETTINGS,
   files: DEFAULT_FILE_SETTINGS,
   updates: DEFAULT_UPDATE_SETTINGS,
+  layout: DEFAULT_LAYOUT_SETTINGS,
   shortcuts: {},
 };
 
@@ -106,6 +119,7 @@ export function parseSettings(stored: string | null): Settings {
     editor: parseEditorSettings(value.editor),
     files: parseFileSettings(value.files),
     updates: parseUpdateSettings(value.updates),
+    layout: parseLayoutSettings(value.layout),
     shortcuts: parseShortcutSettings(value.shortcuts),
   };
 }
@@ -143,6 +157,18 @@ function parseUpdateSettings(value: unknown): UpdateSettings {
         ? dismissedVersion
         : DEFAULT_UPDATE_SETTINGS.dismissedVersion,
   };
+}
+
+/** Whether a value can be stored as the explorer's width. */
+export function isValidExplorerWidth(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= MIN_EXPLORER_WIDTH && (value as number) <= MAX_EXPLORER_WIDTH;
+}
+
+function parseLayoutSettings(value: unknown): LayoutSettings {
+  if (!isRecord(value) || !isValidExplorerWidth(value.explorerWidth)) {
+    return DEFAULT_LAYOUT_SETTINGS;
+  }
+  return { explorerWidth: value.explorerWidth };
 }
 
 /** Keeps each entry that is a list, and in it each key that is a non-empty string. */

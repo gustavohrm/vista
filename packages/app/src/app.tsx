@@ -3216,6 +3216,8 @@ function AppShell({ adapter }: AppProps) {
                 onLocate={(folderId) => void handleLocate(folderId)}
                 newEntryRequest={newEntryRequest}
                 isSearchShown={isSearchShown}
+                width={settings.layout.explorerWidth}
+                onWidthChange={(explorerWidth) => updateSettings({ layout: { explorerWidth } })}
                 searchView={
                   <SearchView
                     search={workspaceSearch}

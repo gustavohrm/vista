@@ -121,7 +121,7 @@ function FolderFilter({
         value={query}
         placeholder={t("search.filters.filterFolders")}
         onChange={(event) => setQuery(event.target.value)}
-        className="ipt sm soft edgeless text-[13px] [--ui-radius:4px]"
+        className="ipt sm soft edgeless text-[13px] [--ui-radius:6px]"
       />
       {shown.length > 0 && (
         <ul className="flex max-h-36 flex-col overflow-y-auto">
@@ -240,7 +240,7 @@ function TimeFilter({
           const next = event.target.value;
           onChange(next === CHOICE_ANY ? null : next === CHOICE_AFTER ? `>${date ?? todayText()}` : next);
         }}
-        className="select sm soft edgeless text-[13px] [--ui-radius:4px]"
+        className="select sm soft edgeless text-[13px] [--ui-radius:6px]"
       >
         <option value={CHOICE_ANY}>{t("search.filters.anyTime")}</option>
         {TIME_PRESETS.map((preset) => (
@@ -262,7 +262,7 @@ function TimeFilter({
               onChange(`>${event.target.value}`);
             }
           }}
-          className="ipt sm soft edgeless text-[13px] [--ui-radius:4px]"
+          className="ipt sm soft edgeless text-[13px] [--ui-radius:6px]"
         />
       )}
     </FilterGroup>
@@ -298,7 +298,7 @@ function SizeFilter({ value, onChange }: { value: string | null; onChange: (valu
             write(next, amount, unit);
           }
         }}
-        className="select sm soft edgeless text-[13px] [--ui-radius:4px]"
+        className="select sm soft edgeless text-[13px] [--ui-radius:6px]"
       >
         <option value={CHOICE_ANY}>{t("search.filters.anySize")}</option>
         <option value=">">{t("search.filters.largerThan")}</option>
@@ -320,13 +320,13 @@ function SizeFilter({ value, onChange }: { value: string | null; onChange: (valu
                 write(size[1]!, event.target.value, unit);
               }
             }}
-            className="ipt sm soft edgeless min-w-0 flex-1 text-[13px] [--ui-radius:4px]"
+            className="ipt sm soft edgeless min-w-0 flex-1 text-[13px] [--ui-radius:6px]"
           />
           <select
             aria-label={t("search.filters.sizeUnit")}
             value={unit}
             onChange={(event) => write(size[1]!, amount, event.target.value)}
-            className="select sm soft edgeless w-20 flex-none text-[13px] [--ui-radius:4px]"
+            className="select sm soft edgeless w-20 flex-none text-[13px] [--ui-radius:6px]"
           >
             {SIZE_UNITS.map((option) => (
               <option key={option} value={option}>
