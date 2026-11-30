@@ -24,7 +24,7 @@ async function search(page: Page, query: string) {
 }
 
 test.describe("Search results", () => {
-  // A long line keeps about 40 characters before its match, more than the column fits.
+  // A long line keeps about 24 characters of whole words before its match, more than the column fits.
   for (const [where, query] of [
     ["far into a line", "zinnia"],
     ["at the start of a long line", "sunflower"],
@@ -90,12 +90,14 @@ test.describe("Search results", () => {
       .toBe(true);
   });
 
-  test("keeps the results in view while the Filters panel shows", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 520 });
+  test("keeps the results in place while the Filters panel shows over them", async ({ page }) => {
     await search(page, "quince");
+    const row = page.getByRole("treeitem", { level: 1 }).filter({ hasText: "quince.txt" });
+    await expect(row).toBeVisible();
+    const before = await row.boundingBox();
     await page.getByRole("button", { name: "Filters" }).click();
     await expect(page.getByRole("checkbox", { name: "Markdown" })).toBeVisible();
-    await expect(page.getByRole("treeitem", { level: 1 }).filter({ hasText: "quince.txt" })).toBeInViewport();
+    expect((await row.boundingBox())?.y).toBe(before?.y);
   });
 
   test("keeps a folder's own name in view in the Filters panel", async ({ page }) => {

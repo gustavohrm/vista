@@ -436,14 +436,16 @@ const en = {
     unavailable: "This folder can't be found. It may have been moved or deleted.",
     allowAccess: "Allow access",
     locate: "Locate…",
-    showingResults: "Showing search results",
-    clearResults: "Clear",
   },
   search: {
     label: "Search",
     field: "Search files",
+    placeholder: "Words or filters",
+    intro: "Search file contents and what notes store about them, such as titles and tags.",
+    syntax: "Search syntax",
     refresh: "Refresh",
-    showInExplorer: "Show in Explorer",
+    viewAsTree: "View as Tree",
+    viewAsList: "View as List",
     sort: "Sort",
     sortBy: {
       relevance: "Relevance",
@@ -472,7 +474,6 @@ const en = {
     },
     readOnly: "Read-only",
     examples: {
-      intro: "Search file contents and what notes store about them, such as titles and tags.",
       phrase: { query: '"weekly meeting"', label: "These words together, in order" },
       exclude: { query: "-draft", label: "Leave out files with a word" },
       field: { query: "title:roadmap", label: "Only in a field, such as title or tag" },
@@ -481,7 +482,10 @@ const en = {
     },
     filters: {
       label: "Filters",
-      isSet: "A filter is set",
+      setCount: {
+        one: "{count, number} filter set",
+        other: "{count, number} filters set",
+      },
       folders: "Folders",
       filterFolders: "Filter folders",
       type: "Type",

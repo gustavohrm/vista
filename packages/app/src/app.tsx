@@ -297,8 +297,6 @@ function AppShell({ adapter }: AppProps) {
   // The Search view's toggles and sort, kept while the app runs.
   const [searchToggles, setSearchToggles] = useState<SearchToggles>(DEFAULT_SEARCH_TOGGLES);
   const [searchSort, setSearchSort] = useState<SearchSort>(DEFAULT_SEARCH_SORT);
-  // The search results the explorer's tree is filtered to, as Show in Explorer sets them; null shows the whole tree.
-  const [explorerResults, setExplorerResults] = useState<ReadonlyMap<string, number> | null>(null);
   // A request to put focus in the Search view's field, as Find in Files makes.
   const [searchFocus, setSearchFocus] = useState<SearchFocusRequest | null>(null);
   /** The Settings section shown in the frame, in place of the document; `null` while Settings is closed. */
@@ -822,7 +820,6 @@ function AppShell({ adapter }: AppProps) {
       // Its page now shows it as the open workspace.
       setManaged((page) => (page?.workspace.id === opened.id ? null : page));
       setExpandedKeys(toExpandedKeys(opened, session));
-      setExplorerResults(null);
       dispatchDocuments({ type: "close", keys: documentsRef.current.documents.map((doc) => doc.key) });
       void restoreSessionTabs(opened, session, restore);
       if (opened.folders.some((entry) => entry.folder?.accessMode === "fallback")) {
@@ -1262,7 +1259,6 @@ function AppShell({ adapter }: AppProps) {
     sessionRestoreRef.current = null;
     setWorkspace(null);
     setExpandedKeys(new Set());
-    setExplorerResults(null);
     dispatchDocuments({ type: "close", keys: documentsRef.current.documents.map((doc) => doc.key) });
     return true;
   }, [confirmUnsavedChangesInAllDocuments, workspaceStore]);
@@ -2548,20 +2544,6 @@ function AppShell({ adapter }: AppProps) {
     setIsSearchShown(false);
   }, []);
   const clearSearchFocus = useCallback(() => setSearchFocus(null), []);
-  const clearExplorerResults = useCallback(() => setExplorerResults(null), []);
-  /** Filters the explorer's tree to search results, or shows the whole tree for null. */
-  const filterExplorer = useCallback((files: readonly FileResult[] | null) => {
-    setExplorerResults(
-      files && new Map(files.map((file) => [documentKey(file.folderId, file.path), file.matches.length])),
-    );
-  }, []);
-  const showResultsInExplorer = useCallback(
-    (files: readonly FileResult[]) => {
-      filterExplorer(files);
-      showExplorer();
-    },
-    [filterExplorer, showExplorer],
-  );
   /**
    * Shows the Search view with focus in its field, searching `text` when it is given, or with `in:`
    * set to `folder`, as an `in:` value names it.
@@ -3249,13 +3231,8 @@ function AppShell({ adapter }: AppProps) {
                     focusRequest={searchFocus}
                     onFocusHandled={clearSearchFocus}
                     onOpen={(file, match) => void handleOpenSearchResult(file, match)}
-                    isShownInExplorer={explorerResults !== null}
-                    onShowInExplorer={showResultsInExplorer}
-                    onExplorerResultsChange={filterExplorer}
                   />
                 }
-                searchResults={explorerResults}
-                onClearSearchResults={clearExplorerResults}
               />
             </ShellReveal>
           )}

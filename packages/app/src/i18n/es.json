@@ -418,15 +418,17 @@
     "needsPermission": "Vista necesita tu permiso para volver a abrir esta carpeta.",
     "unavailable": "No se encuentra esta carpeta. Puede que se haya movido o eliminado.",
     "allowAccess": "Permitir acceso",
-    "locate": "Ubicar…",
-    "showingResults": "Mostrando resultados de la búsqueda",
-    "clearResults": "Limpiar"
+    "locate": "Ubicar…"
   },
   "search": {
     "label": "Buscar",
     "field": "Buscar en archivos",
+    "placeholder": "Palabras o filtros",
+    "intro": "Busca en el contenido de los archivos y en lo que las notas guardan sobre ellos, como títulos y etiquetas.",
+    "syntax": "Sintaxis de búsqueda",
     "refresh": "Actualizar",
-    "showInExplorer": "Mostrar en el Explorador",
+    "viewAsTree": "Ver como árbol",
+    "viewAsList": "Ver como lista",
     "sort": "Ordenar",
     "sortBy": {
       "relevance": "Relevancia",
@@ -455,7 +457,6 @@
     },
     "readOnly": "Solo lectura",
     "examples": {
-      "intro": "Busca en el contenido de los archivos y en lo que las notas guardan sobre ellos, como títulos y etiquetas.",
       "phrase": {
         "query": "\"reunión semanal\"",
         "label": "Estas palabras juntas, en este orden"
@@ -479,7 +480,10 @@
     },
     "filters": {
       "label": "Filtros",
-      "isSet": "Hay un filtro aplicado",
+      "setCount": {
+        "one": "{count, number} filtro aplicado",
+        "other": "{count, number} filtros aplicados"
+      },
       "folders": "Carpetas",
       "filterFolders": "Filtrar carpetas",
       "type": "Tipo",

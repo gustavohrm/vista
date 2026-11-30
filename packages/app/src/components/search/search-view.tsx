@@ -22,12 +22,16 @@ import type { WorkspaceSearch } from "../../state/use-workspace-search";
 import { Tooltip } from "../feedback/tooltip";
 import { FileIcon } from "../layout/file-icon";
 import { Menu, MENU_SEPARATOR, type MenuEntry } from "../menu/menu";
-import { hasPanelFilter, SearchFilters } from "./search-filters";
+import { countPanelFilters, SearchFilters } from "./search-filters";
 
 /** How long typing pauses before the query runs; Enter runs it at once. */
 export const SEARCH_DELAY_MS = 250;
-/** Each row's height; the list draws only the rows on screen, so every row has the same one. */
+/** Each row's height; the list draws only the rows on screen, so it places each from these heights. */
 const ROW_PX = 22;
+/** The space above each file after the first in the list, which sets the files apart. */
+const FILE_GAP_PX = 8;
+/** How far each level of the tree is indented. */
+const INDENT_PX = 12;
 /** Rows drawn above and below the visible ones, so a fast scroll doesn't show a gap. */
 const OVERSCAN_ROWS = 10;
 /** Rows drawn before the list has been measured, as in a test environment that has no layout. */
@@ -55,9 +59,13 @@ export interface SearchFocusRequest {
   folder?: string;
 }
 
+/** How the results are laid out: files one after another, or in their folders. */
+type ResultLayout = "list" | "tree";
+
 type Row =
-  | { kind: "file"; id: string; file: FileResult; isCollapsed: boolean }
-  | { kind: "match"; id: string; file: FileResult; match: FieldMatch; fileId: string };
+  | { kind: "folder"; id: string; depth: number; parentId: string | null; name: string; isCollapsed: boolean }
+  | { kind: "file"; id: string; depth: number; parentId: string | null; file: FileResult; isCollapsed: boolean }
+  | { kind: "match"; id: string; depth: number; parentId: string; file: FileResult; match: FieldMatch };
 
 interface SearchViewProps {
   search: Pick<
@@ -83,22 +91,15 @@ interface SearchViewProps {
   onFocusHandled: () => void;
   /** Opens a file at a match, or in its default view when `match` is null or has no place in the file. */
   onOpen: (file: FileResult, match: FieldMatch | null) => void;
-  /** Whether the explorer's tree is filtered to the results, which then follow the query. */
-  isShownInExplorer: boolean;
-  /** Filters the explorer's tree to the results and goes to it, from **Show in Explorer**. */
-  onShowInExplorer: (files: readonly FileResult[]) => void;
-  /**
-   * Gives the explorer's filtered tree the results as they change, without leaving the view; null once
-   * the query is emptied, which shows the whole tree again.
-   */
-  onExplorerResultsChange: (files: readonly FileResult[] | null) => void;
 }
 
 /**
- * The Search view, as `docs/specs/search.md`, "The Search view", describes: the field and its
- * toggles, the hints that say a query's mistakes, a summary with the Sort control, the results
- * grouped by file, and a footer that counts what the index skipped. The query runs as typing
- * pauses, and again in place each time the index changes, so the results follow a save.
+ * The Search view, as `docs/specs/search.md`, "The Search view", describes: the title with the
+ * syntax help, the buttons that lay out the results, show the Filters panel, and refresh; the field
+ * and its toggles, the hints that say a query's mistakes, a summary with the Sort control, the
+ * results as a list of files or in their folders, and a footer that counts what the index skipped.
+ * The query runs as typing pauses, and again in place each time the index changes, so the results
+ * follow a save.
  *
  * @param props - SearchView properties.
  * @returns The view's content, for the explorer's column.
@@ -117,9 +118,6 @@ export function SearchView({
   focusRequest,
   onFocusHandled,
   onOpen,
-  isShownInExplorer,
-  onShowInExplorer,
-  onExplorerResultsChange,
 }: SearchViewProps) {
   const locale = useLocale();
   const [text, setText] = useState("");
@@ -128,9 +126,11 @@ export function SearchView({
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [isFiltersShown, setIsFiltersShown] = useState(false);
+  const [layout, setLayout] = useState<ResultLayout>("list");
   const filtersId = useId();
   const fieldRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const filtersButtonRef = useRef<HTMLButtonElement>(null);
 
   const searchRef = useRef(search.search);
   searchRef.current = search.search;
@@ -162,7 +162,7 @@ export function SearchView({
   const togglesRef = useRef(toggles);
   togglesRef.current = toggles;
 
-  // Typing searches once it pauses; a new query starts with every file open.
+  // Typing searches once it pauses; a new query starts with every row open.
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const searchSoon = (query: string) => {
     clearTimeout(typingTimerRef.current);
@@ -212,7 +212,11 @@ export function SearchView({
 
   const results = answer?.outcome.kind === "results" ? answer.outcome : null;
   const files = useMemo(() => sortResults(results?.files ?? [], sort), [results, sort]);
-  const rows = useMemo(() => buildRows(files, collapsed), [files, collapsed]);
+  const rows = useMemo(
+    () => (layout === "tree" ? buildTreeRows(files, folders, collapsed) : buildListRows(files, collapsed)),
+    [files, folders, collapsed, layout],
+  );
+  const tops = useMemo(() => rowTops(rows, layout), [rows, layout]);
   const highlightedIndex = rows.findIndex((row) => row.id === highlightedId);
 
   const isCreatedAsked = useMemo(() => {
@@ -228,38 +232,36 @@ export function SearchView({
   const hints = isEmpty ? [] : describeHints(answer, isCreatedAsked);
   const summary = isEmpty ? null : describeSummary(results, isSearching);
   const footer = describeFooter(search, closedFolders, maxOpenSizeMb, locale);
-
-  const isFilterMarked = !isFiltersShown && hasPanelFilter(text);
-
-  // While the explorer shows the results, it follows them, and an emptied query shows the whole tree.
-  const onExplorerResultsChangeRef = useRef(onExplorerResultsChange);
-  onExplorerResultsChangeRef.current = onExplorerResultsChange;
-  useEffect(() => {
-    if (!isShownInExplorer) {
-      return;
-    }
-    if (isEmpty) {
-      onExplorerResultsChangeRef.current(null);
-    } else if (results !== null) {
-      onExplorerResultsChangeRef.current(results.files);
-    } else if (answer?.outcome.kind === "invalid-regex") {
-      // Nothing is searched, so the tree holds no results rather than the last query's.
-      onExplorerResultsChangeRef.current([]);
-    }
-  }, [answer, isEmpty, isShownInExplorer, results]);
+  const hasResults = !isEmpty && files.length > 0;
+  const filterCount = countPanelFilters(text);
 
   const toggle = (name: keyof SearchToggles) => onTogglesChange({ ...toggles, [name]: !toggles[name] });
 
-  const toggleCollapsed = (fileId: string) =>
+  const toggleCollapsed = (id: string) =>
     setCollapsed((previous) => {
       const next = new Set(previous);
-      if (!next.delete(fileId)) {
-        next.add(fileId);
+      if (!next.delete(id)) {
+        next.add(id);
       }
       return next;
     });
 
-  const openRow = (row: Row) => onOpen(row.file, row.kind === "match" ? row.match : null);
+  const collapseAll = () =>
+    setCollapsed(
+      new Set(
+        (layout === "tree" ? buildTreeRows(files, folders, new Set()) : buildListRows(files, new Set()))
+          .filter((row) => row.kind !== "match")
+          .map((row) => row.id),
+      ),
+    );
+
+  const chooseRow = (row: Row) => {
+    if (row.kind === "folder") {
+      toggleCollapsed(row.id);
+    } else {
+      onOpen(row.file, row.kind === "match" ? row.match : null);
+    }
+  };
 
   const highlight = (index: number) => {
     const row = rows[index];
@@ -268,8 +270,8 @@ export function SearchView({
     }
     setHighlightedId(row.id);
     const list = listRef.current;
-    if (list) {
-      const top = index * ROW_PX;
+    const top = tops[index];
+    if (list && top !== undefined) {
       if (top < list.scrollTop) {
         list.scrollTop = top;
       } else if (top + ROW_PX > list.scrollTop + list.clientHeight) {
@@ -291,6 +293,7 @@ export function SearchView({
 
   const handleListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const row = rows[highlightedIndex];
+    const isOpenParent = row !== undefined && row.kind !== "match" && !row.isCollapsed;
     switch (event.key) {
       case "ArrowDown":
         highlight(Math.min(highlightedIndex + 1, rows.length - 1));
@@ -309,14 +312,14 @@ export function SearchView({
         highlight(rows.length - 1);
         break;
       case "ArrowLeft":
-        if (row?.kind === "file" && !row.isCollapsed) {
+        if (isOpenParent) {
           toggleCollapsed(row.id);
-        } else if (row?.kind === "match") {
-          highlight(rows.findIndex((candidate) => candidate.id === row.fileId));
+        } else if (row && row.parentId !== null) {
+          highlight(rows.findIndex((candidate) => candidate.id === row.parentId));
         }
         break;
       case "ArrowRight":
-        if (row?.kind === "file") {
+        if (row !== undefined && row.kind !== "match") {
           if (row.isCollapsed) {
             toggleCollapsed(row.id);
           } else {
@@ -326,7 +329,7 @@ export function SearchView({
         break;
       case "Enter":
         if (row) {
-          openRow(row);
+          chooseRow(row);
         }
         break;
       default:
@@ -335,110 +338,117 @@ export function SearchView({
     event.preventDefault();
   };
 
+  const closeFilters = useCallback((isFocusReturned: boolean) => {
+    setIsFiltersShown(false);
+    if (isFocusReturned) {
+      filtersButtonRef.current?.focus();
+    }
+  }, []);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {/* The title sits as far from the rail's glyphs as the last button's glyph sits from the frame,
+          and the field, summary, and results line up under it. */}
       <div className="flex h-9 flex-none items-center justify-between gap-2 pr-3.5 pl-[7px]">
-        <span className="text-text-muted min-w-0 truncate text-xs font-semibold">{t("search.label")}</span>
+        <div className="flex min-w-0 items-center gap-0.5">
+          <span className="text-text-muted min-w-0 truncate text-xs font-semibold">{t("search.label")}</span>
+          <SyntaxHelp />
+        </div>
         <div className="flex flex-none items-center">
+          {hasResults &&
+            (layout === "list" ? (
+              <ViewButton label={t("search.viewAsTree")} onClick={() => setLayout("tree")}>
+                <i className="ic-list-tree" aria-hidden="true" />
+              </ViewButton>
+            ) : (
+              <ViewButton label={t("search.viewAsList")} onClick={() => setLayout("list")}>
+                <i className="ic-list" aria-hidden="true" />
+              </ViewButton>
+            ))}
+          {hasResults && (
+            <ViewButton label={t("sidebar.collapseAll")} onClick={collapseAll}>
+              <i className="ic-chevrons-down-up" aria-hidden="true" />
+            </ViewButton>
+          )}
+          <FiltersButton
+            buttonRef={filtersButtonRef}
+            panelId={filtersId}
+            isShown={isFiltersShown}
+            count={filterCount}
+            onClick={() => setIsFiltersShown((shown) => !shown)}
+          />
           <ViewButton label={t("search.refresh")} onClick={search.refresh}>
             <i className="ic-refresh-cw" aria-hidden="true" />
-          </ViewButton>
-          <ViewButton label={t("sidebar.collapseAll")} onClick={() => setCollapsed(new Set(files.map(fileIdOf)))}>
-            <i className="ic-chevrons-down-up" aria-hidden="true" />
           </ViewButton>
         </div>
       </div>
 
-      {/* Held to part of the column, the Filters panel scrolling inside it, so the results stay in view. */}
-      <search className="flex max-h-[60%] min-h-0 flex-none flex-col gap-1 px-2 pb-1" aria-label={t("search.label")}>
-        <div className={FIELD_CLASS}>
-          <input
-            ref={fieldRef}
-            type="text"
-            aria-label={t("search.field")}
-            aria-invalid={answer?.outcome.kind === "invalid-regex" || undefined}
-            placeholder={t("search.label")}
-            value={text}
-            onChange={(event) => {
-              setText(event.target.value);
-              searchSoon(event.target.value);
-            }}
-            onKeyDown={handleFieldKeyDown}
-            className="ipt min-w-0 flex-1 text-[13px]"
-          />
-          <ToggleButton
-            label={t("findBar.matchCase")}
-            pressed={isMatchCase}
-            onClick={() => toggle("isMatchCase")}
-            icon={<i className="ic-case-sensitive" aria-hidden="true" />}
-          />
-          <ToggleButton
-            label={t("findBar.matchWholeWord")}
-            pressed={isWholeWord}
-            onClick={() => toggle("isWholeWord")}
-            icon={<i className="ic-whole-word" aria-hidden="true" />}
-          />
-          <ToggleButton
-            label={t("findBar.useRegex")}
-            pressed={isRegex}
-            onClick={() => toggle("isRegex")}
-            icon={<i className="ic-regex" aria-hidden="true" />}
-          />
-        </div>
-        <div className="flex items-center">
-          <button
-            type="button"
-            aria-expanded={isFiltersShown}
-            aria-controls={isFiltersShown ? filtersId : undefined}
-            aria-describedby={isFilterMarked ? `${filtersId}-set` : undefined}
-            onClick={() => setIsFiltersShown((shown) => !shown)}
-            className="text-text-muted hover:bg-hover hover:text-text relative flex h-6 items-center gap-1 rounded-[4px] px-1.5 text-xs leading-[18px]"
-          >
-            <i className="ic-list-filter text-sm" aria-hidden="true" />
-            {t("search.filters.label")}
-            {isFilterMarked && <span aria-hidden="true" className="bg-action size-1.5 flex-none rounded-full" />}
-          </button>
-          {isFilterMarked && (
-            <span id={`${filtersId}-set`} className="visually-hidden">
-              {t("search.filters.isSet")}
-            </span>
-          )}
-        </div>
-        {isFiltersShown && (
-          <div className="min-h-0 overflow-y-auto">
-            <SearchFilters
-              id={filtersId}
-              text={text}
-              onTextChange={(next) => {
-                setText(next);
-                searchSoon(next);
+      <search className="flex flex-none flex-col gap-1 pr-3.5 pb-1 pl-[7px]" aria-label={t("search.label")}>
+        {/* The Filters panel floats below the field, over the results, so showing it moves nothing. */}
+        <div className="relative">
+          <div className={FIELD_CLASS}>
+            <input
+              ref={fieldRef}
+              type="text"
+              aria-label={t("search.field")}
+              aria-invalid={answer?.outcome.kind === "invalid-regex" || undefined}
+              placeholder={t("search.placeholder")}
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+                searchSoon(event.target.value);
               }}
-              folderPaths={folderPaths}
-              canTellCreated={canTellCreated}
+              onKeyDown={handleFieldKeyDown}
+              className="ipt min-w-0 flex-1 text-[13px]"
+            />
+            <ToggleButton
+              label={t("findBar.matchCase")}
+              pressed={isMatchCase}
+              onClick={() => toggle("isMatchCase")}
+              icon={<i className="ic-case-sensitive" aria-hidden="true" />}
+            />
+            <ToggleButton
+              label={t("findBar.matchWholeWord")}
+              pressed={isWholeWord}
+              onClick={() => toggle("isWholeWord")}
+              icon={<i className="ic-whole-word" aria-hidden="true" />}
+            />
+            <ToggleButton
+              label={t("findBar.useRegex")}
+              pressed={isRegex}
+              onClick={() => toggle("isRegex")}
+              icon={<i className="ic-regex" aria-hidden="true" />}
             />
           </div>
-        )}
-        {isEmpty && !isFiltersShown && <QueryExamples />}
+          {isFiltersShown && (
+            <FiltersPanel buttonRef={filtersButtonRef} onClose={closeFilters}>
+              <SearchFilters
+                id={filtersId}
+                text={text}
+                onTextChange={(next) => {
+                  setText(next);
+                  searchSoon(next);
+                }}
+                folderPaths={folderPaths}
+                canTellCreated={canTellCreated}
+              />
+            </FiltersPanel>
+          )}
+        </div>
+        {isEmpty && <p className="text-text-muted pt-2 text-xs leading-[18px]">{t("search.intro")}</p>}
         {hints.length > 0 && (
-          <ul className="text-text-muted flex flex-col gap-0.5 px-0.5 text-xs leading-[18px]" aria-live="polite">
+          <ul className="text-text-muted flex flex-col gap-0.5 text-xs leading-[18px]" aria-live="polite">
             {hints.map((hint) => (
               <li key={hint}>{hint}</li>
             ))}
           </ul>
         )}
         {summary !== null && (
-          <div className="flex h-7 items-center justify-between gap-2 pl-0.5">
-            <output className="text-text-muted min-w-0 truncate text-xs" aria-live="polite">
+          <div className="flex h-7 items-center justify-between gap-2">
+            <output className="text-text min-w-0 truncate text-xs font-semibold" aria-live="polite">
               {summary}
             </output>
-            <div className="flex flex-none items-center">
-              {results !== null && results.files.length > 0 && (
-                <ViewButton label={t("search.showInExplorer")} onClick={() => onShowInExplorer(results.files)}>
-                  <i className="ic-list-tree" aria-hidden="true" />
-                </ViewButton>
-              )}
-              <SortButton sort={sort} onChange={onSortChange} canTellCreated={canTellCreated} />
-            </div>
+            {hasResults && <SortButton sort={sort} onChange={onSortChange} canTellCreated={canTellCreated} />}
           </div>
         )}
       </search>
@@ -446,18 +456,20 @@ export function SearchView({
       <ResultList
         listRef={listRef}
         rows={rows}
+        tops={tops}
+        layout={layout}
         folders={folders}
         highlightedIndex={highlightedIndex}
         onKeyDown={handleListKeyDown}
         onRowClick={(row, index) => {
           highlight(index);
-          openRow(row);
+          chooseRow(row);
         }}
         onToggle={toggleCollapsed}
       />
 
       {footer.length > 0 && (
-        <footer className="text-text-muted border-line flex flex-none flex-col gap-0.5 border-t px-2.5 py-1.5 text-xs leading-[18px]">
+        <footer className="text-text-muted border-line flex flex-none flex-col gap-0.5 border-t py-1.5 pr-3.5 pl-[7px] text-xs leading-[18px]">
           {footer.map((line) => (
             <p key={line}>{line}</p>
           ))}
@@ -469,21 +481,131 @@ export function SearchView({
 
 const EXAMPLE_KEYS = ["phrase", "exclude", "field", "folder", "modified"] as const;
 
-/** What can be typed, shown while the field is empty, so the filters are found without the panel. */
-function QueryExamples() {
-  return (
-    <div className="flex flex-col gap-2 px-0.5 pt-2 text-xs leading-[18px]">
-      <p className="text-text-muted">{t("search.examples.intro")}</p>
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
+/** The `?` beside the title, whose tooltip shows what can be typed, so the filters are found without the panel. */
+function SyntaxHelp() {
+  const content = (
+    <>
+      <span className="text-text-strong mb-1.5 font-semibold">{t("search.syntax")}</span>
+      <span className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
         {EXAMPLE_KEYS.map((key) => (
-          <div key={key} className="contents">
-            <dt>
-              <code className="text-text font-mono">{t(`search.examples.${key}.query`)}</code>
-            </dt>
-            <dd className="text-text-muted">{t(`search.examples.${key}.label`)}</dd>
-          </div>
+          <span key={key} className="contents">
+            <code className="text-text-strong font-mono">{t(`search.examples.${key}.query`)}</code>
+            <span className="text-text-muted">{t(`search.examples.${key}.label`)}</span>
+          </span>
         ))}
-      </dl>
+      </span>
+    </>
+  );
+  return (
+    <Tooltip text={t("search.syntax")} content={content} position="bottom" className="flex flex-none">
+      {(bubbleId) => (
+        <button
+          type="button"
+          aria-label={t("search.syntax")}
+          aria-describedby={bubbleId}
+          className="icon-button size-6 rounded-[4px] text-sm"
+        >
+          <i className="ic-circle-help" aria-hidden="true" />
+        </button>
+      )}
+    </Tooltip>
+  );
+}
+
+function FiltersButton({
+  buttonRef,
+  panelId,
+  isShown,
+  count,
+  onClick,
+}: {
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  panelId: string;
+  isShown: boolean;
+  count: number;
+  onClick: () => void;
+}) {
+  const label = t("search.filters.label");
+  const countId = `${panelId}-count`;
+  return (
+    <Tooltip text={label} position="bottom" className="flex flex-none">
+      {(bubbleId) => (
+        <button
+          ref={buttonRef}
+          type="button"
+          aria-label={label}
+          aria-expanded={isShown}
+          aria-controls={isShown ? panelId : undefined}
+          aria-describedby={count > 0 ? `${bubbleId} ${countId}` : bubbleId}
+          onClick={onClick}
+          className={`icon-button relative size-7 text-base ${isShown ? "bg-selected text-text" : ""}`}
+        >
+          <i className="ic-list-filter" aria-hidden="true" />
+          {count > 0 && (
+            <span
+              aria-hidden="true"
+              className="bg-action text-action-text absolute top-0 right-0 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-0.5 text-[10px] leading-none font-semibold tabular-nums"
+            >
+              {count}
+            </span>
+          )}
+          {count > 0 && (
+            <span id={countId} className="visually-hidden">
+              {t("search.filters.setCount", { count })}
+            </span>
+          )}
+        </button>
+      )}
+    </Tooltip>
+  );
+}
+
+/**
+ * The floating surface the Filters panel shows in, below the field. It takes focus as it opens, and
+ * Escape or a press outside it, its button, and the field closes it. The field stays out of that,
+ * so a filter typed there checks its box while the panel shows.
+ */
+function FiltersPanel({
+  buttonRef,
+  onClose,
+  children,
+}: {
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  onClose: (isFocusReturned: boolean) => void;
+  children: ReactNode;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    panelRef.current?.querySelector<HTMLElement>("input, select, button")?.focus();
+  }, []);
+
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      // The panel's parent holds the field too.
+      if (target && (panelRef.current?.parentElement?.contains(target) || buttonRef.current?.contains(target))) {
+        return;
+      }
+      onClose(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [buttonRef, onClose]);
+
+  return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape closes the panel from any control in it
+    <div
+      ref={panelRef}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          onClose(true);
+        }
+      }}
+      className="vista-pop card soft floating absolute inset-x-0 top-full z-30 mt-1 max-h-[min(28rem,60vh)] overflow-y-auto p-3 [--ui-radius-surface:8px]"
+    >
+      {children}
     </div>
   );
 }
@@ -491,19 +613,131 @@ function QueryExamples() {
 /** A file's id among the rows, which its folder and path make unique. */
 const fileIdOf = (file: FileResult) => `${file.folderId}\u0000${file.path}`;
 
-function buildRows(files: readonly FileResult[], collapsed: ReadonlySet<string>): Row[] {
+function pushFile(
+  rows: Row[],
+  file: FileResult,
+  depth: number,
+  parentId: string | null,
+  collapsed: ReadonlySet<string>,
+) {
+  const fileId = fileIdOf(file);
+  const isCollapsed = collapsed.has(fileId);
+  rows.push({ kind: "file", id: fileId, depth, parentId, file, isCollapsed });
+  if (!isCollapsed) {
+    file.matches.forEach((match, index) =>
+      rows.push({ kind: "match", id: `${fileId}#${index}`, depth: depth + 1, parentId: fileId, file, match }),
+    );
+  }
+}
+
+function buildListRows(files: readonly FileResult[], collapsed: ReadonlySet<string>): Row[] {
   const rows: Row[] = [];
   for (const file of files) {
-    const fileId = fileIdOf(file);
-    const isCollapsed = collapsed.has(fileId);
-    rows.push({ kind: "file", id: fileId, file, isCollapsed });
+    pushFile(rows, file, 0, null, collapsed);
+  }
+  return rows;
+}
+
+interface FolderNode {
+  id: string;
+  name: string;
+  folders: Map<string, FolderNode>;
+  files: FileResult[];
+}
+
+/**
+ * The results in their folders: each folder's subfolders by name, then its files in the order the
+ * results are sorted. The workspace's folders are rows only when it has more than one.
+ */
+function buildTreeRows(
+  files: readonly FileResult[],
+  folders: readonly SearchFolder[],
+  collapsed: ReadonlySet<string>,
+): Row[] {
+  const roots = new Map<string, FolderNode>();
+  for (const file of files) {
+    let root = roots.get(file.folderId);
+    if (root === undefined) {
+      const name = folders.find((folder) => folder.id === file.folderId)?.name ?? "";
+      root = { id: `${file.folderId}\u0000`, name, folders: new Map(), files: [] };
+      roots.set(file.folderId, root);
+    }
+    let node = root;
+    const segments = file.path.split("/").slice(0, -1);
+    segments.forEach((segment, index) => {
+      let child = node.folders.get(segment);
+      if (child === undefined) {
+        child = {
+          id: `${file.folderId}\u0000${segments.slice(0, index + 1).join("/")}/`,
+          name: segment,
+          folders: new Map(),
+          files: [],
+        };
+        node.folders.set(segment, child);
+      }
+      node = child;
+    });
+    node.files.push(file);
+  }
+
+  const rows: Row[] = [];
+  const pushContents = (node: FolderNode, depth: number, parentId: string | null) => {
+    const subfolders = [...node.folders.values()].toSorted((a, b) => a.name.localeCompare(b.name));
+    for (const folder of subfolders) {
+      pushFolder(folder, depth, parentId);
+    }
+    for (const file of node.files) {
+      pushFile(rows, file, depth, parentId, collapsed);
+    }
+  };
+  const pushFolder = (node: FolderNode, depth: number, parentId: string | null) => {
+    const isCollapsed = collapsed.has(node.id);
+    rows.push({ kind: "folder", id: node.id, depth, parentId, name: node.name, isCollapsed });
     if (!isCollapsed) {
-      file.matches.forEach((match, index) =>
-        rows.push({ kind: "match", id: `${fileId}#${index}`, file, match, fileId }),
-      );
+      pushContents(node, depth + 1, node.id);
+    }
+  };
+  const ordered = folders.flatMap((folder) => {
+    const root = roots.get(folder.id);
+    return root === undefined ? [] : [root];
+  });
+  for (const root of ordered) {
+    if (folders.length > 1) {
+      pushFolder(root, 0, null);
+    } else {
+      pushContents(root, 0, null);
     }
   }
   return rows;
+}
+
+/** Where each row starts in the list; in the list layout, each file after the first has space above it. */
+function rowTops(rows: readonly Row[], layout: ResultLayout): number[] {
+  const tops: number[] = [];
+  let top = 0;
+  rows.forEach((row, index) => {
+    if (layout === "list" && row.kind === "file" && index > 0) {
+      top += FILE_GAP_PX;
+    }
+    tops.push(top);
+    top += ROW_PX;
+  });
+  return tops;
+}
+
+/** The first row whose bottom lies below `offset`. */
+function firstRowBelow(tops: readonly number[], offset: number): number {
+  let low = 0;
+  let high = tops.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((tops[middle] ?? 0) + ROW_PX <= offset) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return low;
 }
 
 function describeProblem(problem: QueryProblem): string {
@@ -626,15 +860,27 @@ function fieldLabel(field: string): string | null {
 interface ResultListProps {
   listRef: RefObject<HTMLDivElement | null>;
   rows: readonly Row[];
+  tops: readonly number[];
+  layout: ResultLayout;
   folders: readonly SearchFolder[];
   highlightedIndex: number;
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   onRowClick: (row: Row, index: number) => void;
-  onToggle: (fileId: string) => void;
+  onToggle: (id: string) => void;
 }
 
 /** The results, of which only the rows on screen are drawn, since a search can list 10,000 matches. */
-function ResultList({ listRef, rows, folders, highlightedIndex, onKeyDown, onRowClick, onToggle }: ResultListProps) {
+function ResultList({
+  listRef,
+  rows,
+  tops,
+  layout,
+  folders,
+  highlightedIndex,
+  onKeyDown,
+  onRowClick,
+  onToggle,
+}: ResultListProps) {
   const [scrollTop, setScrollTop] = useState(0);
   const [height, setHeight] = useState(0);
   const idPrefix = useId();
@@ -650,10 +896,11 @@ function ResultList({ listRef, rows, folders, highlightedIndex, onKeyDown, onRow
     return () => observer.disconnect();
   }, [listRef]);
 
-  const first = Math.max(0, Math.floor(scrollTop / ROW_PX) - OVERSCAN_ROWS);
+  const first = Math.max(0, firstRowBelow(tops, scrollTop) - OVERSCAN_ROWS);
   const visibleCount = height > 0 ? Math.ceil(height / ROW_PX) + 2 * OVERSCAN_ROWS : UNMEASURED_ROWS;
   const shown = rows.slice(first, first + visibleCount);
   const folderNames = new Map(folders.map((folder) => [folder.id, folder.name]));
+  const totalHeight = rows.length === 0 ? 0 : (tops.at(-1) ?? 0) + ROW_PX;
 
   return (
     <div
@@ -664,9 +911,9 @@ function ResultList({ listRef, rows, folders, highlightedIndex, onKeyDown, onRow
       aria-activedescendant={highlightedIndex >= 0 ? `${idPrefix}-${highlightedIndex}` : undefined}
       onKeyDown={onKeyDown}
       onScroll={(event: UIEvent<HTMLDivElement>) => setScrollTop(event.currentTarget.scrollTop)}
-      className="relative min-h-0 flex-1 overflow-y-auto px-1 pb-2 focus-visible:outline-none"
+      className="relative min-h-0 flex-1 overflow-y-auto pr-2.5 pb-2 pl-1 focus-visible:outline-none"
     >
-      <div style={{ height: rows.length * ROW_PX }} className="relative">
+      <div style={{ height: totalHeight }} className="relative">
         {shown.map((row, offset) => {
           const index = first + offset;
           const isHighlighted = index === highlightedIndex;
@@ -678,20 +925,25 @@ function ResultList({ listRef, rows, folders, highlightedIndex, onKeyDown, onRow
               key={row.id}
               id={`${idPrefix}-${index}`}
               role="treeitem"
-              aria-level={row.kind === "file" ? 1 : 2}
-              aria-expanded={row.kind === "file" ? !row.isCollapsed : undefined}
+              aria-level={row.depth + 1}
+              aria-expanded={row.kind === "match" ? undefined : !row.isCollapsed}
               aria-selected={isHighlighted}
               onClick={() => onRowClick(row, index)}
-              style={{ top: index * ROW_PX, height: ROW_PX }}
+              style={{ top: tops[index], height: ROW_PX, paddingLeft: rowIndent(row) }}
               className={`absolute inset-x-0 flex cursor-pointer items-center gap-1.5 rounded-md pr-2 text-[13px] leading-5 ${
                 isHighlighted ? "bg-selected text-text-strong" : "text-text hover:bg-hover"
               }`}
             >
-              {row.kind === "file" ? (
-                <FileRow row={row} folderName={folderNames.get(row.file.folderId) ?? ""} onToggle={onToggle} />
-              ) : (
-                <MatchRow match={row.match} />
+              {row.kind === "folder" && <FolderRow row={row} onToggle={onToggle} />}
+              {row.kind === "file" && (
+                <FileRow
+                  row={row}
+                  folderName={folders.length > 1 ? (folderNames.get(row.file.folderId) ?? "") : ""}
+                  isLocationShown={layout === "list"}
+                  onToggle={onToggle}
+                />
               )}
+              {row.kind === "match" && <MatchRow match={row.match} />}
             </div>
           );
         })}
@@ -700,46 +952,77 @@ function ResultList({ listRef, rows, folders, highlightedIndex, onKeyDown, onRow
   );
 }
 
+/** A row's indent: a match lines up under its file's name, one level in from the file's chevron. */
+function rowIndent(row: Row): number {
+  return (row.kind === "match" ? row.depth - 1 : row.depth) * INDENT_PX;
+}
+
+function Chevron({ id, isCollapsed, onToggle }: { id: string; isCollapsed: boolean; onToggle: (id: string) => void }) {
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-hidden="true"
+      // Focus stays on the tree, which points at its rows, rather than on a button screen readers don't see.
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={(event) => {
+        event.stopPropagation();
+        onToggle(id);
+      }}
+      className="text-text-faint flex size-5 flex-none items-center justify-center"
+    >
+      <span className={`flex transition-transform duration-100 ${isCollapsed ? "" : "rotate-90"}`}>
+        <i className="ic-chevron-right text-sm" aria-hidden="true" />
+      </span>
+    </button>
+  );
+}
+
+function FolderRow({ row, onToggle }: { row: Extract<Row, { kind: "folder" }>; onToggle: (id: string) => void }) {
+  return (
+    <>
+      <Chevron id={row.id} isCollapsed={row.isCollapsed} onToggle={onToggle} />
+      {row.isCollapsed ? (
+        <i className="ic-folder text-text-faint flex-none text-sm" aria-hidden="true" />
+      ) : (
+        <i className="ic-folder-open text-text-faint flex-none text-sm" aria-hidden="true" />
+      )}
+      <span className="min-w-0 truncate">{row.name}</span>
+    </>
+  );
+}
+
 function FileRow({
   row,
   folderName,
+  isLocationShown,
   onToggle,
 }: {
   row: Extract<Row, { kind: "file" }>;
+  /** The workspace folder's name, which the location starts with when the workspace has more than one; else empty. */
   folderName: string;
-  onToggle: (fileId: string) => void;
+  /** Whether the row names the file's folders, which the tree shows above it instead. */
+  isLocationShown: boolean;
+  onToggle: (id: string) => void;
 }) {
   const { file } = row;
   const slash = file.path.lastIndexOf("/");
   const name = file.path.slice(slash + 1);
   const dot = name.lastIndexOf(".");
   const extension = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
-  const location = [folderName, ...(slash > 0 ? file.path.slice(0, slash).split("/") : [])].filter(Boolean).join(" / ");
+  const location = isLocationShown
+    ? [folderName, ...(slash > 0 ? file.path.slice(0, slash).split("/") : [])].filter(Boolean).join(" / ")
+    : "";
   return (
     <>
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-hidden="true"
-        // Focus stays on the tree, which points at its rows, rather than on a button screen readers don't see.
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={(event) => {
-          event.stopPropagation();
-          onToggle(row.id);
-        }}
-        className="text-text-faint flex size-5 flex-none items-center justify-center"
-      >
-        <span className={`flex transition-transform duration-100 ${row.isCollapsed ? "" : "rotate-90"}`}>
-          <i className="ic-chevron-right text-sm" aria-hidden="true" />
-        </span>
-      </button>
+      <Chevron id={row.id} isCollapsed={row.isCollapsed} onToggle={onToggle} />
       <FileIcon extension={extension} className="text-text-faint flex-none text-sm" />
       {/* The folders give way before the name, from their start, since the nearest folder tells files apart;
           the name shrinks only past the row's width. */}
       <span className="flex min-w-0 items-baseline overflow-hidden whitespace-nowrap">
         {/* The name and folders in the width Read-only leaves, so the name's own limit is that width. */}
         <span className="flex min-w-0 items-baseline overflow-hidden">
-          <span className="max-w-full flex-none truncate">{name}</span>
+          <span className="max-w-full flex-none truncate font-medium">{name}</span>
           {location !== "" && (
             // Right to left only so the cut and its ellipsis fall at the start; the text inside stays left to right.
             <span className="text-text-faint ml-1.5 min-w-0 shrink-[100] overflow-hidden text-xs text-ellipsis [direction:rtl]">
@@ -760,31 +1043,37 @@ function FileRow({
 function MatchRow({ match }: { match: FieldMatch }) {
   const { text, from, to, isTrimmed } = match.preview;
   const label = fieldLabel(match.field);
+  const line = match.location?.kind === "text" ? match.location.line : null;
   const before = `${isTrimmed ? "…" : ""}${text.slice(0, from)}`;
   const lead = before.trimEnd();
-  // When the line doesn't fit, the text after the match gives way first, then the text before it, cut
-  // from its start, so the match stays in view: the preview keeps more before it than a narrow column fits.
-  // The match itself shrinks only past the row's width, since a fraction of a pixel less shows its ellipsis.
-  // The parts are hidden from assistive technology, which reads the line once, whole: a name built from
-  // the parts drops the space kept in a part of its own.
+  // When the line doesn't fit, the text after the match gives way first: it takes only the room the
+  // rest leaves. Then the text before it gives way, cut from its start, so the match stays in view.
+  // The match itself shrinks only past the row's width,
+  // since a fraction of a pixel less shows its ellipsis. The parts are hidden from assistive
+  // technology, which reads the line once, whole: a name built from the parts drops the space kept in
+  // a part of its own.
   return (
     <>
-      <span aria-hidden="true" className="flex min-w-0 items-baseline overflow-hidden pl-[26px] whitespace-pre">
+      {/* The line number, in the width of the chevron and the file's icon, so the text lines up under the file's name. */}
+      <span aria-hidden="true" className="text-text-faint w-10 flex-none text-right text-[11px] tabular-nums">
+        {line?.toLocaleString()}
+      </span>
+      <span aria-hidden="true" className="flex min-w-0 items-baseline overflow-hidden whitespace-pre">
         {label !== null && <span className="text-text-faint mr-1.5 flex-none text-xs">{label}</span>}
         {/* The line in the width the label leaves, so the match's own limit is that width and not the row's. */}
-        <span className="flex min-w-0 items-baseline overflow-hidden">
+        <span className="text-text-secondary flex min-w-0 items-baseline overflow-hidden">
           {lead !== "" && (
             // Right to left only so the cut and its ellipsis fall at the start; the text inside stays left to right.
-            <span className="min-w-0 shrink-[100] overflow-hidden text-ellipsis [direction:rtl]">
+            <span className="min-w-0 overflow-hidden text-ellipsis [direction:rtl]">
               <span dir="ltr">{lead}</span>
             </span>
           )}
           {/* Outside the right-to-left part, whose line-end spaces the bidi rules would move to its far side. */}
           {before.length > lead.length && <span className="flex-none">{before.slice(lead.length)}</span>}
-          <mark className="bg-highlight-soft text-text-strong max-w-full flex-none overflow-hidden rounded-[2px] text-ellipsis">
+          <mark className="bg-highlight text-text-strong max-w-full flex-none overflow-hidden rounded-[2px] text-ellipsis">
             {text.slice(from, to)}
           </mark>
-          <span className="min-w-0 shrink-[10000] overflow-hidden text-ellipsis">{text.slice(to)}</span>
+          <span className="min-w-0 flex-1 basis-0 overflow-hidden text-ellipsis">{text.slice(to)}</span>
         </span>
       </span>
       <span className="visually-hidden">{`${label === null ? "" : `${label} `}${before}${text.slice(from)}`}</span>
@@ -826,32 +1115,27 @@ function SortButton({
       onSelect: () => onChange({ ...sort, isReversed: !sort.isReversed }),
     },
   ];
-  const label = `${t("search.sort")}: ${labels[sort.key]}`;
   return (
     <>
-      <Tooltip text={label} position="bottom" className="flex flex-none">
-        {(bubbleId) => (
-          <button
-            ref={setButton}
-            type="button"
-            aria-label={label}
-            aria-haspopup="menu"
-            aria-expanded={anchor !== null}
-            aria-describedby={bubbleId}
-            onClick={() => {
-              if (anchor || !button) {
-                setAnchor(null);
-                return;
-              }
-              const rect = button.getBoundingClientRect();
-              setAnchor({ x: rect.left, y: rect.bottom + MENU_GAP_PX });
-            }}
-            className="icon-button size-6 text-[15px]"
-          >
-            <i className="ic-arrow-down-wide-narrow" aria-hidden="true" />
-          </button>
-        )}
-      </Tooltip>
+      <button
+        ref={setButton}
+        type="button"
+        aria-label={`${t("search.sort")}: ${labels[sort.key]}`}
+        aria-haspopup="menu"
+        aria-expanded={anchor !== null}
+        onClick={() => {
+          if (anchor || !button) {
+            setAnchor(null);
+            return;
+          }
+          const rect = button.getBoundingClientRect();
+          setAnchor({ x: rect.left, y: rect.bottom + MENU_GAP_PX });
+        }}
+        className="text-text-muted hover:bg-hover hover:text-text -mr-1.5 flex h-6 flex-none items-center gap-0.5 rounded-[4px] pr-1 pl-1.5 text-xs leading-[18px]"
+      >
+        {labels[sort.key]}
+        <i className="ic-chevron-down text-sm" aria-hidden="true" />
+      </button>
       {anchor && (
         <Menu
           label={t("search.sort")}
