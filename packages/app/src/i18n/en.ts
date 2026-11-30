@@ -436,11 +436,14 @@ const en = {
     unavailable: "This folder can't be found. It may have been moved or deleted.",
     allowAccess: "Allow access",
     locate: "Locate…",
+    showingResults: "Showing search results",
+    clearResults: "Clear",
   },
   search: {
     label: "Search",
     field: "Search files",
     refresh: "Refresh",
+    showInExplorer: "Show in Explorer",
     sort: "Sort",
     sortBy: {
       relevance: "Relevance",

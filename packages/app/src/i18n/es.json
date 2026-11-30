@@ -418,12 +418,15 @@
     "needsPermission": "Vista necesita tu permiso para volver a abrir esta carpeta.",
     "unavailable": "No se encuentra esta carpeta. Puede que se haya movido o eliminado.",
     "allowAccess": "Permitir acceso",
-    "locate": "Ubicar…"
+    "locate": "Ubicar…",
+    "showingResults": "Mostrando resultados de la búsqueda",
+    "clearResults": "Limpiar"
   },
   "search": {
     "label": "Buscar",
     "field": "Buscar en archivos",
     "refresh": "Actualizar",
+    "showInExplorer": "Mostrar en el Explorador",
     "sort": "Ordenar",
     "sortBy": {
       "relevance": "Relevancia",

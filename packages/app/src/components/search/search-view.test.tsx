@@ -72,6 +72,9 @@ function renderView(overrides: Partial<SearchViewProps> = {}, answer: SearchAnsw
     focusRequest: null,
     onFocusHandled: vi.fn(),
     onOpen: vi.fn(),
+    isShownInExplorer: false,
+    onShowInExplorer: vi.fn(),
+    onExplorerResultsChange: vi.fn(),
     ...overrides,
   };
   const rendered = render(<SearchView {...props} />);
@@ -271,6 +274,57 @@ describe("SearchView", () => {
     rerenderWith({ canTellCreated: false });
     await user.click(screen.getByRole("button", { name: "Sort: Relevance" }));
     expect(screen.queryByRole("menuitemradio", { name: "Created" })).not.toBeInTheDocument();
+  });
+});
+
+describe("SearchView Show in Explorer", () => {
+  const showInExplorer = () => screen.queryByRole("button", { name: "Show in Explorer" });
+
+  it("is offered once there are results, and passes them on", async () => {
+    const user = userEvent.setup();
+    const { props } = renderView();
+    expect(showInExplorer()).not.toBeInTheDocument();
+
+    await user.type(field(), "plan{Enter}");
+    await user.click(await screen.findByRole("button", { name: "Show in Explorer" }));
+
+    expect(props.onShowInExplorer).toHaveBeenCalledWith(FILES);
+  });
+
+  it("isn't offered when nothing matches", async () => {
+    const user = userEvent.setup();
+    renderView({}, answerOf([]));
+
+    await user.type(field(), "plan{Enter}");
+
+    expect(await screen.findByText("No results")).toBeInTheDocument();
+    expect(showInExplorer()).not.toBeInTheDocument();
+  });
+
+  it("passes the results on as they change only while the explorer shows them, and null once emptied", async () => {
+    const user = userEvent.setup();
+    const { props, rerenderWith } = renderView();
+    await user.type(field(), "plan{Enter}");
+    await screen.findByText("3 results in 2 files");
+    expect(props.onExplorerResultsChange).not.toHaveBeenCalled();
+
+    rerenderWith({ isShownInExplorer: true });
+    expect(props.onExplorerResultsChange).toHaveBeenLastCalledWith(FILES);
+
+    await user.clear(field());
+    expect(props.onExplorerResultsChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("passes no files on for an invalid regular expression, so the explorer drops the last results", async () => {
+    const user = userEvent.setup();
+    const { props } = renderView(
+      { isShownInExplorer: true },
+      { problems: [], outcome: { kind: "invalid-regex" }, isTimedOut: false },
+    );
+
+    await user.type(field(), "(plan{Enter}");
+
+    await waitFor(() => expect(props.onExplorerResultsChange).toHaveBeenLastCalledWith([]));
   });
 });
 
