@@ -32,7 +32,8 @@ interface ExplorerResizeHandleProps {
  */
 export function ExplorerResizeHandle({ width, onResize, onCommit }: ExplorerResizeHandleProps) {
   // A narrow window shows less than the stored width; the edge starts from, and announces, what is shown.
-  const shownWidth = Math.min(width, maxWidth());
+  // The handlers read it afresh, since the window can narrow without a render.
+  const shownWidth = () => Math.min(width, maxWidth());
   const drag = useRef<{ startX: number; startWidth: number; width: number } | null>(null);
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -42,7 +43,8 @@ export function ExplorerResizeHandle({ width, onResize, onCommit }: ExplorerResi
     // Keeps the drag from selecting text in the document beside the column.
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { startX: event.clientX, startWidth: shownWidth, width: shownWidth };
+    const startWidth = shownWidth();
+    drag.current = { startX: event.clientX, startWidth, width: startWidth };
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -70,7 +72,7 @@ export function ExplorerResizeHandle({ width, onResize, onCommit }: ExplorerResi
       return;
     }
     event.preventDefault();
-    onCommit(clampWidth(shownWidth + step));
+    onCommit(clampWidth(shownWidth() + step));
   };
 
   return (
@@ -79,7 +81,7 @@ export function ExplorerResizeHandle({ width, onResize, onCommit }: ExplorerResi
       role="separator"
       aria-orientation="vertical"
       aria-label={t("sidebar.resize")}
-      aria-valuenow={shownWidth}
+      aria-valuenow={shownWidth()}
       aria-valuemin={MIN_EXPLORER_WIDTH}
       aria-valuemax={maxWidth()}
       tabIndex={0}

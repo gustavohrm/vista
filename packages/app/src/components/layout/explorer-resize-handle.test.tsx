@@ -63,6 +63,21 @@ describe("ExplorerResizeHandle", () => {
     expect(onCommit).toHaveBeenLastCalledWith(344);
   });
 
+  it("moves from the width shown after the window narrows, before any render", async () => {
+    const user = userEvent.setup();
+    const innerWidth = vi.spyOn(window, "innerWidth", "get").mockReturnValue(1200);
+    const { handle, onResize, onCommit } = renderHandle(480);
+
+    innerWidth.mockReturnValue(900);
+    handle.focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(onCommit).toHaveBeenLastCalledWith(344);
+
+    fireEvent.pointerDown(handle, { button: 0, clientX: 480, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 470, pointerId: 1 });
+    expect(onResize).toHaveBeenLastCalledWith(350);
+  });
+
   it("follows a drag and keeps the width only once it ends", () => {
     const { handle, onResize, onCommit } = renderHandle(256);
 
