@@ -2403,6 +2403,9 @@ function AppShell({ adapter }: AppProps) {
   /** Opens each of several search results' files in a tab, asking first past `MAX_TABS_UNASKED`. */
   const handleOpenSearchResults = useCallback(
     async (files: FileResult[]) => {
+      // The folders the results came from, so a folder closed or replaced while the batch runs, or while the
+      // question shows, stops it rather than opening a file of the same path in another folder.
+      const folders = files.map((file) => readyFolder(file.folderId));
       if (
         files.length > MAX_TABS_UNASKED &&
         !(await toast.confirm({
@@ -2415,14 +2418,18 @@ function AppShell({ adapter }: AppProps) {
       if (!isDesktopViewport()) {
         setIsSidebarOpen(false);
       }
-      for (const file of files) {
+      for (const [index, file] of files.entries()) {
+        const folder = folders[index];
+        if (!folder || !isStillOpen(folder)) {
+          return;
+        }
         // One at a time, so the tabs open in the results' order; a file that fails has been reported, and the
         // rest still open.
         // oxlint-disable-next-line eslint/no-await-in-loop -- the order of the tabs follows the results
         await handleSelectFile({ folderId: file.folderId, path: file.path });
       }
     },
-    [handleSelectFile, toast],
+    [handleSelectFile, isStillOpen, readyFolder, toast],
   );
 
   const saveAllDocuments = useCallback(async () => {

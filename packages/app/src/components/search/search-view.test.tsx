@@ -490,6 +490,43 @@ describe("SearchView", () => {
     expect(props.onOpenFiles).not.toHaveBeenCalled();
   });
 
+  it("leaves a dismissed row out of the selection, so Enter then chooses the highlighted row", async () => {
+    const user = userEvent.setup();
+    const { props } = renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+    const rows = () => within(results()).getAllByRole("treeitem");
+
+    await user.keyboard("{Control>}");
+    await user.click(rows()[4]!);
+    await user.keyboard("{/Control}{Delete}");
+    // todo.md left with its only match, so the last row still shown takes the highlight.
+    expect(within(results()).getByRole("treeitem", { selected: true })).toHaveTextContent("the plan is set");
+    await user.keyboard("{Enter}");
+    expect(props.onOpen).toHaveBeenLastCalledWith(FILES[0], FILES[0]!.matches[1]);
+    expect(props.onOpenFiles).not.toHaveBeenCalled();
+  });
+
+  it("opens the selected files in the order the tree shows them, folders first", async () => {
+    const user = userEvent.setup();
+    const { props } = renderView({}, answerOf([FILES[1]!, FILES[0]!]));
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+    await user.click(screen.getByRole("button", { name: "View as Tree" }));
+    const rows = () => within(results()).getAllByRole("treeitem");
+    expect(rows()[0]).toHaveTextContent(/^notes/u);
+
+    await user.click(rows()[0]!);
+    await user.keyboard("{Control>}");
+    await user.click(rows()[0]!);
+    await user.keyboard("{/Control}");
+    await user.click(within(results()).getByRole("treeitem", { name: /^todo\.md/u }));
+    await user.keyboard("{Control>}");
+    await user.click(within(results()).getByRole("treeitem", { name: /^Name plan\.md/u }));
+    await user.keyboard("{/Control}{Enter}");
+    expect(props.onOpenFiles).toHaveBeenCalledExactlyOnceWith([FILES[0], FILES[1]]);
+  });
+
   it("offers Created among the sorts only where the host reports it", async () => {
     const user = userEvent.setup();
     const { props, rerenderWith } = renderView();

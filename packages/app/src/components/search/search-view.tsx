@@ -248,6 +248,19 @@ export function SearchView({
     () => buildRows(files, folders, collapsed, layout, matchKeys),
     [files, folders, collapsed, layout, matchKeys],
   );
+  // Every row with nothing collapsed, for the order the layout shows files in and the ids still in the results.
+  const expandedRows = useMemo(
+    () => buildRows(files, folders, new Set(), layout, matchKeys),
+    [files, folders, layout, matchKeys],
+  );
+  // The selection without rows that left the results, as a dismissed row or a match an edit removed.
+  const liveSelected = useMemo(() => {
+    if (selected.size === 0) {
+      return selected;
+    }
+    const ids = new Set(expandedRows.map((row) => row.id));
+    return new Set([...selected].filter((id) => ids.has(id)));
+  }, [expandedRows, selected]);
   const tops = useMemo(() => rowTops(rows, layout), [rows, layout]);
   const highlightedIndex = rows.findIndex((row) => row.id === highlightedId);
 
@@ -279,13 +292,7 @@ export function SearchView({
     });
 
   const collapseAll = () =>
-    setCollapsed(
-      new Set(
-        buildRows(files, folders, new Set(), layout, matchKeys)
-          .filter((row) => row.kind !== "match")
-          .map((row) => row.id),
-      ),
-    );
+    setCollapsed(new Set(expandedRows.filter((row) => row.kind !== "match").map((row) => row.id)));
 
   // The highlight goes to the first row after the dismissed one that is still shown, or to the last row,
   // so Delete can go on. A file's and a match's row ids are the keys `withoutDismissed` reads.
@@ -309,22 +316,23 @@ export function SearchView({
     }
   };
 
-  // Each file opens once, in the order the results show, whether its row or a match in it was selected, and
-  // even when its matches are collapsed; a row dismissed since it was selected opens nothing.
+  // Each file opens once, in the order the layout shows it, whether its row or a match in it was selected, and
+  // even when its matches or folder are collapsed.
   const openSelected = () => {
-    const chosen = files.flatMap((file): { file: FileResult; match: FieldMatch | null }[] => {
-      if (selected.has(fileIdOf(file))) {
-        return [{ file, match: null }];
+    const chosen = new Map<FileResult, FieldMatch | null>();
+    for (const row of expandedRows) {
+      if (row.kind === "file" && liveSelected.has(row.id)) {
+        chosen.set(row.file, null);
+      } else if (row.kind === "match" && liveSelected.has(row.id) && !chosen.has(row.file)) {
+        chosen.set(row.file, row.match);
       }
-      const match = file.matches.find((candidate) => selected.has(matchKeys.get(candidate) ?? ""));
-      return match === undefined ? [] : [{ file, match }];
-    });
+    }
     const [only] = chosen;
     // One selected row opens as choosing it does, at its match.
-    if (only !== undefined && chosen.length === 1 && selected.size === 1) {
-      onOpen(only.file, only.match);
-    } else if (chosen.length > 0) {
-      onOpenFiles(chosen.map(({ file }) => file));
+    if (only !== undefined && chosen.size === 1 && liveSelected.size === 1) {
+      onOpen(only[0], only[1]);
+    } else if (chosen.size > 0) {
+      onOpenFiles([...chosen.keys()]);
     }
   };
 
@@ -353,7 +361,9 @@ export function SearchView({
     } else {
       const highlighted = rows[highlightedIndex];
       const next = new Set(
-        selected.size > 0 || highlighted === undefined || highlighted.kind === "folder" ? selected : [highlighted.id],
+        liveSelected.size > 0 || highlighted === undefined || highlighted.kind === "folder"
+          ? liveSelected
+          : [highlighted.id],
       );
       if (!next.delete(row.id)) {
         next.add(row.id);
@@ -439,7 +449,7 @@ export function SearchView({
         }
         break;
       case "Enter":
-        if (selected.size > 0) {
+        if (liveSelected.size > 0) {
           openSelected();
         } else if (row) {
           chooseRow(row);
@@ -578,7 +588,7 @@ export function SearchView({
         layout={layout}
         folders={folders}
         highlightedIndex={highlightedIndex}
-        selected={selected}
+        selected={liveSelected}
         onKeyDown={handleListKeyDown}
         onRowClick={clickRow}
         onToggle={toggleCollapsed}
