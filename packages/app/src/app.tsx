@@ -2114,6 +2114,8 @@ function AppShell({ adapter }: AppProps) {
   }, [documentsState, expandedKeys, workspace, workspaceStore]);
 
   const isRecheckingRef = useRef(false);
+  /** Whether a recheck was asked for while one ran, so it runs once more after, as after Replace All writes. */
+  const isRecheckAskedRef = useRef(false);
 
   /**
    * Compares the tree and each open tab with the disk, since other programs change files while
@@ -2121,12 +2123,26 @@ function AppShell({ adapter }: AppProps) {
    * gone, is marked, and saving it later asks before overwriting.
    */
   const recheckDisk = useCallback(async () => {
-    const folders = workspaceRef.current?.folders.flatMap((entry) => (entry.folder ? [entry.folder] : [])) ?? [];
-    if (folders.length === 0 || isRecheckingRef.current) {
+    if (isRecheckingRef.current) {
+      isRecheckAskedRef.current = true;
       return;
     }
     isRecheckingRef.current = true;
     try {
+      do {
+        isRecheckAskedRef.current = false;
+        // oxlint-disable-next-line eslint/no-await-in-loop -- a pass asked for during the last one runs after it
+        await recheckOnce();
+      } while (isRecheckAskedRef.current);
+    } finally {
+      isRecheckingRef.current = false;
+    }
+
+    async function recheckOnce() {
+      const folders = workspaceRef.current?.folders.flatMap((entry) => (entry.folder ? [entry.folder] : [])) ?? [];
+      if (folders.length === 0) {
+        return;
+      }
       await Promise.all(
         folders.map(async (folder) => {
           try {
@@ -2185,8 +2201,6 @@ function AppShell({ adapter }: AppProps) {
       if (marked.length > 0) {
         toast.show({ kind: "info", text: describeExternalChanges(marked) });
       }
-    } finally {
-      isRecheckingRef.current = false;
     }
   }, [adapter.workspace, isStillOpen, setFolderTree, settings.files.maxOpenSizeMb, toast]);
 
