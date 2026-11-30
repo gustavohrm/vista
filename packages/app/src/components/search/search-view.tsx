@@ -349,7 +349,8 @@ export function SearchView({
         </div>
       </div>
 
-      <search className="flex flex-none flex-col gap-1 px-2 pb-1" aria-label={t("search.label")}>
+      {/* Held to part of the column, the Filters panel scrolling inside it, so the results stay in view. */}
+      <search className="flex max-h-[60%] min-h-0 flex-none flex-col gap-1 px-2 pb-1" aria-label={t("search.label")}>
         <div className={FIELD_CLASS}>
           <input
             ref={fieldRef}
@@ -404,17 +405,20 @@ export function SearchView({
           )}
         </div>
         {isFiltersShown && (
-          <SearchFilters
-            id={filtersId}
-            text={text}
-            onTextChange={(next) => {
-              setText(next);
-              searchSoon(next);
-            }}
-            folderPaths={folderPaths}
-            canTellCreated={canTellCreated}
-          />
+          <div className="min-h-0 overflow-y-auto">
+            <SearchFilters
+              id={filtersId}
+              text={text}
+              onTextChange={(next) => {
+                setText(next);
+                searchSoon(next);
+              }}
+              folderPaths={folderPaths}
+              canTellCreated={canTellCreated}
+            />
+          </div>
         )}
+        {isEmpty && !isFiltersShown && <QueryExamples />}
         {hints.length > 0 && (
           <ul className="text-text-muted flex flex-col gap-0.5 px-0.5 text-xs leading-[18px]" aria-live="polite">
             {hints.map((hint) => (
@@ -459,6 +463,27 @@ export function SearchView({
           ))}
         </footer>
       )}
+    </div>
+  );
+}
+
+const EXAMPLE_KEYS = ["phrase", "exclude", "field", "folder", "modified"] as const;
+
+/** What can be typed, shown while the field is empty, so the filters are found without the panel. */
+function QueryExamples() {
+  return (
+    <div className="flex flex-col gap-2 px-0.5 pt-2 text-xs leading-[18px]">
+      <p className="text-text-muted">{t("search.examples.intro")}</p>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
+        {EXAMPLE_KEYS.map((key) => (
+          <div key={key} className="contents">
+            <dt>
+              <code className="text-text font-mono">{t(`search.examples.${key}.query`)}</code>
+            </dt>
+            <dd className="text-text-muted">{t(`search.examples.${key}.label`)}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }
@@ -709,10 +734,20 @@ function FileRow({
         </span>
       </button>
       <FileIcon extension={extension} className="text-text-faint flex-none text-sm" />
-      <span className="min-w-0 truncate">
-        {name}
-        {location !== "" && <span className="text-text-faint ml-1.5 text-xs">{location}</span>}
-        {file.isReadOnly && <span className="text-text-faint ml-1.5 text-xs">{t("search.readOnly")}</span>}
+      {/* The folders give way before the name, from their start, since the nearest folder tells files apart;
+          the name shrinks only past the row's width. */}
+      <span className="flex min-w-0 items-baseline overflow-hidden whitespace-nowrap">
+        {/* The name and folders in the width Read-only leaves, so the name's own limit is that width. */}
+        <span className="flex min-w-0 items-baseline overflow-hidden">
+          <span className="max-w-full flex-none truncate">{name}</span>
+          {location !== "" && (
+            // Right to left only so the cut and its ellipsis fall at the start; the text inside stays left to right.
+            <span className="text-text-faint ml-1.5 min-w-0 shrink-[100] overflow-hidden text-xs text-ellipsis [direction:rtl]">
+              <span dir="ltr">{location}</span>
+            </span>
+          )}
+        </span>
+        {file.isReadOnly && <span className="text-text-faint ml-1.5 flex-none text-xs">{t("search.readOnly")}</span>}
       </span>
       <span className="text-text-muted ml-auto flex-none pl-1 text-xs tabular-nums">
         <span aria-hidden="true">{file.matches.length.toLocaleString()}</span>
@@ -725,14 +760,35 @@ function FileRow({
 function MatchRow({ match }: { match: FieldMatch }) {
   const { text, from, to, isTrimmed } = match.preview;
   const label = fieldLabel(match.field);
+  const before = `${isTrimmed ? "…" : ""}${text.slice(0, from)}`;
+  const lead = before.trimEnd();
+  // When the line doesn't fit, the text after the match gives way first, then the text before it, cut
+  // from its start, so the match stays in view: the preview keeps more before it than a narrow column fits.
+  // The match itself shrinks only past the row's width, since a fraction of a pixel less shows its ellipsis.
+  // The parts are hidden from assistive technology, which reads the line once, whole: a name built from
+  // the parts drops the space kept in a part of its own.
   return (
-    <span className="min-w-0 truncate pl-[26px] whitespace-pre">
-      {label !== null && <span className="text-text-faint mr-1.5 text-xs">{label}</span>}
-      {isTrimmed && "…"}
-      {text.slice(0, from)}
-      <mark className="bg-highlight-soft text-text-strong rounded-[2px]">{text.slice(from, to)}</mark>
-      {text.slice(to)}
-    </span>
+    <>
+      <span aria-hidden="true" className="flex min-w-0 items-baseline overflow-hidden pl-[26px] whitespace-pre">
+        {label !== null && <span className="text-text-faint mr-1.5 flex-none text-xs">{label}</span>}
+        {/* The line in the width the label leaves, so the match's own limit is that width and not the row's. */}
+        <span className="flex min-w-0 items-baseline overflow-hidden">
+          {lead !== "" && (
+            // Right to left only so the cut and its ellipsis fall at the start; the text inside stays left to right.
+            <span className="min-w-0 shrink-[100] overflow-hidden text-ellipsis [direction:rtl]">
+              <span dir="ltr">{lead}</span>
+            </span>
+          )}
+          {/* Outside the right-to-left part, whose line-end spaces the bidi rules would move to its far side. */}
+          {before.length > lead.length && <span className="flex-none">{before.slice(lead.length)}</span>}
+          <mark className="bg-highlight-soft text-text-strong max-w-full flex-none overflow-hidden rounded-[2px] text-ellipsis">
+            {text.slice(from, to)}
+          </mark>
+          <span className="min-w-0 shrink-[10000] overflow-hidden text-ellipsis">{text.slice(to)}</span>
+        </span>
+      </span>
+      <span className="visually-hidden">{`${label === null ? "" : `${label} `}${before}${text.slice(from)}`}</span>
+    </>
   );
 }
 

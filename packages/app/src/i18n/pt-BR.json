@@ -454,6 +454,29 @@
       "other": "{count, number} ocorrências"
     },
     "readOnly": "Somente leitura",
+    "examples": {
+      "intro": "Pesquise o conteúdo dos arquivos e o que as notas guardam sobre eles, como títulos e tags.",
+      "phrase": {
+        "query": "\"reunião semanal\"",
+        "label": "Estas palavras juntas, nesta ordem"
+      },
+      "exclude": {
+        "query": "-rascunho",
+        "label": "Deixar de fora arquivos com uma palavra"
+      },
+      "field": {
+        "query": "title:planejamento",
+        "label": "Só em um campo, como título ou tag"
+      },
+      "folder": {
+        "query": "in:notas",
+        "label": "Só em uma pasta"
+      },
+      "modified": {
+        "query": "modified:<7d",
+        "label": "Alterados nos últimos 7 dias"
+      }
+    },
     "filters": {
       "label": "Filtros",
       "isSet": "Há um filtro aplicado",

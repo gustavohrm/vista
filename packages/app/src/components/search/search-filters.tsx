@@ -121,7 +121,7 @@ function FolderFilter({
         value={query}
         placeholder={t("search.filters.filterFolders")}
         onChange={(event) => setQuery(event.target.value)}
-        className="ipt sm soft edgeless text-[13px]"
+        className="ipt sm soft edgeless text-[13px] [--ui-radius:4px]"
       />
       {shown.length > 0 && (
         <ul className="flex max-h-36 flex-col overflow-y-auto">
@@ -131,6 +131,7 @@ function FolderFilter({
                 label={path.replaceAll("/", " / ")}
                 checked={values.some((value) => sameFolder(value, path))}
                 onChange={(checked) => toggle(path, checked)}
+                isPath
               />
             </li>
           ))}
@@ -169,10 +170,13 @@ function CheckRow({
   label,
   checked,
   onChange,
+  isPath = false,
 }: {
   label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  /** Cut from its start when it doesn't fit, since a path's last folder tells it from its siblings. */
+  isPath?: boolean;
 }) {
   return (
     <label className="hover:bg-hover flex h-[26px] cursor-pointer items-center gap-2 rounded-md px-1 leading-5">
@@ -182,7 +186,14 @@ function CheckRow({
         onChange={(event) => onChange(event.target.checked)}
         className="checkbox flex-none"
       />
-      <span className="min-w-0 truncate">{label}</span>
+      {isPath ? (
+        // Right to left only so the cut and its ellipsis fall at the start; the text inside stays left to right.
+        <span className="min-w-0 truncate [direction:rtl]">
+          <span dir="ltr">{label}</span>
+        </span>
+      ) : (
+        <span className="min-w-0 truncate">{label}</span>
+      )}
     </label>
   );
 }
@@ -229,7 +240,7 @@ function TimeFilter({
           const next = event.target.value;
           onChange(next === CHOICE_ANY ? null : next === CHOICE_AFTER ? `>${date ?? todayText()}` : next);
         }}
-        className="select sm text-[13px]"
+        className="select sm soft edgeless text-[13px] [--ui-radius:4px]"
       >
         <option value={CHOICE_ANY}>{t("search.filters.anyTime")}</option>
         {TIME_PRESETS.map((preset) => (
@@ -251,7 +262,7 @@ function TimeFilter({
               onChange(`>${event.target.value}`);
             }
           }}
-          className="ipt sm text-[13px]"
+          className="ipt sm soft edgeless text-[13px] [--ui-radius:4px]"
         />
       )}
     </FilterGroup>
@@ -287,7 +298,7 @@ function SizeFilter({ value, onChange }: { value: string | null; onChange: (valu
             write(next, amount, unit);
           }
         }}
-        className="select sm text-[13px]"
+        className="select sm soft edgeless text-[13px] [--ui-radius:4px]"
       >
         <option value={CHOICE_ANY}>{t("search.filters.anySize")}</option>
         <option value=">">{t("search.filters.largerThan")}</option>
@@ -309,13 +320,13 @@ function SizeFilter({ value, onChange }: { value: string | null; onChange: (valu
                 write(size[1]!, event.target.value, unit);
               }
             }}
-            className="ipt sm min-w-0 flex-1 text-[13px]"
+            className="ipt sm soft edgeless min-w-0 flex-1 text-[13px] [--ui-radius:4px]"
           />
           <select
             aria-label={t("search.filters.sizeUnit")}
             value={unit}
             onChange={(event) => write(size[1]!, amount, event.target.value)}
-            className="select sm w-20 flex-none text-[13px]"
+            className="select sm soft edgeless w-20 flex-none text-[13px] [--ui-radius:4px]"
           >
             {SIZE_UNITS.map((option) => (
               <option key={option} value={option}>
