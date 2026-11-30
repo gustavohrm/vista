@@ -97,21 +97,22 @@ describe("createIndexWorkerPort searches", () => {
     const { index, port, createRegexWorker } = setUpSearch();
     const searched = port.search(request("plan", false));
     const outcome = { kind: "results", files: [], matchCount: 0, isTruncated: false };
-    index.answer({ id: 0, search: { problems: [], outcome } });
-    await expect(searched).resolves.toEqual({ problems: [], outcome, isTimedOut: false });
+    index.answer({ id: 0, search: { problems: [], pattern: null, outcome } });
+    await expect(searched).resolves.toEqual({ problems: [], pattern: null, outcome, isTimedOut: false });
     expect(createRegexWorker).not.toHaveBeenCalled();
   });
 
   it("gathers a regular expression's parts from its own worker, by relevance", async () => {
     const { index, regex, port } = setUpSearch();
     const searched = port.search(request("p.an", true));
-    index.answer({ id: 0, search: { problems: [{ kind: "unknown-key", key: "x" }], outcome: null } });
+    index.answer({ id: 0, search: { problems: [{ kind: "unknown-key", key: "x" }], pattern: "p.an", outcome: null } });
     // Lets the index's answer arrive first, so the regular expression's last part finishes the search.
     await Promise.resolve();
     regex.answer({ files: [result("low.md", 1)], matchCount: 1, isTruncated: false, isDone: false });
     regex.answer({ files: [result("high.md", 5)], matchCount: 2, isTruncated: false, isDone: true });
     await expect(searched).resolves.toEqual({
       problems: [{ kind: "unknown-key", key: "x" }],
+      pattern: "p.an",
       outcome: {
         kind: "results",
         files: [result("high.md", 5), result("low.md", 1)],
@@ -136,7 +137,7 @@ describe("createIndexWorkerPort searches", () => {
     const { index, regex, port } = setUpSearch();
     const searched = port.search(request("p.an", true));
     regex.answer({ files: [], matchCount: 0, isTruncated: false, isDone: true });
-    index.answer({ id: 0, search: { problems: [], outcome: null } });
+    index.answer({ id: 0, search: { problems: [], pattern: "p.an", outcome: null } });
     await expect(searched).resolves.toMatchObject({ isTimedOut: false, outcome: { matchCount: 0 } });
   });
 
@@ -144,7 +145,7 @@ describe("createIndexWorkerPort searches", () => {
     vi.useFakeTimers();
     const { index, regex, port } = setUpSearch();
     const searched = port.search(request("(a+)+$", true));
-    index.answer({ id: 0, search: { problems: [], outcome: null } });
+    index.answer({ id: 0, search: { problems: [], pattern: "p.an", outcome: null } });
     regex.answer({ files: [result("a.md", 1)], matchCount: 1, isTruncated: false, isDone: false });
     await vi.advanceTimersByTimeAsync(REGEX_TIME_LIMIT_MS);
     await expect(searched).resolves.toMatchObject({ isTimedOut: true, outcome: { matchCount: 1 } });
@@ -155,7 +156,7 @@ describe("createIndexWorkerPort searches", () => {
   it("stops the search in progress when a new one starts, starting a fresh worker", async () => {
     const { index, regex, port, createRegexWorker } = setUpSearch();
     const first = port.search(request("(a+)+$", true));
-    index.answer({ id: 0, search: { problems: [], outcome: null } });
+    index.answer({ id: 0, search: { problems: [], pattern: "p.an", outcome: null } });
     const second = port.search(request("b", true));
     await expect(first).resolves.toBeNull();
     expect(regex.worker.terminate).toHaveBeenCalledTimes(1);
@@ -167,7 +168,7 @@ describe("createIndexWorkerPort searches", () => {
   it("keeps an idle regular-expression worker for the next search", async () => {
     const { index, regex, port, createRegexWorker } = setUpSearch();
     const first = port.search(request("a", true));
-    index.answer({ id: 0, search: { problems: [], outcome: null } });
+    index.answer({ id: 0, search: { problems: [], pattern: "p.an", outcome: null } });
     regex.answer({ files: [], matchCount: 0, isTruncated: false, isDone: true });
     await first;
     void port.search(request("b", true));
