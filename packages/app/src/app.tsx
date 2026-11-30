@@ -43,6 +43,7 @@ import {
 import {
   DEFAULT_SEARCH_TOGGLES,
   SearchView,
+  type ReplaceSkip,
   type SearchFocusRequest,
   type SearchToggles,
 } from "./components/search/search-view";
@@ -58,6 +59,7 @@ import { imageMimeType, resolveImageSource } from "./domain/image-source";
 import { joinWorkspacePath } from "./domain/path-validation";
 import { randomId } from "./domain/random-id";
 import type { FieldMatch, FileResult } from "./domain/search/match";
+import { createReplacer, isReplaceableMatch, type ReplaceSpec } from "./domain/search/replace";
 import { DEFAULT_SEARCH_SORT, type SearchSort } from "./domain/search/sort-results";
 import { BYTES_PER_MB } from "./domain/settings";
 import { decodeText, encodeText } from "./domain/text-codec";
@@ -103,6 +105,7 @@ import {
   type RestoredTab,
 } from "./state/documents";
 import { loadFile } from "./state/load-file";
+import { replaceInFiles } from "./state/replace-in-files";
 import { useSettings } from "./state/settings";
 import { loadSettingsPage, saveSettingsPage } from "./state/settings-page";
 import { useWorkspaceSearch, type SearchableBuffer, type SearchableFolder } from "./state/use-workspace-search";
@@ -2111,6 +2114,8 @@ function AppShell({ adapter }: AppProps) {
   }, [documentsState, expandedKeys, workspace, workspaceStore]);
 
   const isRecheckingRef = useRef(false);
+  /** Whether a recheck was asked for while one ran, so it runs once more after, as after Replace All writes. */
+  const isRecheckAskedRef = useRef(false);
 
   /**
    * Compares the tree and each open tab with the disk, since other programs change files while
@@ -2118,12 +2123,26 @@ function AppShell({ adapter }: AppProps) {
    * gone, is marked, and saving it later asks before overwriting.
    */
   const recheckDisk = useCallback(async () => {
-    const folders = workspaceRef.current?.folders.flatMap((entry) => (entry.folder ? [entry.folder] : [])) ?? [];
-    if (folders.length === 0 || isRecheckingRef.current) {
+    if (isRecheckingRef.current) {
+      isRecheckAskedRef.current = true;
       return;
     }
     isRecheckingRef.current = true;
     try {
+      do {
+        isRecheckAskedRef.current = false;
+        // oxlint-disable-next-line eslint/no-await-in-loop -- a pass asked for during the last one runs after it
+        await recheckOnce();
+      } while (isRecheckAskedRef.current);
+    } finally {
+      isRecheckingRef.current = false;
+    }
+
+    async function recheckOnce() {
+      const folders = workspaceRef.current?.folders.flatMap((entry) => (entry.folder ? [entry.folder] : [])) ?? [];
+      if (folders.length === 0) {
+        return;
+      }
       await Promise.all(
         folders.map(async (folder) => {
           try {
@@ -2182,8 +2201,6 @@ function AppShell({ adapter }: AppProps) {
       if (marked.length > 0) {
         toast.show({ kind: "info", text: describeExternalChanges(marked) });
       }
-    } finally {
-      isRecheckingRef.current = false;
     }
   }, [adapter.workspace, isStillOpen, setFolderTree, settings.files.maxOpenSizeMb, toast]);
 
@@ -2432,6 +2449,64 @@ function AppShell({ adapter }: AppProps) {
     [handleSelectFile, isStillOpen, readyFolder, toast],
   );
 
+  /**
+   * Replaces the shown matches in their files after asking, as `docs/specs/search.md`, "Replacing across
+   * files", describes, and reports what was done.
+   *
+   * @returns The files left as they were, with why, or null when the user said no.
+   */
+  const handleReplaceInFiles = useCallback(
+    async (files: FileResult[], spec: ReplaceSpec): Promise<readonly ReplaceSkip[] | null> => {
+      const replaceable = files.filter((file) => file.matches.some(isReplaceableMatch));
+      const matchTotal = replaceable.reduce((sum, file) => sum + file.matches.filter(isReplaceableMatch).length, 0);
+      const counts = (matches: number, fileCount: number) => ({
+        matches: t("search.matchCount", { count: matches }),
+        files: t("search.fileCount", { count: fileCount }),
+      });
+      if (
+        !(await toast.confirm({
+          message: t("search.replace.confirm", counts(matchTotal, replaceable.length)),
+          confirmLabel: t("search.replace.all"),
+        }))
+      ) {
+        return null;
+      }
+      const results = await replaceInFiles({
+        workspace: adapter.workspace,
+        files: replaceable,
+        replace: createReplacer(spec),
+        folderOf: readyFolder,
+        hasUnsavedEdits: (folderId, path) =>
+          documentsRef.current.documents.some((doc) => doc.key === documentKey(folderId, path) && doc.isDirty),
+        onWritten: searchFileChanged,
+      });
+      let replacedMatches = 0;
+      let replacedFiles = 0;
+      const skipped: ReplaceSkip[] = [];
+      for (const { file, outcome } of results) {
+        if (outcome.kind === "replaced") {
+          replacedMatches += outcome.count;
+          replacedFiles += 1;
+        } else if (outcome.kind === "failed") {
+          const name = file.path.split("/").at(-1) ?? file.path;
+          skipped.push({ file, reason: failureText(t("failures.operations.save", { name }), outcome.error) });
+        } else if (outcome.reason !== "read-only") {
+          // A read-only file's row already says so.
+          skipped.push({ file, reason: t(`search.replace.skipped.${outcome.reason}`) });
+        }
+      }
+      if (replacedFiles > 0) {
+        toast.show({ kind: "success", text: t("search.replace.done", counts(replacedMatches, replacedFiles)) });
+        // A file open in a tab takes the new contents as any file changed on disk does.
+        void recheckDisk();
+      } else {
+        toast.show({ kind: "info", text: t("search.replace.none") });
+      }
+      return skipped;
+    },
+    [adapter.workspace, readyFolder, recheckDisk, searchFileChanged, toast],
+  );
+
   const saveAllDocuments = useCallback(async () => {
     for (const doc of documentsRef.current.documents) {
       // One at a time, stopping at the first failure, which saveDocument has already reported.
@@ -2583,11 +2658,11 @@ function AppShell({ adapter }: AppProps) {
    * Shows the Search view with focus in its field, searching `text` when it is given, or with `in:`
    * set to `folder`, as an `in:` value names it.
    */
-  const showSearch = useCallback((text: string | null = null, folder?: string) => {
+  const showSearch = useCallback((text: string | null = null, folder?: string, isReplace?: boolean) => {
     setSettingsSection(null);
     setIsSidebarOpen(true);
     setIsSearchShown(true);
-    setSearchFocus((previous) => ({ serial: (previous?.serial ?? 0) + 1, text, folder }));
+    setSearchFocus((previous) => ({ serial: (previous?.serial ?? 0) + 1, text, folder, isReplace }));
   }, []);
   useEffect(() => {
     // Below md the explorer drawer covers the frame, so it steps aside for Settings, however it opened.
@@ -2834,6 +2909,14 @@ function AppShell({ adapter }: AppProps) {
         shortcuts: ["Mod+Shift+F"],
         isEnabled: !isPromptingForUnsavedChanges && workspace !== null,
         run: () => showSearch(selectedLine()),
+      },
+      {
+        id: "find.replaceInFiles",
+        category: "Edit",
+        label: t("commands.find.replaceInFiles"),
+        shortcuts: ["Mod+Shift+H"],
+        isEnabled: !isPromptingForUnsavedChanges && workspace !== null,
+        run: () => showSearch(selectedLine(), undefined, true),
       },
       {
         id: "selection.all",
@@ -3269,6 +3352,8 @@ function AppShell({ adapter }: AppProps) {
                     onFocusHandled={clearSearchFocus}
                     onOpen={(file, match) => void handleOpenSearchResult(file, match)}
                     onOpenFiles={(files) => void handleOpenSearchResults(files)}
+                    canReplace={!workspace.folders.some((entry) => entry.folder?.accessMode === "fallback")}
+                    onReplace={handleReplaceInFiles}
                   />
                 }
               />

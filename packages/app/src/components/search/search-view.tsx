@@ -15,6 +15,7 @@ import {
 import { joinFilterValues, setFilterText } from "../../domain/search/filter-text";
 import { MAX_RESULT_MATCHES, type FieldMatch, type FileResult, type SearchFolder } from "../../domain/search/match";
 import { parseQuery, type QueryProblem } from "../../domain/search/query";
+import { createReplacer, isReplaceableMatch, type Replacer, type ReplaceSpec } from "../../domain/search/replace";
 import type { IndexCounts } from "../../domain/search/search-index";
 import { sortResults, type SearchSort, type SearchSortKey } from "../../domain/search/sort-results";
 import { t, useLocale } from "../../i18n";
@@ -67,6 +68,14 @@ export interface SearchFocusRequest {
   text: string | null;
   /** A folder as an `in:` value names it, as `Work` or `Work/notes`. */
   folder?: string;
+  /** Whether the replace row opens, as Replace in Files asks. */
+  isReplace?: boolean;
+}
+
+/** A file Replace All left in the results, with why, in the interface language. */
+export interface ReplaceSkip {
+  file: FileResult;
+  reason: string;
 }
 
 /** How the results are laid out: files one after another, or in their folders. */
@@ -103,6 +112,14 @@ interface SearchViewProps {
   onOpen: (file: FileResult, match: FieldMatch | null) => void;
   /** Opens each of several files in a tab, in its default view, as Enter does on several selected rows. */
   onOpenFiles: (files: FileResult[]) => void;
+  /** Whether files can be written in place; not for a folder opened in the web's fallback mode. */
+  canReplace: boolean;
+  /**
+   * Replaces the matches in the files after asking, as Replace All does.
+   *
+   * @returns The files left as they were, with why, or null when the user said no.
+   */
+  onReplace: (files: FileResult[], spec: ReplaceSpec) => Promise<readonly ReplaceSkip[] | null>;
 }
 
 /**
@@ -131,11 +148,15 @@ export function SearchView({
   onFocusHandled,
   onOpen,
   onOpenFiles,
+  canReplace,
+  onReplace,
 }: SearchViewProps) {
   const locale = useLocale();
   const [text, setText] = useState("");
   const [answer, setAnswer] = useState<SearchAnswer | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  /** The query and toggles the answer is for, so Replace All waits until results for what is set now arrive. */
+  const [answeredFor, setAnsweredFor] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(() => new Set());
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
@@ -144,6 +165,11 @@ export function SearchView({
   /** The row Shift+click selects from: the last row clicked without Shift. */
   const anchorIdRef = useRef<string | null>(null);
   const [isFiltersShown, setIsFiltersShown] = useState(false);
+  const [isReplaceShown, setIsReplaceShown] = useState(false);
+  const [replacement, setReplacement] = useState("");
+  const [isReplacing, setIsReplacing] = useState(false);
+  /** Why Replace All left each file as it was, by file id, until the query changes. */
+  const [skipReasons, setSkipReasons] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [layout, setLayout] = useState<ResultLayout>("list");
   const filtersId = useId();
   const fieldRef = useRef<HTMLInputElement>(null);
@@ -164,6 +190,7 @@ export function SearchView({
       setCollapsed(new Set());
       setDismissed(new Set());
       setSelected(new Set());
+      setSkipReasons(new Map());
     }
     const id = runIdRef.current;
     if (query.trim() === "") {
@@ -180,6 +207,7 @@ export function SearchView({
     setIsSearching(false);
     if (result !== null) {
       setAnswer(result);
+      setAnsweredFor(searchKeyOf(query, options));
     }
   }, []);
 
@@ -215,9 +243,13 @@ export function SearchView({
   onFocusHandledRef.current = onFocusHandled;
   const requestedText = focusRequest?.text ?? null;
   const requestedFolder = focusRequest?.folder;
+  const isReplaceRequested = focusRequest?.isReplace ?? false;
   useEffect(() => {
     if (serial === undefined) {
       return;
+    }
+    if (isReplaceRequested) {
+      setIsReplaceShown(true);
     }
     const next =
       requestedFolder === undefined
@@ -231,7 +263,7 @@ export function SearchView({
     fieldRef.current?.focus();
     fieldRef.current?.select();
     onFocusHandledRef.current();
-  }, [serial, requestedText, requestedFolder, run]);
+  }, [serial, requestedText, requestedFolder, isReplaceRequested, run]);
 
   const results = answer?.outcome.kind === "results" ? answer.outcome : null;
   const matchKeys = useMemo(() => keyMatches(results?.files ?? []), [results]);
@@ -272,6 +304,40 @@ export function SearchView({
     const query = parseQuery(text, { isRegex, fieldNames: NO_FIELD_NAMES, now: new Date(0) });
     return query.filters.some((filter) => filter.key === "created");
   }, [canTellCreated, isRegex, text]);
+
+  // What each match becomes while the replace row shows, with the pattern the search ran.
+  const pattern = answer?.pattern ?? null;
+  const replaceSpec = useMemo<ReplaceSpec>(
+    () => ({ replacement, pattern, isMatchCase, isWholeWord }),
+    [replacement, pattern, isMatchCase, isWholeWord],
+  );
+  const replacer = useMemo(
+    () => (isReplaceShown && canReplace ? createReplacer(replaceSpec) : null),
+    [canReplace, isReplaceShown, replaceSpec],
+  );
+  const canReplaceAll =
+    canReplace &&
+    !isReplacing &&
+    !isSearching &&
+    answeredFor === searchKeyOf(text, toggles) &&
+    files.some((file) => file.matches.some(isReplaceableMatch));
+
+  const replaceAll = async () => {
+    if (!canReplaceAll) {
+      return;
+    }
+    setIsReplacing(true);
+    // The field stays editable meanwhile; a new query's results don't take this one's reasons.
+    const query = ranTextRef.current;
+    try {
+      const skipped = await onReplace(files, replaceSpec);
+      if (skipped !== null && ranTextRef.current === query) {
+        setSkipReasons(new Map(skipped.map(({ file, reason }) => [fileIdOf(file), reason])));
+      }
+    } finally {
+      setIsReplacing(false);
+    }
+  };
 
   const isEmpty = text.trim() === "";
   const hints = isEmpty ? [] : describeHints(answer, isCreatedAsked);
@@ -515,6 +581,7 @@ export function SearchView({
         {/* The Filters panel floats below the field, over the results, so showing it moves nothing. */}
         <div className="relative">
           <div className={FIELD_CLASS}>
+            <ReplaceChevron isShown={isReplaceShown} onClick={() => setIsReplaceShown((shown) => !shown)} />
             <input
               ref={fieldRef}
               type="text"
@@ -563,6 +630,27 @@ export function SearchView({
             </FiltersPanel>
           )}
         </div>
+        {isReplaceShown &&
+          (canReplace ? (
+            <div className={FIELD_CLASS}>
+              <input
+                type="text"
+                aria-label={t("search.replace.field")}
+                placeholder={t("findBar.replace")}
+                value={replacement}
+                onChange={(event) => setReplacement(event.target.value)}
+                className="ipt min-w-0 flex-1 text-[13px]"
+              />
+              <ToggleButton
+                label={t("search.replace.all")}
+                disabled={!canReplaceAll}
+                onClick={() => void replaceAll()}
+                icon={<i className="ic-replace-all" aria-hidden="true" />}
+              />
+            </div>
+          ) : (
+            <p className="text-text-muted text-xs leading-[18px]">{t("search.replace.unavailable")}</p>
+          ))}
         {isEmpty && <p className="text-text-muted pt-2 text-xs leading-[18px]">{t("search.intro")}</p>}
         {hints.length > 0 && (
           <ul className="text-text-muted flex flex-col gap-0.5 text-xs leading-[18px]" aria-live="polite">
@@ -589,6 +677,8 @@ export function SearchView({
         folders={folders}
         highlightedIndex={highlightedIndex}
         selected={liveSelected}
+        replacer={replacer}
+        skipReasons={skipReasons}
         onKeyDown={handleListKeyDown}
         onRowClick={clickRow}
         onToggle={toggleCollapsed}
@@ -739,6 +829,10 @@ function FiltersPanel({
 
 /** A file's id among the rows, which its folder and path make unique. */
 const fileIdOf = (file: FileResult) => `${file.folderId}\u0000${file.path}`;
+
+/** A query with its toggles, compared to tell whether an answer is for what is set now. */
+const searchKeyOf = (query: string, { isRegex, isMatchCase, isWholeWord }: SearchToggles) =>
+  JSON.stringify([query, isRegex, isMatchCase, isWholeWord]);
 
 function pushFile(
   rows: Row[],
@@ -1058,6 +1152,10 @@ interface ResultListProps {
   highlightedIndex: number;
   /** The rows Ctrl+click and Shift+click selected; while it is empty, the highlighted row is the selected one. */
   selected: ReadonlySet<string>;
+  /** What each match becomes while the replace row shows; null while it doesn't. */
+  replacer: Replacer | null;
+  /** Why Replace All left a file as it was, by file id. */
+  skipReasons: ReadonlyMap<string, string>;
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   onRowClick: (row: Row, index: number, event: MouseEvent) => void;
   onToggle: (id: string) => void;
@@ -1073,6 +1171,8 @@ function ResultList({
   folders,
   highlightedIndex,
   selected,
+  replacer,
+  skipReasons,
   onKeyDown,
   onRowClick,
   onToggle,
@@ -1150,10 +1250,11 @@ function ResultList({
                   folderName={folders.length > 1 ? (folderNames.get(row.file.folderId) ?? "") : ""}
                   isLocationShown={layout === "list"}
                   isHighlighted={isHighlighted}
+                  skipReason={skipReasons.get(row.id)}
                   onToggle={onToggle}
                 />
               )}
-              {row.kind === "match" && <MatchRow match={row.match} />}
+              {row.kind === "match" && <MatchRow match={row.match} replacer={replacer} />}
               {row.kind !== "folder" && (
                 <DismissButton isHighlighted={isHighlighted} onDismiss={() => onDismiss(row, index)} />
               )}
@@ -1236,6 +1337,7 @@ function FileRow({
   folderName,
   isLocationShown,
   isHighlighted,
+  skipReason,
   onToggle,
 }: {
   row: Extract<Row, { kind: "file" }>;
@@ -1245,6 +1347,8 @@ function FileRow({
   isLocationShown: boolean;
   /** Whether the row is highlighted, where the X takes the count's place. */
   isHighlighted: boolean;
+  /** Why Replace All left the file as it was, if it did. */
+  skipReason: string | undefined;
   onToggle: (id: string) => void;
 }) {
   const { file } = row;
@@ -1273,6 +1377,7 @@ function FileRow({
           )}
         </span>
         {file.isReadOnly && <span className="text-text-faint ml-1.5 flex-none text-xs">{t("search.readOnly")}</span>}
+        {skipReason !== undefined && <SkipReason reason={skipReason} />}
       </span>
       {/* A badge, so a column of counts reads as each file's tally rather than as numbered lines. The row's X
           takes its place while it shows, so the words for assistive technology sit outside it. */}
@@ -1289,8 +1394,10 @@ function FileRow({
   );
 }
 
-function MatchRow({ match }: { match: FieldMatch }) {
+function MatchRow({ match, replacer }: { match: FieldMatch; replacer: Replacer | null }) {
   const { text, from, to, isTrimmed } = match.preview;
+  // The preview's line is what the row has of the match's line, which a regular expression runs on.
+  const replaced = replacer !== null && isReplaceableMatch(match) ? replacer(text, from, text.slice(from, to)) : null;
   const label = fieldLabel(match.field);
   const line = match.location?.kind === "text" ? match.location.line : null;
   const before = `${isTrimmed ? "…" : ""}${text.slice(0, from)}`;
@@ -1319,13 +1426,35 @@ function MatchRow({ match }: { match: FieldMatch }) {
           )}
           {/* Outside the right-to-left part, whose line-end spaces the bidi rules would move to its far side. */}
           {before.length > lead.length && <span className="flex-none">{before.slice(lead.length)}</span>}
-          <mark className="bg-highlight text-text-strong max-w-full flex-none overflow-hidden rounded-[2px] text-ellipsis">
-            {text.slice(from, to)}
-          </mark>
+          {replaced === null ? (
+            <mark className="bg-highlight text-text-strong max-w-full flex-none overflow-hidden rounded-[2px] text-ellipsis">
+              {text.slice(from, to)}
+            </mark>
+          ) : (
+            // The match struck through, then what it becomes, so the change is seen before it is made.
+            <span className="flex max-w-full min-w-0 flex-none items-baseline overflow-hidden">
+              <del className="text-text-faint min-w-0 flex-none overflow-hidden text-ellipsis">
+                {text.slice(from, to)}
+              </del>
+              {replaced !== "" && (
+                <ins className="bg-highlight text-text-strong min-w-0 overflow-hidden rounded-[2px] text-ellipsis no-underline">
+                  {replaced}
+                </ins>
+              )}
+            </span>
+          )}
           <span className="min-w-0 flex-1 basis-0 overflow-hidden text-ellipsis">{text.slice(to)}</span>
         </span>
       </span>
-      <span className="visually-hidden">{`${label === null ? "" : `${label} `}${before}${text.slice(from)}`}</span>
+      <span className="visually-hidden">
+        {replaced === null
+          ? `${label === null ? "" : `${label} `}${before}${text.slice(from)}`
+          : t("search.replace.preview", {
+              line: `${label === null ? "" : `${label} `}${before}${text.slice(from)}`,
+              match: text.slice(from, to),
+              replacement: replaced,
+            })}
+      </span>
     </>
   );
 }
@@ -1409,6 +1538,38 @@ function SortButton({
   );
 }
 
+/** The chevron at the field's start that shows the replace row, turned while it shows. */
+function ReplaceChevron({ isShown, onClick }: { isShown: boolean; onClick: () => void }) {
+  const label = isShown ? t("findBar.hideReplace") : t("findBar.showReplace");
+  return (
+    <Tooltip text={label} position="bottom" className="flex flex-none">
+      {(bubbleId) => (
+        <button
+          type="button"
+          onClick={onClick}
+          aria-label={label}
+          aria-expanded={isShown}
+          aria-describedby={bubbleId}
+          className="icon-button -ml-1 size-5 rounded-[4px] text-sm"
+        >
+          <span className={`flex transition-transform duration-100 ${isShown ? "rotate-90" : ""}`}>
+            <i className="ic-chevron-right" aria-hidden="true" />
+          </span>
+        </button>
+      )}
+    </Tooltip>
+  );
+}
+
+/** Why Replace All left a file as it was; the whole text shows in a tooltip when the row cuts it. */
+function SkipReason({ reason }: { reason: string }) {
+  return (
+    <Tooltip text={reason} position="bottom" className="ml-1.5 flex min-w-0 shrink-[200]">
+      {() => <span className="text-text-faint min-w-0 truncate text-xs">{reason}</span>}
+    </Tooltip>
+  );
+}
+
 /** A sunk field with no border, its toggles inside its end, as the find bar's. */
 const FIELD_CLASS =
   "input-group soft edgeless [--focus-ring-width:1px] w-full min-w-0 [--control-height:2rem] [--input-group-gap:2px] [--input-group-pad:0.375rem] [--ui-radius:6px]";
@@ -1417,11 +1578,14 @@ function ToggleButton({
   label,
   icon,
   pressed,
+  disabled,
   onClick,
 }: {
   label: string;
   icon: ReactNode;
-  pressed: boolean;
+  /** Whether a toggle is on; left out for a button that acts once. */
+  pressed?: boolean;
+  disabled?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -1433,6 +1597,7 @@ function ToggleButton({
           aria-label={label}
           aria-pressed={pressed}
           aria-describedby={bubbleId}
+          disabled={disabled}
           className="icon-button size-6 rounded-[4px] text-[15px]"
         >
           {icon}

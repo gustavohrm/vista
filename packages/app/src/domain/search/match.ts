@@ -399,7 +399,7 @@ function regexFinder(pattern: RegExp): Finder {
 }
 
 /** The pattern of the Regular expression toggle, or null when it isn't valid. */
-function createPattern(source: string, options: MatchOptions): RegExp | null {
+export function createPattern(source: string, options: MatchOptions): RegExp | null {
   const wrapped = options.isWholeWord ? `(?<![\\p{L}\\p{N}_])(?:${source})(?![\\p{L}\\p{N}_])` : source;
   try {
     return new RegExp(wrapped, options.isMatchCase ? "gu" : "giu");

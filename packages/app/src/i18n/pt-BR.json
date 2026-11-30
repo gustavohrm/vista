@@ -313,7 +313,8 @@
     "find": {
       "find": "Localizar",
       "replace": "Substituir",
-      "inFiles": "Pesquisar nos arquivos"
+      "inFiles": "Pesquisar nos arquivos",
+      "replaceInFiles": "Substituir nos arquivos"
     },
     "goto": {
       "file": "Ir para arquivo",
@@ -459,6 +460,19 @@
     "readOnly": "Somente leitura",
     "dismiss": "Dispensar",
     "openFiles": "Abrir {count, number} arquivos em abas?",
+    "replace": {
+      "field": "Substituir por",
+      "all": "Substituir tudo",
+      "unavailable": "Substituir nos arquivos não está disponível para pastas abertas desta forma.",
+      "preview": "{line}, substituindo {match} por {replacement}",
+      "confirm": "Substituir {matches} em {files}? Os arquivos são salvos.",
+      "done": "Substituição feita: {matches} em {files}.",
+      "none": "Nada foi substituído. Cada arquivo nos resultados diz por quê.",
+      "skipped": {
+        "changed": "Alterado desde a pesquisa",
+        "unsaved": "Tem alterações não salvas"
+      }
+    },
     "examples": {
       "phrase": {
         "query": "\"reunião semanal\"",

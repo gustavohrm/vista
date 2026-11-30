@@ -289,7 +289,7 @@ Every action is a command, as defined in [Commands and shortcuts](../architectur
 - **Workspace**: Open Folder, New Workspace, Add Folder to Workspace, Workspace Settings.
 - **File**: New File, New Folder, Save, Save All, Copy Path, Copy Relative Path, Reveal in File Explorer (desktop only). New File and New Folder create the entry in the active file's folder, or in the workspace's first folder when no file is open, and the name field opens there in the explorer, so the user sees where it lands. When the first folder can't be reached yet, they use the first folder that can, since the name field still shows where the entry will land. They have no shortcut: browsers reserve `Ctrl+N` for a new window.
 - **Tabs**: Close Tab, Close All Tabs, Next Tab, Previous Tab, Move Tab Left, Move Tab Right.
-- **Edit**: Undo, Redo, Cut, Copy, Paste, Find, Replace, Find in Files.
+- **Edit**: Undo, Redo, Cut, Copy, Paste, Find, Replace, Find in Files, Replace in Files.
 - **Selection**: Select All, Select Line, Add Next Occurrence, Select All Occurrences, Add Cursor Above, Add Cursor Below. All but Select All need the raw view's multiple selections, so they are disabled in the rendered views.
 - **View**: Show All Commands, Explorer, Status Bar, Raw Text, Word Wrap, Line Numbers, Minimap, Vim Mode.
 - **Go**: Go to File, Go to Line.

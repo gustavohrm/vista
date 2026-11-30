@@ -1171,6 +1171,29 @@ describe("App", () => {
       expect(await within(results).findByRole("treeitem", { name: /readme\.md/ })).toBeInTheDocument();
     });
 
+    it("replaces across files with Replace in Files, after asking, and the open tab follows", async () => {
+      const user = userEvent.setup();
+      const workspace = createMockWorkspaceCapability();
+      render(<App adapter={{ platform: "web", workspace }} />);
+      const editor = await openRawReadme(user);
+
+      await user.keyboard("{Control>}{Shift>}h{/Shift}{/Control}");
+      const field = screen.getByRole("textbox", { name: "Search files" });
+      await user.clear(field);
+      await user.type(field, "Vista");
+      await user.type(screen.getByRole("textbox", { name: "Replace with" }), "World");
+      const results = screen.getByRole("tree", { name: "Results" });
+      await within(results).findByRole("treeitem", { name: /readme\.md/ });
+      await user.click(screen.getByRole("button", { name: "Replace All" }));
+
+      const confirm = await screen.findByRole("dialog", { name: "Replace 1 match in 1 file? The files are saved." });
+      await user.click(within(confirm).getByRole("button", { name: "Replace All" }));
+
+      expect(await findToast("Replaced 1 match in 1 file.")).toBeInTheDocument();
+      expect(workspace.textOf("readme.md")).toBe("# Hello World\nThis is notes.");
+      await waitFor(() => expect(rawEditorText(editor)).toBe("# Hello World\nThis is notes."));
+    });
+
     it("leaves the Explorer's tree whole while results show", async () => {
       const user = userEvent.setup();
       render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);

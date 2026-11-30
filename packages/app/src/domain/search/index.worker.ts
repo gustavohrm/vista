@@ -47,5 +47,9 @@ function search(request: SearchRequest, port: MessagePort | undefined) {
   } else {
     port?.close();
   }
-  return { problems: started.problems, outcome: "outcome" in started ? started.outcome : null };
+  return {
+    problems: started.problems,
+    pattern: "job" in started ? started.job.query.pattern : null,
+    outcome: "outcome" in started ? started.outcome : null,
+  };
 }

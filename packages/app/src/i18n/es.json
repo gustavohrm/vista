@@ -313,7 +313,8 @@
     "find": {
       "find": "Buscar",
       "replace": "Reemplazar",
-      "inFiles": "Buscar en archivos"
+      "inFiles": "Buscar en archivos",
+      "replaceInFiles": "Reemplazar en archivos"
     },
     "goto": {
       "file": "Ir al archivo",
@@ -459,6 +460,19 @@
     "readOnly": "Solo lectura",
     "dismiss": "Descartar",
     "openFiles": "¿Abrir {count, number} archivos en pestañas?",
+    "replace": {
+      "field": "Reemplazar por",
+      "all": "Reemplazar todo",
+      "unavailable": "Reemplazar en archivos no está disponible para carpetas abiertas de esta forma.",
+      "preview": "{line}, reemplazando {match} por {replacement}",
+      "confirm": "¿Reemplazar {matches} en {files}? Los archivos se guardan.",
+      "done": "Reemplazo hecho: {matches} en {files}.",
+      "none": "No se reemplazó nada. Cada archivo de los resultados indica por qué.",
+      "skipped": {
+        "changed": "Cambió desde la búsqueda",
+        "unsaved": "Tiene cambios sin guardar"
+      }
+    },
     "examples": {
       "phrase": {
         "query": "\"reunión semanal\"",

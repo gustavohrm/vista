@@ -10,12 +10,21 @@ export const REGEX_TIME_LIMIT_MS = 3_000;
 
 type IndexAnswer =
   | { id: number; counts: IndexCounts }
-  | { id: number; search: { problems: QueryProblem[]; outcome: SearchOutcome | null } }
+  | { id: number; search: WorkerSearchAnswer }
   | { id: number; error: string };
+
+/** What the index's worker answers a search with: the outcome, or null once a regular expression's job is handed on. */
+interface WorkerSearchAnswer {
+  problems: QueryProblem[];
+  pattern: string | null;
+  outcome: SearchOutcome | null;
+}
 
 /** A search's outcome, and its query's problems for the hint below the field. */
 export interface SearchAnswer {
   problems: QueryProblem[];
+  /** The Regular expression toggle's pattern, as the search ran it, which Replace All runs again; else null. */
+  pattern: string | null;
   outcome: SearchOutcome;
   /** Whether a regular expression ran past `REGEX_TIME_LIMIT_MS` and was stopped; the results are what it found. */
   isTimedOut: boolean;
@@ -113,6 +122,7 @@ export function createIndexWorkerPort({
         let isSettled = false;
         let timer: ReturnType<typeof setTimeout> | undefined;
         let problems: QueryProblem[] | null = null;
+        let pattern: string | null = null;
         let isRegexDone = false;
         const found: FileResult[] = [];
         let matchCount = 0;
@@ -132,6 +142,7 @@ export function createIndexWorkerPort({
         const finishRegex = (isTimedOut: boolean) => {
           settle({
             problems: problems ?? [],
+            pattern,
             outcome: { kind: "results", files: sortByRelevance(found), matchCount, isTruncated },
             isTimedOut,
           });
@@ -164,10 +175,11 @@ export function createIndexWorkerPort({
           transfer = [port];
         }
         const onAnswer = (answer: IndexAnswer) => {
-          const { search } = answer as { search: { problems: QueryProblem[]; outcome: SearchOutcome | null } };
+          const { search } = answer as { search: WorkerSearchAnswer };
           problems = search.problems;
+          pattern = search.pattern;
           if (search.outcome !== null) {
-            settle({ problems, outcome: search.outcome, isTimedOut: false });
+            settle({ problems, pattern, outcome: search.outcome, isTimedOut: false });
           } else if (isRegexDone) {
             finishRegex(false);
           } else if (!isSettled) {
@@ -245,7 +257,7 @@ export function createInThreadIndexPort(): IndexWorkerPort {
       }
       const started = startSearch(index, request);
       if ("outcome" in started) {
-        return { problems: started.problems, outcome: started.outcome, isTimedOut: false };
+        return { problems: started.problems, pattern: null, outcome: started.outcome, isTimedOut: false };
       }
       const found: FileResult[] = [];
       let matchCount = 0;
@@ -257,6 +269,7 @@ export function createInThreadIndexPort(): IndexWorkerPort {
       });
       return {
         problems: started.problems,
+        pattern: started.job.query.pattern,
         outcome: { kind: "results", files: sortByRelevance(found), matchCount, isTruncated },
         isTimedOut: false,
       };
