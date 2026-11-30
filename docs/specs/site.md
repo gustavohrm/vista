@@ -1,12 +1,12 @@
 ---
-status: DRAFT
+status: APPROVED
 last_updated: 2026-11-30
 scope: The public site at vista.coden.dev, which holds a landing page at the root, the web app under /app, and the docs under /docs. Covers where each part lives, how the site and the app are built and deployed together, what happens to existing links and installed web apps, and the routes that stay where they are.
 ---
 
 # The site
 
-This document turns `vista.coden.dev` from the web app alone into one site in three parts: a landing page at `/`, the app at `/app/`, and articles, guides, and the full changelog at `/docs/`. It is a draft. [Open questions](#open-questions) lists what is still undecided, and nothing here is built.
+This document turns `vista.coden.dev` from the web app alone into one site in three parts: a landing page at `/`, the app at `/app/`, and articles, guides, and the full changelog at `/docs/`. It is approved and not built yet.
 
 ## Current behavior
 
@@ -36,10 +36,11 @@ The app stays on the same origin, not on a subdomain such as `app.vista.coden.de
 
 The landing page and the docs are built by [Astro](https://astro.build) in a new package, `apps/site`, which outputs static HTML with no client JavaScript unless a page needs some. Astro was chosen over plain pages in the app's Vite build because the docs are expected to grow to many Markdown pages, in three languages for the changelog, and need one shared layout. Rejected: plain pages in `apps/web`'s Vite build, which keeps the dependency count lower but turns each docs page into hand-written HTML or a home-made Markdown step.
 
-- **The docs' sources.** The changelog pages are read from `docs/changelog/`, which stays their source of truth. The site must not keep a copy, and it must parse them with `packages/app/src/domain/changelog.ts`, the reader the app and the release check share, as [the changelog spec](changelog.md#parsing) describes, so the site shows what the check accepts. Articles and guides live in `apps/site`.
+- **The docs' sources.** The changelog pages are read from `docs/changelog/`, which stays their source of truth. The site must not keep a copy, and it must parse them with `packages/app/src/domain/changelog.ts`, the reader the app and the release check share, as [the changelog spec](changelog.md#parsing) describes, so the site shows what the check accepts. Articles and guides live in `apps/site`. At launch the docs hold the full changelog only; articles and guides are added as they are written.
 - **One Worker, one asset folder.** The Worker's asset folder holds the site's output at its root and the app's output under `app/`. The app is built with Vite's `base: "/app/"`, so its assets resolve under `/app/`. The desktop build in `apps/native` keeps its own configuration and is unaffected.
 - **Not-found handling** changes from `single-page-application` to `404-page`. Since the app has no routes, nothing under `/app/` needs a fallback to its `index.html`.
 - **Security headers.** `apps/web/src/public/_headers` and `SECURITY_HEADERS` keep applying to every path, the site's pages included. A site page that needs a looser content security policy is a decision for this spec, not a change to the headers in passing.
+- **Languages.** The landing page, the docs, and the 404 page are in English, Brazilian Portuguese, and Spanish, as the app is, and each article is translated as it is written, as [Languages](languages.md) requires of interface text. Each language has its own path, `/` and `/docs/` in English and `/pt-BR/` and `/es/` before the others, so a link opens the same language for everyone and search engines can index each one. The changelog shows each version from its translated page, and the English page when there is none. Rejected: English only, with the changelog alone translated. It is cheaper per article, but it would leave the site behind the app, which the release is ordered to avoid.
 - **Brand.** The site follows [the brand guidelines](../guidelines/brand.md) and uses the app's design tokens, so the landing page and the app look like one product.
 
 ### Existing links and installed web apps
@@ -52,7 +53,7 @@ The landing page and the docs are built by [Astro](https://astro.build) in a new
 
 ### Deploying
 
-The site deploys with the app, in the release's `Publish` job, since they are one Worker. See [Open questions](#open-questions) for docs published between releases.
+The site deploys with the app, in the release's `Publish` job, since they are one Worker, so an article merged to `main` is published by the next release. Rejected for now: a deploy on merge that changes only the site. It would need the app's build pinned to the last release, so a merge never ships unreleased app code: a second deploy path for a wait nobody has found too long. A need to publish docs between releases reopens this choice.
 
 ### Tests
 
@@ -63,9 +64,3 @@ The site deploys with the app, in the release's `Publish` job, since they are on
 ### Documents this changes when built
 
 The change that builds this updates [Architecture, Hosting decision](../architecture.md#hosting-decision), [CI](../ci.md) for the build and deploy, [Workspace](../workspace.md) for the new package, the web host's README, and this document's status.
-
-## Open questions
-
-1. **The site's languages.** The app is in English, Brazilian Portuguese, and Spanish, and so is each changelog entry. Should the landing page and the docs be in all three from the start, with each article translated as it is written, as [Languages](languages.md) requires of interface text? Or should they be English only, with the changelog in three languages because it already is? All three keeps the site in step with the app but triples the cost of every article.
-2. **Publishing docs between releases.** Today a release is the only deploy. An article merged to `main` would wait for the next release. One option is to keep that. Another is a deploy on merge that changes only the site, which needs the app's build pinned to the last release so a merge never ships unreleased app code. Waiting is simpler. Deploying on merge gets articles out sooner.
-3. **What the docs hold at launch.** At least the full changelog. Which articles and guides, if any, are needed for 0.0.4?
