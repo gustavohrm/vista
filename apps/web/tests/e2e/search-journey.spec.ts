@@ -29,7 +29,7 @@ async function openWritableFolder(page: Page) {
     };
     Object.defineProperty(window, "showDirectoryPicker", { value: picker, configurable: true });
   }, FILES);
-  await page.goto("/workspace/example");
+  await page.goto("/app/");
   await page.getByRole("main").getByRole("button", { name: "Open Folder" }).click();
   await expect(page.getByRole("navigation", { name: "File Explorer" }).getByText("orchard.md")).toBeVisible();
 }

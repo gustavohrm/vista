@@ -12,7 +12,7 @@ test.describe("menus and Markdown images", () => {
     await page.addInitScript(() => {
       Object.defineProperty(window, "showDirectoryPicker", { value: undefined, configurable: true });
     });
-    await page.goto("/workspace/example");
+    await page.goto("/app/");
     await openFixtureVault(page);
   });
 

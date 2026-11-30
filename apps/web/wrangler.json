@@ -6,7 +6,7 @@
   "routes": [{ "pattern": "vista.coden.dev", "custom_domain": true }],
   "vars": { "PUBLIC_ORIGIN": "https://vista.coden.dev" },
   "assets": {
-    "not_found_handling": "single-page-application",
+    "not_found_handling": "404-page",
     "directory": "./dist",
     "binding": "ASSETS",
     "run_worker_first": ["/releases/*", "/download/*"]

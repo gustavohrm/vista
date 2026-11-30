@@ -21,7 +21,7 @@ test.describe("workspace file management (fallback mode)", () => {
   });
 
   async function openFixtureVault(page: Page) {
-    await page.goto("/workspace/example");
+    await page.goto("/app/");
     const fileChooserPromise = page.waitForEvent("filechooser");
     await page.getByRole("button", { name: "Open Folder" }).first().click();
     const fileChooser = await fileChooserPromise;

@@ -6,15 +6,15 @@ scope: The public site at vista.coden.dev, which holds a landing page at the roo
 
 # The site
 
-This document turns `vista.coden.dev` from the web app alone into one site in three parts: a landing page at `/`, the app at `/app/`, and articles, guides, and the full changelog at `/docs/`. It is approved and not built yet.
+This document turns `vista.coden.dev` from the web app alone into one site in three parts: a landing page at `/`, the app at `/app/`, and articles, guides, and the full changelog at `/docs/`. It is approved and partly built: the app is at `/app/`, and `apps/site` serves an English landing page and 404 page at the root. The docs, the other languages, and the language redirect are still to come.
 
 ## Current behavior
 
-- **One Worker serves everything.** `apps/web` is deployed as the Cloudflare Worker `vista` on the custom domain `vista.coden.dev`. It serves the built app from `apps/web/dist`, and any path without a file gets the app's `index.html` (`not_found_handling: "single-page-application"` in `apps/web/wrangler.json`). The Worker itself runs first only for `/releases/*` and `/download/*`, as [CI, Releases](../ci.md#releases) describes.
-- **The app has no routes.** Nothing in `packages/app` reads or writes the URL's path. `/`, `/workspace/example`, and any other path open the same app in the same state. The open workspace, Settings' page, and the rest of the session are kept in browser storage, as [Workspaces](workspaces.md) describes, not in the address.
+- **One Worker serves everything.** `apps/web` is deployed as the Cloudflare Worker `vista` on the custom domain `vista.coden.dev`. It serves the app from `apps/web/dist/app` at `/app/`, the site from `apps/site` at `/`, with a landing page, and a 404 page for any path without a file (`not_found_handling: "404-page"` in `apps/web/wrangler.json`). The Worker itself runs first only for `/releases/*` and `/download/*`, as [CI, Releases](../ci.md#releases) describes.
+- **The app has no routes.** Nothing in `packages/app` reads or writes the URL's path. Before the move, `/`, `/workspace/example`, and any other path opened the same app in the same state. The open workspace, Settings' page, and the rest of the session are kept in browser storage, as [Workspaces](workspaces.md) describes, not in the address.
 - **Browser storage belongs to the origin.** Remembered folder handles (IndexedDB) and settings (`localStorage`) belong to `https://vista.coden.dev`, whatever the path.
-- **The installable web app** is described by `apps/web/src/public/manifest.webmanifest`, with `start_url: "/"`, `scope: "/"`, and no `id`, so browsers identify an installed copy by its start URL, `https://vista.coden.dev/`.
-- **Other things that point at the domain:** the updater's endpoint `https://vista.coden.dev/releases/latest.json` in `apps/native/src-tauri/tauri.conf.json`, its `homepage`, the canonical and Open Graph URLs in `apps/web/src/index.html`, and the update setting's description in the three dictionaries.
+- **The installable web app** is described by `apps/site/public/manifest.webmanifest`, with `"id": "/"`, the identity copies installed before the move already have, and `start_url` and `scope` set to `/app/`.
+- **Other things that point at the domain:** the updater's endpoint `https://vista.coden.dev/releases/latest.json` in `apps/native/src-tauri/tauri.conf.json`, its `homepage`, the canonical and Open Graph URLs in the landing page, `apps/site/src/pages/index.astro`, and the app's canonical URL, `https://vista.coden.dev/app/`, and the update setting's description in the three dictionaries.
 - **Deploys.** The Worker is deployed by a release, not by a merge to `main`, as [CI, Releases](../ci.md#releases) describes.
 
 ## Direction

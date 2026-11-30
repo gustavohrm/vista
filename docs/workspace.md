@@ -36,9 +36,10 @@ Vista's own root scripts:
 
 | Script              | Does                                                                                |
 | ------------------- | ----------------------------------------------------------------------------------- |
-| `pnpm dev:web`      | The web host's Vite dev server.                                                     |
+| `pnpm dev:web`      | The web host's Vite dev server, with the app at `/app/`.                            |
+| `pnpm dev:site`     | The site's Astro dev server: the landing page and the 404 page.                     |
 | `pnpm dev:native`   | `tauri dev`, the native app with the interface served by Vite.                      |
-| `pnpm build:web`    | The web host's production bundle.                                                   |
+| `pnpm build:web`    | The site, then the web host's bundle, which serves the site at `/` and the app.     |
 | `pnpm build:native` | The native host's frontend bundle, which the Tauri build packages.                  |
 | `pnpm deploy:web`   | `build:web`, then `wrangler deploy` for the web host. The release workflow runs it. |
 | `pnpm labels`       | Creates or updates the GitHub labels in `.github/labels.json`.                      |

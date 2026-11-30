@@ -19,7 +19,7 @@ Vite provides frontend development and hot reload. `preview:worker` builds fresh
 pnpm --filter=@vista/web exec wrangler dev --local --port 8798 --inspector-port 9248
 ```
 
-`wrangler.json` serves the built frontend as a single-page application, including direct navigation and reload at nested URLs. The Worker (`src/worker.ts`) answers the release routes [Deployment](#deployment) lists and hands every other request to the asset binding. Introduce more server behavior only when a feature needs it.
+`build` builds the site in [`apps/site`](../site/README.md) first, then the app into `dist/app/`, served at `/app/` (Vite's `base`), and copies the site's output and `src/public/_headers` to the root of `dist/`. Every address without a file gets the site's 404 page (`not_found_handling: "404-page"` in `wrangler.json`), as [the site spec](../../docs/specs/site.md) describes. The dev server serves the app alone, at `/app/`, with the site's icons and manifest; `preview:worker` serves the site and the app together. The Worker (`src/worker.ts`) answers the release routes [Deployment](#deployment) lists and hands every other request to the asset binding. Introduce more server behavior only when a feature needs it.
 
 ## Tests
 
@@ -28,7 +28,7 @@ pnpm --filter=@vista/web exec playwright install chromium
 pnpm --filter=@vista/web test:e2e
 ```
 
-The browser suite in `tests/e2e/` builds the frontend, starts an isolated local Wrangler server on port 8799 with inspector port 9249, and tests the production output in Chromium. Those ports must be free. It covers startup and styles on a nested URL and after reload, tabs, the path bar, the editor chrome, menus and Markdown images, the CSV table, the responsive layout, creating, renaming, and deleting files, and workspace search: its results' layout, opening a match at its line, and replacing across files. Automation cannot drive the native folder picker, so the suite opens its fixture folders through the `webkitdirectory` fallback, except the search journey, which needs a writable folder and gets one from the origin private file system in place of the picker. Every test fails on a content security policy violation, through the shared fixture in `tests/e2e/test.ts`; the startup test also fails on a JavaScript error.
+The browser suite in `tests/e2e/` builds the frontend, starts an isolated local Wrangler server on port 8799 with inspector port 9249, and tests the production output in Chromium. Those ports must be free. It covers startup and styles at `/app/` and after reload, the landing page, the 404 page, the manifest, and sending an installed app's window from `/` to `/app/`, tabs, the path bar, the editor chrome, menus and Markdown images, the CSV table, the responsive layout, creating, renaming, and deleting files, and workspace search: its results' layout, opening a match at its line, and replacing across files. Automation cannot drive the native folder picker, so the suite opens its fixture folders through the `webkitdirectory` fallback, except the search journey, which needs a writable folder and gets one from the origin private file system in place of the picker. Every test fails on a content security policy violation, through the shared fixture in `tests/e2e/test.ts`; the startup test also fails on a JavaScript error.
 
 ## Deployment
 
