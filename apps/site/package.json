@@ -7,6 +7,10 @@
   "scripts": {
     "build": "astro build",
     "dev": "astro dev",
+    "format:check": "oxfmt --check",
+    "format:fix": "oxfmt",
+    "lint:check": "oxlint",
+    "lint:fix": "oxlint --fix",
     "preview": "astro preview"
   },
   "devDependencies": {

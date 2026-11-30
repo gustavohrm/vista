@@ -9,7 +9,12 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const SOURCE = "package.json";
-const PACKAGE_MANIFESTS = ["apps/native/package.json", "apps/web/package.json", "packages/app/package.json"];
+const PACKAGE_MANIFESTS = [
+  "apps/native/package.json",
+  "apps/site/package.json",
+  "apps/web/package.json",
+  "packages/app/package.json",
+];
 const CARGO_MANIFEST = "apps/native/src-tauri/Cargo.toml";
 const TAURI_CONFIG = "apps/native/src-tauri/tauri.conf.json";
 const TAURI_VERSION_SOURCE = "../package.json";
