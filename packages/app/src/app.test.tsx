@@ -636,7 +636,7 @@ describe("App", () => {
     await user.click(await screen.findByRole("button", { name: "Open Folder…" }));
 
     expect(
-      await screen.findByText("This browser can't write files directly, so saving will download a copy instead."),
+      await findToast("This browser can't write files directly, so saving will download a copy instead."),
     ).toBeInTheDocument();
   });
 
