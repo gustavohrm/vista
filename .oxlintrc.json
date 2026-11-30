@@ -5,6 +5,7 @@
     "**/target/**",
     "**/src-tauri/gen/**",
     "**/.wrangler/**",
+    "**/.astro/**",
     "**/coverage/**",
     "**/test-results/**",
     "**/playwright-report/**"

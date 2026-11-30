@@ -7,6 +7,7 @@
     { "path": "./tsconfig.root.json" },
     { "path": "./packages/app" },
     { "path": "./apps/web" },
+    { "path": "./apps/site" },
     { "path": "./apps/native" }
   ]
 }

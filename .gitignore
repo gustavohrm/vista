@@ -17,6 +17,7 @@ coverage
 test-results
 playwright-report
 .wrangler
+.astro
 *.tsbuildinfo
 
 # Local configuration and credentials; an example file is committed instead.

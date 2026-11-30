@@ -63,7 +63,7 @@ The hosts import `@vista/app` as source, so `tsc -b` checks its files in each pr
 
 `verify:web`:
 
-1. `versions:check`: the four `package.json` files and `Cargo.toml` carry one version, and `tauri.conf.json` reads it from `apps/native/package.json` rather than repeating it. A release bumps them together.
+1. `versions:check`: every `package.json` file and `Cargo.toml` carry one version, and `tauri.conf.json` reads it from `apps/native/package.json` rather than repeating it. A release bumps them together.
 1. `changelog:check`: `docs/changelog/` has a complete entry for that version, listed first in its index, as [the changelog spec](specs/changelog.md) defines. The pull request that raises the version writes it.
 1. `format:check`: oxfmt over code, CSS, HTML, JSON, and YAML, then Prettier over Markdown.
 1. `lint:check`: oxlint with `--deny-warnings`.
@@ -109,7 +109,8 @@ These paths are produced by the tools and ignored by git. None is edited by hand
 
 | Path                                     | Produced by                                          |
 | ---------------------------------------- | ---------------------------------------------------- |
-| `dist/`                                  | `build:web` and `build:native`, the Vite bundles     |
+| `dist/`                                  | `build:web` and `build:native`, the bundles          |
+| `apps/site/.astro/`                      | Astro, its generated types                           |
 | `target/`, `**/target/`                  | cargo, for the Rust crate in `apps/native/src-tauri` |
 | `apps/native/src-tauri/gen/`             | The Tauri build, including its generated schemas     |
 | `.wrangler/`                             | Wrangler, for local Worker state and `wrangler dev`  |

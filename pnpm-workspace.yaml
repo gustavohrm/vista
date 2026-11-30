@@ -59,6 +59,7 @@ catalog:
   vite: ^8.3.7
   vitest: ^5.1.0
   wrangler: 4.160.0
+  astro: 7.4.13
 
 # Supply-chain rules, applied to every install, local and in CI alike.
 # Refuses a transitive dependency that resolves to a git repository or a tarball URL instead of the registry.

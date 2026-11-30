@@ -11,6 +11,7 @@
     "changelog:check": "node scripts/changelog.mjs check",
     "deploy:web": "pnpm --filter=@vista/web run deploy",
     "dev:native": "pnpm --filter=@vista/native dev:native",
+    "dev:site": "pnpm --filter=@vista/site dev",
     "dev:web": "pnpm --filter=@vista/web dev",
     "format:check": "oxfmt --check && prettier --check --log-level warn \"**/*.md\"",
     "format:fix": "oxfmt && prettier --write --log-level warn \"**/*.md\" && pnpm --filter=@vista/native format:rust:fix",
