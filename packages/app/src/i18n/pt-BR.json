@@ -418,15 +418,17 @@
     "needsPermission": "O Vista precisa da sua permissão para abrir esta pasta de novo.",
     "unavailable": "Esta pasta não foi encontrada. Ela pode ter sido movida ou excluída.",
     "allowAccess": "Permitir acesso",
-    "locate": "Localizar…",
-    "showingResults": "Mostrando resultados da pesquisa",
-    "clearResults": "Limpar"
+    "locate": "Localizar…"
   },
   "search": {
     "label": "Pesquisar",
     "field": "Pesquisar nos arquivos",
+    "placeholder": "Palavras ou filtros",
+    "intro": "Pesquise o conteúdo dos arquivos e o que as notas guardam sobre eles, como títulos e tags.",
+    "syntax": "Sintaxe da pesquisa",
     "refresh": "Atualizar",
-    "showInExplorer": "Mostrar no Explorador",
+    "viewAsTree": "Ver como árvore",
+    "viewAsList": "Ver como lista",
     "sort": "Ordenar",
     "sortBy": {
       "relevance": "Relevância",
@@ -455,7 +457,6 @@
     },
     "readOnly": "Somente leitura",
     "examples": {
-      "intro": "Pesquise o conteúdo dos arquivos e o que as notas guardam sobre eles, como títulos e tags.",
       "phrase": {
         "query": "\"reunião semanal\"",
         "label": "Estas palavras juntas, nesta ordem"
@@ -479,7 +480,10 @@
     },
     "filters": {
       "label": "Filtros",
-      "isSet": "Há um filtro aplicado",
+      "setCount": {
+        "one": "{count, number} filtro definido",
+        "other": "{count, number} filtros definidos"
+      },
       "folders": "Pastas",
       "filterFolders": "Filtrar pastas",
       "type": "Tipo",

@@ -136,9 +136,14 @@ describe("searchFiles matches", () => {
     ]);
   });
 
-  it("trims a long line to about 40 characters before the match", () => {
-    const [result] = results(search([file("a.txt", `${"x ".repeat(50)}plan`)], "plan"));
-    expect(result?.matches[0]?.preview).toMatchObject({ from: 40, to: 44, isTrimmed: true });
+  it("trims a long line to the whole words in about 24 characters before the match", () => {
+    const [result] = results(search([file("a.txt", `${"garden ".repeat(10)}plan`)], "plan"));
+    expect(result?.matches[0]?.preview).toMatchObject({ text: "garden garden garden plan", isTrimmed: true });
+  });
+
+  it("cuts a single word longer than the room before the match inside it", () => {
+    const [result] = results(search([file("a.txt", `${"x".repeat(50)}plan`)], "plan"));
+    expect(result?.matches[0]?.preview).toMatchObject({ from: 24, to: 28, isTrimmed: true });
   });
 
   it("lists a heading's word once, under its heading, not again in the content", () => {
@@ -166,13 +171,29 @@ describe("searchFiles matches", () => {
     expect(paths(search([file("a.md", "---\nName: meeting\n---\n")], "name:meeting"))).toEqual([]);
   });
 
-  it("lists the file's name and path matches first, with no location", () => {
+  it("lists the file's name match first, with no location", () => {
     const [result] = results(search([file("plans/plan.txt", "a plan")], "plan"));
     expect(result?.matches.map((match) => [match.field, match.location])).toEqual([
       ["name", null],
-      ["path", null],
       ["content", { kind: "text", line: 1, column: 3 }],
     ]);
+  });
+
+  it("lists a word in the file's folders under Path only when nothing else in the file matches", () => {
+    const [found] = results(search([file("garden/beds.txt", "the garden gate")], "garden"));
+    expect(found?.matches.map((match) => match.field)).toEqual(["content"]);
+    const [only] = results(search([file("garden/beds.txt", "tomatoes")], "garden"));
+    expect(only?.matches.map((match) => [match.field, match.location])).toEqual([["path", null]]);
+  });
+
+  it("lists a path: filter's match even when the file matches elsewhere", () => {
+    const [result] = results(search([file("garden/beds.txt", "the garden gate")], "gate path:garden"));
+    expect(result?.matches.map((match) => match.field)).toEqual(["path", "content"]);
+  });
+
+  it("leaves out a word in the file's folders when a field's filter matches elsewhere in the file", () => {
+    const [result] = results(search([file("garden/beds.txt", "the gate")], "garden content:gate"));
+    expect(result?.matches.map((match) => match.field)).toEqual(["content"]);
   });
 
   it("lists a word in the file's name once, under Name, not again under Path", () => {

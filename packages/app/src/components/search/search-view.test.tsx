@@ -72,9 +72,6 @@ function renderView(overrides: Partial<SearchViewProps> = {}, answer: SearchAnsw
     focusRequest: null,
     onFocusHandled: vi.fn(),
     onOpen: vi.fn(),
-    isShownInExplorer: false,
-    onShowInExplorer: vi.fn(),
-    onExplorerResultsChange: vi.fn(),
     ...overrides,
   };
   const rendered = render(<SearchView {...props} />);
@@ -92,23 +89,22 @@ const field = () => screen.getByRole("textbox", { name: "Search files" });
 const results = () => screen.getByRole("tree", { name: "Results" });
 
 describe("SearchView", () => {
-  it("shows example queries while the field is empty, and not once something is typed", async () => {
+  it("says in one line what is searched while the field is empty, and not once something is typed", async () => {
     const user = userEvent.setup();
     renderView();
 
-    expect(screen.getByText("modified:<7d")).toBeInTheDocument();
-    expect(screen.getByText("Changed in the past 7 days")).toBeInTheDocument();
+    expect(screen.getByText(/^Search file contents/u)).toBeInTheDocument();
 
     await user.type(field(), "plan");
-    expect(screen.queryByText("modified:<7d")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Search file contents/u)).not.toBeInTheDocument();
   });
 
-  it("hides the example queries while the Filters panel shows", async () => {
-    const user = userEvent.setup();
+  it("keeps the example queries in the syntax help, out of the results' place", () => {
     renderView();
 
-    await user.click(screen.getByRole("button", { name: "Filters" }));
-    expect(screen.queryByText("modified:<7d")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Search syntax" })).toHaveAccessibleDescription(
+      /modified:<7d\s*Changed in the past 7 days/u,
+    );
   });
 
   it("searches once typing pauses, not at each key", async () => {
@@ -129,12 +125,14 @@ describe("SearchView", () => {
 
     const rows = await within(results()).findAllByRole("treeitem");
     expect(rows.map((row) => row.textContent)).toEqual([
-      "plan.mdWork / notes22 matches",
-      // A match's row shows its parts, then the whole line for assistive technology, with a space after the label.
+      // With one workspace folder, a file's location leaves its name out.
+      "plan.mdnotes22 matches",
+      // A match's row shows its line, its parts, then the whole line for assistive technology, with a space after
+      // the label. A name match has no line.
       "Nameplan.mdName plan.md",
-      "the plan is setthe plan is set",
-      "todo.mdWork11 match",
-      "Heading# PlanHeading # Plan",
+      "2the plan is setthe plan is set",
+      "todo.md11 match",
+      "1Heading# PlanHeading # Plan",
     ]);
   });
 
@@ -162,6 +160,27 @@ describe("SearchView", () => {
     await user.click(screen.getByRole("button", { name: "Collapse All" }));
 
     expect(within(results()).getAllByRole("treeitem", { expanded: false })).toHaveLength(2);
+  });
+
+  it("shows the files under their folders as a tree, and as a list again", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+
+    await user.click(screen.getByRole("button", { name: "View as Tree" }));
+    const rows = within(results()).getAllByRole("treeitem");
+    expect(rows.map((row) => [row.textContent, row.getAttribute("aria-level")])).toEqual([
+      ["notes", "1"],
+      ["plan.md22 matches", "2"],
+      ["Nameplan.mdName plan.md", "3"],
+      ["2the plan is setthe plan is set", "3"],
+      ["todo.md11 match", "1"],
+      ["1Heading# PlanHeading # Plan", "2"],
+    ]);
+
+    await user.click(screen.getByRole("button", { name: "View as List" }));
+    expect(within(results()).getAllByRole("treeitem")[0]).toHaveTextContent("plan.mdnotes22 matches");
   });
 
   it("searches again in place when the index changes", async () => {
@@ -297,57 +316,6 @@ describe("SearchView", () => {
   });
 });
 
-describe("SearchView Show in Explorer", () => {
-  const showInExplorer = () => screen.queryByRole("button", { name: "Show in Explorer" });
-
-  it("is offered once there are results, and passes them on", async () => {
-    const user = userEvent.setup();
-    const { props } = renderView();
-    expect(showInExplorer()).not.toBeInTheDocument();
-
-    await user.type(field(), "plan{Enter}");
-    await user.click(await screen.findByRole("button", { name: "Show in Explorer" }));
-
-    expect(props.onShowInExplorer).toHaveBeenCalledWith(FILES);
-  });
-
-  it("isn't offered when nothing matches", async () => {
-    const user = userEvent.setup();
-    renderView({}, answerOf([]));
-
-    await user.type(field(), "plan{Enter}");
-
-    expect(await screen.findByText("No results")).toBeInTheDocument();
-    expect(showInExplorer()).not.toBeInTheDocument();
-  });
-
-  it("passes the results on as they change only while the explorer shows them, and null once emptied", async () => {
-    const user = userEvent.setup();
-    const { props, rerenderWith } = renderView();
-    await user.type(field(), "plan{Enter}");
-    await screen.findByText("3 results in 2 files");
-    expect(props.onExplorerResultsChange).not.toHaveBeenCalled();
-
-    rerenderWith({ isShownInExplorer: true });
-    expect(props.onExplorerResultsChange).toHaveBeenLastCalledWith(FILES);
-
-    await user.clear(field());
-    expect(props.onExplorerResultsChange).toHaveBeenLastCalledWith(null);
-  });
-
-  it("passes no files on for an invalid regular expression, so the explorer drops the last results", async () => {
-    const user = userEvent.setup();
-    const { props } = renderView(
-      { isShownInExplorer: true },
-      { problems: [], outcome: { kind: "invalid-regex" }, isTimedOut: false },
-    );
-
-    await user.type(field(), "(plan{Enter}");
-
-    await waitFor(() => expect(props.onExplorerResultsChange).toHaveBeenLastCalledWith([]));
-  });
-});
-
 describe("SearchView Filters panel", () => {
   const filtersButton = () => screen.getByRole("button", { name: "Filters" });
   const openFilters = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -471,16 +439,47 @@ describe("SearchView Filters panel", () => {
     expect(screen.queryByRole("combobox", { name: "Created" })).not.toBeInTheDocument();
   });
 
-  it("marks the button while a filter is set and the panel is hidden", async () => {
+  it("counts the panel's filters the field sets on the button, while the panel shows too", async () => {
     const user = userEvent.setup();
     renderView();
-    expect(filtersButton()).not.toHaveAccessibleDescription();
+    expect(filtersButton()).toHaveAccessibleDescription("Filters");
 
     await user.type(field(), "notes size:<10kb");
-    expect(filtersButton()).toHaveAccessibleDescription("A filter is set");
+    expect(filtersButton()).toHaveAccessibleDescription("Filters 1 filter set");
 
+    await user.type(field(), " type:csv");
     await user.click(filtersButton());
-    expect(filtersButton()).not.toHaveAccessibleDescription();
+    expect(filtersButton()).toHaveAccessibleDescription("Filters 2 filters set");
+  });
+
+  it("closes on Escape, returning focus to its button, and on a press outside it and the field", async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    await openFilters(user);
+    await user.click(field());
+    expect(screen.getByRole("group", { name: "Folders" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("textbox", { name: "Filter folders" }));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("group", { name: "Folders" })).not.toBeInTheDocument();
+    expect(filtersButton()).toHaveFocus();
+
+    await openFilters(user);
+    await user.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(screen.queryByRole("group", { name: "Folders" })).not.toBeInTheDocument();
+  });
+
+  it("closes on Escape in the field, keeping focus there", async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    await openFilters(user);
+    await user.click(field());
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("group", { name: "Folders" })).not.toBeInTheDocument();
+    expect(field()).toHaveFocus();
   });
 
   it("sets in: to the folder Find in Folder names, keeping the rest of the query", async () => {

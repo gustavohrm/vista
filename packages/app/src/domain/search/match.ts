@@ -7,8 +7,11 @@ import type { IndexedFile } from "./search-index";
 /** The most matches a search lists; past it, the view says to narrow the search. */
 export const MAX_RESULT_MATCHES = 10_000;
 
-/** How much of the line before a match its row shows. */
-const PREVIEW_BEFORE = 40;
+/**
+ * How much of the line before a match its row shows at most, as whole words, so a column about
+ * 250px wide shows the match with the words that lead to it.
+ */
+const PREVIEW_BEFORE = 24;
 /** How much of the line after a match its row keeps, which the row's width trims further. */
 const PREVIEW_AFTER = 200;
 
@@ -27,7 +30,7 @@ export interface SearchFolder {
   name: string;
 }
 
-/** A match's line, trimmed to about 40 characters before the match, with where the match lies in it. */
+/** A match's line, trimmed to the whole words in about 24 characters before the match, with where the match lies in it. */
 export interface MatchPreview {
   text: string;
   from: number;
@@ -138,19 +141,28 @@ export function searchFiles(
     if (excluded.some((finder) => file.fields.some((field) => finder(field).length > 0))) {
       continue;
     }
-    const found: FieldMatch[] = [];
-    const isFound = required.every((finder) => collect(file.fields, finder, found));
+    const termMatches: FieldMatch[] = [];
+    const isFound = required.every((finder) => collect(file.fields, finder, termMatches));
+    const filterMatches: FieldMatch[] = [];
     const isFiltered = fieldFilters.every(({ field, finders, isExcluded }) => {
       // A field's key is matched without case, as the query's parser reads it.
       const named = file.fields.filter((candidate) => candidate.name.toLowerCase() === field.toLowerCase());
       if (isExcluded) {
         return !finders.some((finder) => named.some((candidate) => finder(candidate).length > 0));
       }
-      return finders.map((finder) => collect(named, finder, found)).some(Boolean);
+      return finders.map((finder) => collect(named, finder, filterMatches)).some(Boolean);
     });
     if (!isFound || !isFiltered) {
       continue;
     }
+    // A word in the file's folders is listed only when nothing else in the file matches: the row
+    // already shows the folders, and every file in a folder would otherwise list it again. A
+    // `path:` filter's match is kept, since the query asks for it.
+    const isElsewhere = [...termMatches, ...filterMatches].some((match) => match.field !== "path");
+    const found = [
+      ...(isElsewhere ? termMatches.filter((match) => match.field !== "path") : termMatches),
+      ...filterMatches,
+    ];
     const merged = mergeSameMatches(found, file.path);
     if (merged.length > 0 && matchCount >= maxMatches) {
       // A match past the limit, so some are left out.
@@ -220,13 +232,24 @@ function locationOf(
 }
 
 /**
- * The line around a match, from about 40 characters before it. It looks only that far around the
- * match, so a file with many matches isn't scanned from its start for each.
+ * The line around a match, from the whole words in about 24 characters before it; a single word
+ * longer than that is cut. It looks only that far around the match, so a file with many matches
+ * isn't scanned from its start for each.
  */
 function previewOf(text: string, offset: number, length: number): MatchPreview {
   let start = offset;
   while (start > 0 && offset - start < PREVIEW_BEFORE && !isLineBreak(text.charCodeAt(start - 1))) {
     start -= 1;
+  }
+  if (start > 0 && !isLineBreak(text.charCodeAt(start - 1)) && !/\s/u.test(text.charAt(start - 1))) {
+    // Cut inside a word: start at the next word, when one starts before the match.
+    const space = text.slice(start, offset).search(/\s/u);
+    if (space !== -1) {
+      start += space;
+      while (start < offset && /\s/u.test(text.charAt(start))) {
+        start += 1;
+      }
+    }
   }
   let end = offset + length;
   while (end < text.length && end - offset - length < PREVIEW_AFTER && !isLineBreak(text.charCodeAt(end))) {

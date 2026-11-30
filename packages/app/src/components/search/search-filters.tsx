@@ -25,13 +25,13 @@ const CHOICE_AFTER = "after";
 const CHOICE_TYPED = "typed";
 
 /**
- * Whether the query sets a filter the panel shows.
+ * How many of the filters the panel shows the query sets, counting each key once.
  *
  * @param text - The search field's text.
- * @returns Whether the Filters button carries its dot.
+ * @returns The count the Filters button shows.
  */
-export function hasPanelFilter(text: string): boolean {
-  return PANEL_KEYS.some((key) => getFilterText(text, key) !== null);
+export function countPanelFilters(text: string): number {
+  return PANEL_KEYS.filter((key) => getFilterText(text, key) !== null).length;
 }
 
 interface SearchFiltersProps {
@@ -61,7 +61,7 @@ export function SearchFilters({ id, text, onTextChange, folderPaths, canTellCrea
     setFilter(key, values.length === 0 ? null : joinFilterValues(values));
 
   return (
-    <div id={id} className="flex flex-col gap-2.5 px-0.5 pt-1 pb-2 text-[13px]">
+    <div id={id} className="flex flex-col gap-2.5 text-[13px]">
       <FolderFilter text={text} folderPaths={folderPaths} onChange={(values) => setValues("in", values)} />
       <TypeFilter text={text} onChange={(values) => setValues("type", values)} />
       <TimeFilter

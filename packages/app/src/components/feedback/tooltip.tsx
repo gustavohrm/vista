@@ -27,6 +27,11 @@ let lastHiddenAt = Number.NEGATIVE_INFINITY;
 interface TooltipProps {
   /** Text shown in the bubble. */
   text: string;
+  /**
+   * Content shown in the bubble in place of `text`, laid out as a block, such as a short reference
+   * on a help button. `text` stays its plain wording, which the bubble's placement follows.
+   */
+  content?: ReactNode;
   /** A shortcut for the control, in the `Mod+F` notation, shown faint after the text. */
   shortcut?: string;
   /** Side of the trigger the bubble opens on. */
@@ -124,7 +129,7 @@ export function flipVertically(
  * @param props - Tooltip properties.
  * @returns The trigger wrapped with its bubble.
  */
-export function Tooltip({ text, shortcut, position, className, children }: TooltipProps) {
+export function Tooltip({ text, content, shortcut, position, className, children }: TooltipProps) {
   const bubbleId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef<HTMLSpanElement>(null);
@@ -279,12 +284,16 @@ export function Tooltip({ text, shortcut, position, className, children }: Toolt
           role="tooltip"
           id={bubbleId}
           style={bubbleStyle}
-          className={`bg-pop border-line-strong text-text-strong fixed z-50 flex min-h-6 w-max max-w-[min(48rem,calc(100vw-2rem))] items-center gap-2 rounded-md border px-2 py-0.5 text-xs leading-4 font-normal break-all whitespace-normal transition-[opacity,scale,visibility] ease-(--ease-enter) before:absolute before:content-[''] motion-reduce:transition-none ${side} ${
+          className={`bg-pop border-line-strong text-text-strong fixed z-50 flex min-h-6 w-max max-w-[min(48rem,calc(100vw-2rem))] rounded-md border text-xs font-normal whitespace-normal transition-[opacity,scale,visibility] ease-(--ease-enter) before:absolute before:content-[''] motion-reduce:transition-none ${
+            content === undefined
+              ? "items-center gap-2 px-2 py-0.5 leading-4 break-all"
+              : "flex-col px-3 py-2.5 leading-[18px]"
+          } ${side} ${
             isOpen ? "visible scale-100 opacity-100 duration-150" : "invisible scale-96 opacity-0 duration-100"
           }`}
         >
           {/* The space keeps the name and shortcut apart when read aloud; the gap does it on screen. */}
-          {shortcut ? `${text} ` : text}
+          {content ?? (shortcut ? `${text} ` : text)}
           {shortcut && <span className="text-text-faint flex-none">{formatShortcut(shortcut)}</span>}
         </span>,
         document.body,
