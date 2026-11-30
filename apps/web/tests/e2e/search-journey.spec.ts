@@ -48,8 +48,8 @@ test.describe("Search, from a query to the files", () => {
     await page.keyboard.press("Control+Shift+F");
     await page.keyboard.type("third");
 
-    // A row for a shorter query typed on the way may show first, so wait for the final query's one row.
-    const match = page.getByRole("treeitem").filter({ has: page.locator("mark") });
+    // A row for a shorter query typed on the way, such as `thir`, may show first, so wait for the final query's row.
+    const match = page.getByRole("treeitem").filter({ has: page.locator("mark", { hasText: /^third$/ }) });
     await expect(match).toHaveCount(1);
     await match.click();
 
