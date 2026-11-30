@@ -233,6 +233,10 @@ export function Sidebar({
   if (!isOpen && isSettledOpen) {
     setIsSettledOpen(false);
   }
+  // Closing the panel mid-drag removes the handle before its release, so the unsaved width is dropped.
+  if (!isOpen && dragWidth !== null) {
+    setDragWidth(null);
+  }
   useEffect(() => {
     if (!isOpen) {
       return undefined;

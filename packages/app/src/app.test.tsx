@@ -903,6 +903,27 @@ describe("App", () => {
       expect(screen.getByRole("button", { name: "Toggle Explorer" })).toHaveAttribute("aria-pressed", "true");
     });
 
+    it("drops a drag's unsaved width when the explorer closes before the pointer is released", async () => {
+      const user = userEvent.setup();
+      // jsdom has no pointer capture, which the drag uses.
+      const { setPointerCapture } = HTMLElement.prototype;
+      HTMLElement.prototype.setPointerCapture = vi.fn();
+      try {
+        render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
+        await openFolderFromWelcome(user);
+        const handle = screen.getByRole("separator", { name: "Resize Explorer" });
+        fireEvent.pointerDown(handle, { button: 0, clientX: 256, pointerId: 1 });
+        fireEvent.pointerMove(handle, { clientX: 320, pointerId: 1 });
+        expect(explorerPanel().style.getPropertyValue("--explorer-width")).toBe("min(320px, 40vw)");
+
+        fireEvent.click(screen.getByRole("button", { name: "Toggle Explorer" }));
+        fireEvent.click(screen.getByRole("button", { name: "Toggle Explorer" }));
+        expect(explorerPanel().style.getPropertyValue("--explorer-width")).toBe("min(256px, 40vw)");
+      } finally {
+        HTMLElement.prototype.setPointerCapture = setPointerCapture;
+      }
+    });
+
     it("puts Settings in the explorer's place, and brings the explorer back as Settings closes", async () => {
       const viewport = stubViewport(true);
       try {

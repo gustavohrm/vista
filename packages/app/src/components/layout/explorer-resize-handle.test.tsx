@@ -1,12 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { ExplorerResizeHandle } from "./explorer-resize-handle";
 
 // jsdom has no pointer capture, which a drag in the browser uses to keep the pointer's moves while it leaves the edge.
 beforeAll(() => {
   HTMLElement.prototype.setPointerCapture = vi.fn();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 function renderHandle(width: number) {
@@ -45,6 +49,18 @@ describe("ExplorerResizeHandle", () => {
     fireEvent.pointerUp(handle, { pointerId: 1 });
     expect(onCommit).toHaveBeenCalledOnce();
     expect(onCommit).toHaveBeenCalledWith(400);
+  });
+
+  it("starts from, and announces, the width a narrow window shows rather than the one stored", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, "innerWidth", "get").mockReturnValue(900);
+    const { handle, onCommit } = renderHandle(480);
+
+    expect(handle).toHaveAttribute("aria-valuenow", "360");
+    expect(handle).toHaveAttribute("aria-valuemax", "360");
+    handle.focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(onCommit).toHaveBeenLastCalledWith(344);
   });
 
   it("follows a drag and keeps the width only once it ends", () => {
