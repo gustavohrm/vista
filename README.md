@@ -11,7 +11,8 @@ Workspace search, a graph view with backlinks, and data export are planned, as t
 A pnpm workspace of one shared application package and the platform hosts that run it:
 
 - `packages/app`: shared React product code and the platform capability contracts the hosts implement.
-- `apps/web`: browser host, with folder access through browser APIs, a Vite build, and the Cloudflare Worker that serves it and the desktop releases.
+- `apps/web`: browser host, with folder access through browser APIs, a Vite build, and the Cloudflare Worker that serves it at `/app/`, the site, and the desktop releases.
+- `apps/site`: the public site at `vista.coden.dev`, its landing page and 404 page, built by Astro.
 - `apps/native`: Tauri host for desktop, Android, and iOS, with Rust in `apps/native/src-tauri`.
 - `docs/`: architecture, guidelines, specifications, and repository references.
 

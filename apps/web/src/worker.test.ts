@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import wranglerConfig from "../wrangler.json?raw";
 import staticHeaders from "./public/_headers?raw";
 import { SECURITY_HEADERS } from "./security-headers";
 import worker from "./worker";
@@ -169,6 +170,14 @@ describe("worker", () => {
     );
 
     expect(declared).toEqual(SECURITY_HEADERS);
+  });
+
+  it("leaves every path but the release routes to the assets, with a 404 page for what is missing", () => {
+    // The app has no routes, so an address without a file gets the 404 page, never the app (docs/specs/site.md).
+    const { assets } = JSON.parse(wranglerConfig) as { assets: Record<string, unknown> };
+
+    expect(assets.not_found_handling).toBe("404-page");
+    expect(assets.run_worker_first).toEqual(["/releases/*", "/download/*"]);
   });
 
   it("says so when there is no desktop release to download", async () => {

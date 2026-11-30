@@ -11,7 +11,7 @@ async function openFixtureVault(page: Page) {
   await page.addInitScript(() => {
     Object.defineProperty(window, "showDirectoryPicker", { value: undefined, configurable: true });
   });
-  await page.goto("/workspace/example");
+  await page.goto("/app/");
   const fileChooserPromise = page.waitForEvent("filechooser");
   await page.getByRole("main").getByRole("button", { name: "Open Folder" }).click();
   const fileChooser = await fileChooserPromise;
@@ -22,7 +22,7 @@ test.describe("responsive shell at mobile width", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
   test("shows no explorer and no rail on the start screen", async ({ page }) => {
-    await page.goto("/workspace/example");
+    await page.goto("/app/");
 
     await expect(page.getByRole("main").getByRole("button", { name: "Open Folder" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "File Explorer" })).toHaveCount(0);

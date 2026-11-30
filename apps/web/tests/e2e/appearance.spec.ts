@@ -167,7 +167,7 @@ for (const theme of THEMES) {
           },
           { variant: `${theme}-${scheme}`, contrast: level },
         );
-        await page.goto("/");
+        await page.goto("/app/");
         const html = page.locator("html");
         await expect(html).toHaveClass(new RegExp(`\\btheme-${theme}\\b`));
         await expect(html).toHaveAttribute("data-contrast", level);
@@ -255,7 +255,7 @@ for (const theme of THEMES) {
           },
           { variant: `${theme}-${scheme}`, contrast: level },
         );
-        await page.goto("/");
+        await page.goto("/app/");
         await expect(page.locator("html")).toHaveAttribute("data-contrast", level);
         await page.keyboard.press("Control+Comma");
 
@@ -275,7 +275,7 @@ for (const theme of THEMES) {
 
 test("follows the operating system's contrast and motion while both are System", async ({ page }) => {
   await page.emulateMedia({ contrast: "more", reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/app/");
   const html = page.locator("html");
   await expect(html).toHaveAttribute("data-contrast", "more");
   await expect(html).toHaveAttribute("data-motion", "reduce");
@@ -289,7 +289,7 @@ test("plays a motion preview only while its card is pointed at, even with motion
   await page.addInitScript(() => {
     localStorage.setItem("vista.settings", JSON.stringify({ version: 1, appearance: { motion: "none" } }));
   });
-  await page.goto("/");
+  await page.goto("/app/");
   await expect(page.locator("html")).toHaveAttribute("data-motion", "none");
   await page.keyboard.press("Control+Comma");
   const motion = page.getByRole("radiogroup", { name: "Motion" });

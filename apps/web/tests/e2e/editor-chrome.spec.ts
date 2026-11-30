@@ -29,7 +29,7 @@ test.describe("editor settings and go-to", () => {
   }
 
   test("keeps an editor setting after a reload", async ({ page }) => {
-    await page.goto("/workspace/example");
+    await page.goto("/app/");
     await openFixtureVault(page);
     await openNotesRaw(page);
     await expect(page.locator(".cm-lineNumbers")).toBeVisible();
@@ -52,7 +52,7 @@ test.describe("editor settings and go-to", () => {
   });
 
   test("runs a command from the picker in the editor it was opened from", async ({ page }) => {
-    await page.goto("/workspace/example");
+    await page.goto("/app/");
     await openFixtureVault(page);
     await openNotesRaw(page);
     const editor = page.getByRole("textbox", { name: "Raw text content of notes.md" });
@@ -72,7 +72,7 @@ test.describe("editor settings and go-to", () => {
   });
 
   test("opens a file at a line and column from the go-to picker", async ({ page }) => {
-    await page.goto("/workspace/example");
+    await page.goto("/app/");
     await openFixtureVault(page);
 
     await page.keyboard.press("Control+p");

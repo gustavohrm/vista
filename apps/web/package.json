@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "pnpm --filter=@vista/site build && vite build",
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "deploy": "pnpm build && wrangler deploy",

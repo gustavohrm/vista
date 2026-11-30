@@ -1,0 +1,20 @@
+{
+  "name": "@vista/site",
+  "version": "0.0.3",
+  "private": true,
+  "author": "coden.agency",
+  "type": "module",
+  "scripts": {
+    "build": "astro build",
+    "dev": "astro dev",
+    "format:check": "oxfmt --check",
+    "format:fix": "oxfmt",
+    "lint:check": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "preview": "astro preview"
+  },
+  "devDependencies": {
+    "astro": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -4,7 +4,7 @@ test("boots the styled shared app on direct navigation and reload", async ({ pag
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 
-  const response = await page.goto("/workspace/example");
+  const response = await page.goto("/app/");
 
   expect(response?.status()).toBe(200);
   expect(response?.headers()["content-security-policy"]).toContain("script-src 'self'");
@@ -21,7 +21,7 @@ test("boots the styled shared app on direct navigation and reload", async ({ pag
 });
 
 test("sets the theme from Settings", async ({ page }) => {
-  await page.goto("/workspace/example");
+  await page.goto("/app/");
   await expect(page.getByRole("button", { name: "Open Folder" })).toBeVisible();
 
   await page.keyboard.press("Control+Comma");

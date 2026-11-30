@@ -13,7 +13,7 @@ async function openDeepNote(page: Page) {
   await page.addInitScript(() => {
     Object.defineProperty(window, "showDirectoryPicker", { value: undefined, configurable: true });
   });
-  await page.goto("/workspace/example");
+  await page.goto("/app/");
   const fileChooserPromise = page.waitForEvent("filechooser");
   await page.getByRole("main").getByRole("button", { name: "Open Folder" }).click();
   const fileChooser = await fileChooserPromise;

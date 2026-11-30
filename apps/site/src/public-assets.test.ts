@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-/** The brand files the web host serves at fixed paths, as copies of their sources under the root `assets/`. */
+/** The brand files the site serves at fixed paths, as copies of their sources under the root `assets/`. */
 const COPIES = [
   ["favicon.ico", "favicon/favicon.ico"],
   ["favicon.svg", "favicon/favicon.svg"],
@@ -15,6 +15,6 @@ function read(path: string, base: string): Buffer {
 
 describe("public brand files", () => {
   it.each(COPIES)("serves %s as an exact copy of assets/%s", (published, source) => {
-    expect(read(published, "./public/").equals(read(source, "../../../assets/"))).toBe(true);
+    expect(read(published, "../public/").equals(read(source, "../../../assets/"))).toBe(true);
   });
 });
