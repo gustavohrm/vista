@@ -237,6 +237,21 @@ describe("SearchView", () => {
     expect(await screen.findByText("3 results in 2 files")).toBeInTheDocument();
   });
 
+  it("brings what was dismissed back for a new query the index's change runs before typing pauses", async () => {
+    const user = userEvent.setup();
+    const { props, rerenderWith } = renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+    await user.keyboard("{ArrowDown}{Delete}");
+
+    await user.click(field());
+    await user.keyboard("s");
+    rerenderWith({ search: { ...props.search, version: 2 } });
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByText("3 results in 2 files")).toBeInTheDocument();
+  });
+
   it("dismisses a row with its X, without opening it", async () => {
     const user = userEvent.setup();
     const { props } = renderView();

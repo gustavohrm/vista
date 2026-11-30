@@ -138,11 +138,15 @@ export function SearchView({
   const stopRef = useRef(search.stopSearch);
   stopRef.current = search.stopSearch;
   const runIdRef = useRef(0);
-  /** The query last run, so Enter can tell a new query from the one shown. */
+  /** The query last run, so a new query, however it runs, starts with every row open and nothing dismissed. */
   const ranTextRef = useRef("");
   const run = useCallback(async (query: string, options: SearchToggles) => {
     runIdRef.current += 1;
-    ranTextRef.current = query;
+    if (query !== ranTextRef.current) {
+      ranTextRef.current = query;
+      setCollapsed(new Set());
+      setDismissed(new Set());
+    }
     const id = runIdRef.current;
     if (query.trim() === "") {
       stopRef.current();
@@ -166,28 +170,20 @@ export function SearchView({
   const togglesRef = useRef(toggles);
   togglesRef.current = toggles;
 
-  // Typing searches once it pauses; a new query starts with every row open and nothing dismissed.
+  // Typing searches once it pauses.
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const searchSoon = (query: string) => {
     clearTimeout(typingTimerRef.current);
-    typingTimerRef.current = setTimeout(() => {
-      setCollapsed(new Set());
-      setDismissed(new Set());
-      void run(query, togglesRef.current);
-    }, SEARCH_DELAY_MS);
+    typingTimerRef.current = setTimeout(() => void run(query, togglesRef.current), SEARCH_DELAY_MS);
   };
   const searchNow = () => {
     clearTimeout(typingTimerRef.current);
-    // Enter before typing pauses runs a new query, which starts as the paused one would.
-    if (textRef.current !== ranTextRef.current) {
-      setCollapsed(new Set());
-      setDismissed(new Set());
-    }
     void run(textRef.current, togglesRef.current);
   };
   useEffect(() => () => clearTimeout(typingTimerRef.current), []);
 
-  // A toggle, or a change to the index, searches again at once, keeping the rows the user collapsed.
+  // A toggle, or a change to the index, searches again at once, keeping the rows the user collapsed and
+  // dismissed while the query is the same.
   const { isRegex, isMatchCase, isWholeWord } = toggles;
   useEffect(() => {
     if (textRef.current.trim() !== "") {
@@ -212,8 +208,6 @@ export function SearchView({
     if (next !== null && next !== textRef.current) {
       setText(next);
       clearTimeout(typingTimerRef.current);
-      setCollapsed(new Set());
-      setDismissed(new Set());
       void run(next, togglesRef.current);
     }
     fieldRef.current?.focus();
