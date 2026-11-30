@@ -331,6 +331,7 @@ const en = {
       find: "Find",
       replace: "Replace",
       inFiles: "Find in Files",
+      replaceInFiles: "Replace in Files",
     },
     goto: {
       file: "Go to File",
@@ -476,6 +477,19 @@ const en = {
     readOnly: "Read-only",
     dismiss: "Dismiss",
     openFiles: "Open {count, number} files in tabs?",
+    replace: {
+      field: "Replace with",
+      all: "Replace All",
+      unavailable: "Replacing in files isn't available for folders opened this way.",
+      preview: "{line}, replacing {match} with {replacement}",
+      confirm: "Replace {matches} in {files}? The files are saved.",
+      done: "Replaced {matches} in {files}.",
+      none: "Nothing was replaced. Each file in the results says why.",
+      skipped: {
+        changed: "Changed since the search",
+        unsaved: "Has unsaved changes",
+      },
+    },
     examples: {
       phrase: { query: '"weekly meeting"', label: "These words together, in order" },
       exclude: { query: "-draft", label: "Leave out files with a word" },

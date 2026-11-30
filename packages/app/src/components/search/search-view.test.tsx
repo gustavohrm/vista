@@ -38,6 +38,7 @@ const FILES = [
 
 const answerOf = (files: FileResult[], extra: Partial<SearchAnswer> = {}): SearchAnswer => ({
   problems: [],
+  pattern: null,
   outcome: {
     kind: "results",
     files,
@@ -73,6 +74,8 @@ function renderView(overrides: Partial<SearchViewProps> = {}, answer: SearchAnsw
     onFocusHandled: vi.fn(),
     onOpen: vi.fn(),
     onOpenFiles: vi.fn(),
+    canReplace: true,
+    onReplace: vi.fn(async () => []),
     ...overrides,
   };
   const rendered = render(<SearchView {...props} />);
@@ -354,6 +357,7 @@ describe("SearchView", () => {
 
     vi.mocked(props.search.search).mockResolvedValue({
       problems: [],
+      pattern: "(",
       outcome: { kind: "invalid-regex" },
       isTimedOut: false,
     });
@@ -732,5 +736,66 @@ describe("SearchView Filters panel", () => {
 
     expect(field()).toHaveValue('plan in:"My Notes/drafts"');
     expect(field()).toHaveFocus();
+  });
+});
+
+describe("SearchView replacing", () => {
+  const replaceField = () => screen.getByRole("textbox", { name: "Replace with" });
+  const replaceAllButton = () => screen.getByRole("button", { name: "Replace All" });
+
+  it("shows each match struck through with what it becomes while the replace row shows", async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+
+    await user.click(screen.getByRole("button", { name: "Show replace" }));
+    await user.type(replaceField(), "idea");
+
+    const rows = within(results()).getAllByRole("treeitem");
+    expect(rows.map((row) => row.textContent)).toContain(
+      "2the planidea is setthe plan is set, replacing plan with idea",
+    );
+    // A name match can't be replaced, so it keeps its highlight.
+    expect(rows.map((row) => row.textContent)).toContain("Nameplan.mdName plan.md");
+
+    await user.click(screen.getByRole("button", { name: "Hide replace" }));
+    expect(screen.queryByRole("textbox", { name: "Replace with" })).not.toBeInTheDocument();
+    expect(within(results()).queryByText("idea")).not.toBeInTheDocument();
+  });
+
+  it("replaces in the shown files, then shows why each file left as it was stayed", async () => {
+    const user = userEvent.setup();
+    const onReplace = vi.fn(async (files: FileResult[]) => [{ file: files[1]!, reason: "Has unsaved changes" }]);
+    renderView({ onReplace });
+    await user.type(field(), "plan{Enter}");
+    await within(results()).findAllByRole("treeitem");
+    await user.click(screen.getByRole("button", { name: "Show replace" }));
+    await user.type(replaceField(), "idea");
+
+    await user.click(replaceAllButton());
+
+    expect(onReplace).toHaveBeenCalledWith(FILES, {
+      replacement: "idea",
+      pattern: null,
+      isMatchCase: false,
+      isWholeWord: false,
+    });
+    const todo = await within(results()).findByRole("treeitem", { name: /todo\.md/u });
+    expect(todo).toHaveTextContent("Has unsaved changes");
+  });
+
+  it("opens with the replace row when Replace in Files asks", () => {
+    renderView({ focusRequest: { serial: 1, text: null, isReplace: true } });
+    expect(replaceField()).toBeInTheDocument();
+  });
+
+  it("says replacing isn't available for folders opened in the fallback mode, and offers no Replace All", async () => {
+    const user = userEvent.setup();
+    renderView({ canReplace: false });
+    await user.click(screen.getByRole("button", { name: "Show replace" }));
+
+    expect(screen.getByText("Replacing in files isn't available for folders opened this way.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Replace All" })).not.toBeInTheDocument();
   });
 });
