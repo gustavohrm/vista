@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type RefObject,
   type UIEvent,
@@ -38,6 +39,15 @@ const OVERSCAN_ROWS = 10;
 const UNMEASURED_ROWS = 50;
 const MENU_GAP_PX = 4;
 const NO_FIELD_NAMES: ReadonlySet<string> = new Set();
+/** The keys that move through the results, which leave a selection made with the pointer. */
+const NAVIGATION_KEYS: ReadonlySet<string> = new Set([
+  "ArrowDown",
+  "ArrowUp",
+  "Home",
+  "End",
+  "ArrowLeft",
+  "ArrowRight",
+]);
 
 /** The toggles beside the field, which are kept while the app runs. */
 export interface SearchToggles {
@@ -91,6 +101,8 @@ interface SearchViewProps {
   onFocusHandled: () => void;
   /** Opens a file at a match, or in its default view when `match` is null or has no place in the file. */
   onOpen: (file: FileResult, match: FieldMatch | null) => void;
+  /** Opens each of several files in a tab, in its default view, as Enter does on several selected rows. */
+  onOpenFiles: (files: FileResult[]) => void;
 }
 
 /**
@@ -118,6 +130,7 @@ export function SearchView({
   focusRequest,
   onFocusHandled,
   onOpen,
+  onOpenFiles,
 }: SearchViewProps) {
   const locale = useLocale();
   const [text, setText] = useState("");
@@ -126,6 +139,10 @@ export function SearchView({
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(() => new Set());
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  /** The rows Ctrl+click and Shift+click selected, by id; empty while only the highlighted row counts. */
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
+  /** The row Shift+click selects from: the last row clicked without Shift. */
+  const anchorIdRef = useRef<string | null>(null);
   const [isFiltersShown, setIsFiltersShown] = useState(false);
   const [layout, setLayout] = useState<ResultLayout>("list");
   const filtersId = useId();
@@ -146,6 +163,7 @@ export function SearchView({
       ranTextRef.current = query;
       setCollapsed(new Set());
       setDismissed(new Set());
+      setSelected(new Set());
     }
     const id = runIdRef.current;
     if (query.trim() === "") {
@@ -230,6 +248,19 @@ export function SearchView({
     () => buildRows(files, folders, collapsed, layout, matchKeys),
     [files, folders, collapsed, layout, matchKeys],
   );
+  // Every row with nothing collapsed, for the order the layout shows files in and the ids still in the results.
+  const expandedRows = useMemo(
+    () => buildRows(files, folders, new Set(), layout, matchKeys),
+    [files, folders, layout, matchKeys],
+  );
+  // The selection without rows that left the results, as a dismissed row or a match an edit removed.
+  const liveSelected = useMemo(() => {
+    if (selected.size === 0) {
+      return selected;
+    }
+    const ids = new Set(expandedRows.map((row) => row.id));
+    return new Set([...selected].filter((id) => ids.has(id)));
+  }, [expandedRows, selected]);
   const tops = useMemo(() => rowTops(rows, layout), [rows, layout]);
   const highlightedIndex = rows.findIndex((row) => row.id === highlightedId);
 
@@ -261,13 +292,7 @@ export function SearchView({
     });
 
   const collapseAll = () =>
-    setCollapsed(
-      new Set(
-        buildRows(files, folders, new Set(), layout, matchKeys)
-          .filter((row) => row.kind !== "match")
-          .map((row) => row.id),
-      ),
-    );
+    setCollapsed(new Set(expandedRows.filter((row) => row.kind !== "match").map((row) => row.id)));
 
   // The highlight goes to the first row after the dismissed one that is still shown, or to the last row,
   // so Delete can go on. A file's and a match's row ids are the keys `withoutDismissed` reads.
@@ -289,6 +314,64 @@ export function SearchView({
     } else {
       onOpen(row.file, row.kind === "match" ? row.match : null);
     }
+  };
+
+  // Each file opens once, in the order the layout shows it, whether its row or a match in it was selected, and
+  // even when its matches or folder are collapsed.
+  const openSelected = () => {
+    const chosen = new Map<FileResult, FieldMatch | null>();
+    for (const row of expandedRows) {
+      if (row.kind === "file" && liveSelected.has(row.id)) {
+        chosen.set(row.file, null);
+      } else if (row.kind === "match" && liveSelected.has(row.id) && !chosen.has(row.file)) {
+        chosen.set(row.file, row.match);
+      }
+    }
+    const [only] = chosen;
+    // One selected row opens as choosing it does, at its match.
+    if (only !== undefined && chosen.size === 1 && liveSelected.size === 1) {
+      onOpen(only[0], only[1]);
+    } else if (chosen.size > 0) {
+      onOpenFiles([...chosen.keys()]);
+    }
+  };
+
+  // Ctrl+click adds or removes a row, starting from the highlighted one; Shift+click selects the rows from
+  // the anchor to it. Neither opens a file. A folder isn't selected, since it is no file to open.
+  const clickRow = (row: Row, index: number, event: MouseEvent) => {
+    const isAdding = event.ctrlKey || event.metaKey;
+    if (row.kind === "folder" || (!isAdding && !event.shiftKey)) {
+      anchorIdRef.current = row.id;
+      setSelected(new Set());
+      highlight(index);
+      chooseRow(row);
+      return;
+    }
+    if (event.shiftKey) {
+      const anchorIndex = rows.findIndex((candidate) => candidate.id === (anchorIdRef.current ?? highlightedId));
+      const start = anchorIndex < 0 ? index : anchorIndex;
+      setSelected(
+        new Set(
+          rows
+            .slice(Math.min(start, index), Math.max(start, index) + 1)
+            .filter((candidate) => candidate.kind !== "folder")
+            .map((candidate) => candidate.id),
+        ),
+      );
+    } else {
+      const highlighted = rows[highlightedIndex];
+      const next = new Set(
+        liveSelected.size > 0 || highlighted === undefined || highlighted.kind === "folder"
+          ? liveSelected
+          : [highlighted.id],
+      );
+      if (!next.delete(row.id)) {
+        next.add(row.id);
+      }
+      setSelected(next);
+      anchorIdRef.current = row.id;
+    }
+    highlight(index);
   };
 
   const highlight = (index: number) => {
@@ -327,6 +410,11 @@ export function SearchView({
   const handleListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const row = rows[highlightedIndex];
     const isOpenParent = row !== undefined && row.kind !== "match" && !row.isCollapsed;
+    // Moving with the keys leaves the selection, as in a list of files, so Enter opens the row reached.
+    if (NAVIGATION_KEYS.has(event.key)) {
+      setSelected(new Set());
+      anchorIdRef.current = null;
+    }
     switch (event.key) {
       case "ArrowDown":
         highlight(Math.min(highlightedIndex + 1, rows.length - 1));
@@ -361,7 +449,9 @@ export function SearchView({
         }
         break;
       case "Enter":
-        if (row) {
+        if (liveSelected.size > 0) {
+          openSelected();
+        } else if (row) {
           chooseRow(row);
         }
         break;
@@ -498,11 +588,9 @@ export function SearchView({
         layout={layout}
         folders={folders}
         highlightedIndex={highlightedIndex}
+        selected={liveSelected}
         onKeyDown={handleListKeyDown}
-        onRowClick={(row, index) => {
-          highlight(index);
-          chooseRow(row);
-        }}
+        onRowClick={clickRow}
         onToggle={toggleCollapsed}
         onDismiss={dismiss}
       />
@@ -968,8 +1056,10 @@ interface ResultListProps {
   layout: ResultLayout;
   folders: readonly SearchFolder[];
   highlightedIndex: number;
+  /** The rows Ctrl+click and Shift+click selected; while it is empty, the highlighted row is the selected one. */
+  selected: ReadonlySet<string>;
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
-  onRowClick: (row: Row, index: number) => void;
+  onRowClick: (row: Row, index: number, event: MouseEvent) => void;
   onToggle: (id: string) => void;
   onDismiss: (row: Row, index: number) => void;
 }
@@ -982,6 +1072,7 @@ function ResultList({
   layout,
   folders,
   highlightedIndex,
+  selected,
   onKeyDown,
   onRowClick,
   onToggle,
@@ -1014,6 +1105,7 @@ function ResultList({
       role="tree"
       aria-label={t("search.results")}
       tabIndex={rows.length > 0 ? 0 : -1}
+      aria-multiselectable="true"
       aria-activedescendant={highlightedIndex >= 0 ? `${idPrefix}-${highlightedIndex}` : undefined}
       onKeyDown={onKeyDown}
       onScroll={(event: UIEvent<HTMLDivElement>) => setScrollTop(event.currentTarget.scrollTop)}
@@ -1023,6 +1115,9 @@ function ResultList({
         {shown.map((row, offset) => {
           const index = first + offset;
           const isHighlighted = index === highlightedIndex;
+          const isSelected = selected.size > 0 ? selected.has(row.id) : isHighlighted;
+          // While rows are selected with the pointer, a ring marks the one the keys are on.
+          const isRinged = isHighlighted && selected.size > 0;
           return (
             // A row takes no focus, so a click leaves it on the tree, which takes the keys and points at its
             // row with aria-activedescendant; a focused row would lose focus once scrolled out and unmounted.
@@ -1033,12 +1128,20 @@ function ResultList({
               role="treeitem"
               aria-level={row.depth + 1}
               aria-expanded={row.kind === "match" ? undefined : !row.isCollapsed}
-              aria-selected={isHighlighted}
-              onClick={() => onRowClick(row, index)}
+              aria-selected={isSelected}
+              onMouseDown={(event) => {
+                // Shift+click would select the rows' text. Focus goes to the tree, which takes the keys, as it
+                // would without Shift.
+                if (event.shiftKey) {
+                  event.preventDefault();
+                  listRef.current?.focus();
+                }
+              }}
+              onClick={(event) => onRowClick(row, index, event)}
               style={{ top: tops[index], height: ROW_PX, paddingLeft: rowIndent(row) }}
               className={`group absolute inset-x-0 flex cursor-pointer items-center gap-1.5 rounded-md pr-2 text-[13px] leading-5 ${
-                isHighlighted ? "bg-selected text-text-strong" : "text-text hover:bg-hover"
-              }`}
+                isSelected ? "bg-selected text-text-strong" : "text-text hover:bg-hover"
+              } ${isRinged ? "ring-1 ring-[var(--focus-ring)] ring-inset" : ""}`}
             >
               {row.kind === "folder" && <FolderRow row={row} onToggle={onToggle} />}
               {row.kind === "file" && (

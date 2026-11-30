@@ -475,6 +475,7 @@ const en = {
     },
     readOnly: "Read-only",
     dismiss: "Dismiss",
+    openFiles: "Open {count, number} files in tabs?",
     examples: {
       phrase: { query: '"weekly meeting"', label: "These words together, in order" },
       exclude: { query: "-draft", label: "Leave out files with a word" },

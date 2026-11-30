@@ -458,6 +458,7 @@
     },
     "readOnly": "Somente leitura",
     "dismiss": "Dispensar",
+    "openFiles": "Abrir {count, number} arquivos em abas?",
     "examples": {
       "phrase": {
         "query": "\"reunião semanal\"",
