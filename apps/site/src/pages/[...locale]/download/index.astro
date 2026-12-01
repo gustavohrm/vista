@@ -1,0 +1,80 @@
+---
+import { fill, formatDate, messagesFor } from "../../../i18n";
+import { localizePath } from "../../../i18n/routing";
+import SitePage from "../../../layouts/site-page.astro";
+import { releasesIn } from "../../../lib/changelog";
+import { localePaths } from "../../../lib/paths";
+
+export const getStaticPaths = localePaths;
+
+const { locale } = Astro.props;
+const messages = messagesFor(locale).download;
+const [latest] = releasesIn(locale);
+const linux = [
+  { href: "/download/linux", label: messages.appImage, note: messages.appImageNote },
+  { href: "/download/deb", label: messages.deb, note: messages.debNote },
+  { href: "/download/rpm", label: messages.rpm, note: messages.rpmNote },
+];
+---
+
+<SitePage locale={locale} title={messages.title} description={messages.description} path="/download/" section="download">
+  <div class="container page-head">
+    <span class="horizon" aria-hidden="true"></span>
+    <h1 class="display">{messages.heading}</h1>
+    <p class="lead">{messages.lead}</p>
+    {
+      latest && (
+        <p class="release-line">
+          {fill(messages.version, { version: latest.entry.version, date: formatDate(latest.entry.date, locale) })}{" "}
+          <a href={localizePath(`/docs/changelog/${latest.entry.version}/`, locale)}>{messages.whatsNew}</a>
+        </p>
+      )
+    }
+  </div>
+
+  <div class="container platforms">
+    <section class="platform" aria-labelledby="windows">
+      <i class="ic-lucide-monitor" aria-hidden="true"></i>
+      <h2 id="windows">{messages.windowsTitle}</h2>
+      <p>{messages.windowsText}</p>
+      <a class="button primary" href="/download/windows"><i class="ic-lucide-download" aria-hidden="true"></i>{messages.windowsAction}</a>
+    </section>
+
+    <section class="platform" aria-labelledby="linux">
+      <i class="ic-lucide-terminal" aria-hidden="true"></i>
+      <h2 id="linux">{messages.linuxTitle}</h2>
+      <p>{messages.linuxText}</p>
+      <ul class="packages">
+        {
+          linux.map((item) => (
+            <li>
+              <a href={item.href}>
+                <i class="ic-lucide-download" aria-hidden="true" />
+                <span>{item.label}</span>
+              </a>
+              <p>{item.note}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="platform" aria-labelledby="browser">
+      <i class="ic-lucide-globe" aria-hidden="true"></i>
+      <h2 id="browser">{messages.browserTitle}</h2>
+      <p>{messages.browserText}</p>
+      <a class="button secondary" href="/app/">{messages.browserAction}<i class="ic-lucide-arrow-right" aria-hidden="true"></i></a>
+    </section>
+  </div>
+
+  <div class="container notes">
+    <section aria-labelledby="unavailable">
+      <h2 id="unavailable">{messages.macTitle}</h2>
+      <p>{messages.macText}</p>
+    </section>
+    <section aria-labelledby="updates">
+      <h2 id="updates">{messages.updatesHeading}</h2>
+      <p>{messages.updatesText}</p>
+    </section>
+  </div>
+</SitePage>

@@ -6,29 +6,30 @@ scope: The public site at vista.coden.dev, which holds a landing page at the roo
 
 # The site
 
-This document turns `vista.coden.dev` from the web app alone into one site in three parts: a landing page at `/`, the app at `/app/`, and articles, guides, and the full changelog at `/docs/`. It is approved and partly built: the app is at `/app/`, and `apps/site` serves an English landing page and 404 page at the root. The docs, the other languages, and the language redirect are still to come.
+This document turns `vista.coden.dev` from the web app alone into one site in three parts: a landing page at `/`, the app at `/app/`, and articles, guides, and the full changelog at `/docs/`. It is approved and built: `apps/site` serves the landing page, a download page, the guides, the changelog, and the 404 pages in English, Brazilian Portuguese, and Spanish, with the language redirect.
 
 ## Current behavior
 
-- **One Worker serves everything.** `apps/web` is deployed as the Cloudflare Worker `vista` on the custom domain `vista.coden.dev`. It serves the app from `apps/web/dist/app` at `/app/`, the site from `apps/site` at `/`, with a landing page, and a 404 page for any path without a file (`not_found_handling: "404-page"` in `apps/web/wrangler.json`). The Worker itself runs first only for `/releases/*` and `/download/*`, as [CI, Releases](../ci.md#releases) describes.
+- **One Worker serves everything.** `apps/web` is deployed as the Cloudflare Worker `vista` on the custom domain `vista.coden.dev`. It serves the app from `apps/web/dist/app` at `/app/`, the site from `apps/site` at `/`, and the nearest 404 page for any path without a file (`not_found_handling: "404-page"` in `apps/web/wrangler.json`), so a missing address under `/pt-BR/` gets the Portuguese one. The Worker itself runs first only for `/releases/*` and `/download/*`, as [CI, Releases](../ci.md#releases) describes, and hands `/download/` itself back to the assets, where the download page is.
 - **The app has no routes.** Nothing in `packages/app` reads or writes the URL's path. Before the move, `/`, `/workspace/example`, and any other path opened the same app in the same state. The open workspace, Settings' page, and the rest of the session are kept in browser storage, as [Workspaces](workspaces.md) describes, not in the address.
 - **Browser storage belongs to the origin.** Remembered folder handles (IndexedDB) and settings (`localStorage`) belong to `https://vista.coden.dev`, whatever the path.
 - **The installable web app** is described by `apps/site/public/manifest.webmanifest`, with `"id": "/"`, the identity copies installed before the move already have, and `start_url` and `scope` set to `/app/`.
-- **Other things that point at the domain:** the updater's endpoint `https://vista.coden.dev/releases/latest.json` in `apps/native/src-tauri/tauri.conf.json`, its `homepage`, the canonical and Open Graph URLs in the landing page, `apps/site/src/pages/index.astro`, and the app's canonical URL, `https://vista.coden.dev/app/`, and the update setting's description in the three dictionaries.
+- **Other things that point at the domain:** the updater's endpoint `https://vista.coden.dev/releases/latest.json` in `apps/native/src-tauri/tauri.conf.json`, its `homepage`, the canonical and Open Graph URLs in every site page, `apps/site/src/layouts/site-page.astro`, and the app's canonical URL, `https://vista.coden.dev/app/`, and the update setting's description in the three dictionaries.
 - **Deploys.** The Worker is deployed by a release, not by a merge to `main`, as [CI, Releases](../ci.md#releases) describes.
 
 ## Direction
 
 ### Where each part lives
 
-| Path                           | Serves                                                                                                                   |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `/`                            | The landing page: what Vista is, a link to open the app, and the desktop downloads.                                      |
-| `/app/`                        | The web app, as it is today.                                                                                             |
-| `/docs/`                       | Articles, guides, and the full changelog.                                                                                |
-| `/releases/*`, `/download/*`   | Unchanged. Every installed desktop app checks `/releases/latest.json`, and shared download links point at `/download/*`. |
-| `/manifest.webmanifest`, icons | Unchanged paths, so an installed web app finds its manifest where it did.                                                |
-| anything else                  | A 404 page that links to the landing page, the app, and the docs.                                                        |
+| Path                           | Serves                                                                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`                            | The landing page: what Vista is, a link to open the app, and a link to the download page.                                                                    |
+| `/download/`                   | The download page: the desktop installers, the browser, and the current version with a link to its notes.                                                    |
+| `/app/`                        | The web app, as it is today.                                                                                                                                 |
+| `/docs/`                       | Articles, guides, and the full changelog.                                                                                                                    |
+| `/releases/*`, `/download/*`   | Unchanged. Every installed desktop app checks `/releases/latest.json`, and shared download links point at `/download/*`. Only `/download/` itself is a page. |
+| `/manifest.webmanifest`, icons | Unchanged paths, so an installed web app finds its manifest where it did.                                                                                    |
+| anything else                  | A 404 page that links to the landing page, the app, and the docs.                                                                                            |
 
 The app stays on the same origin, not on a subdomain such as `app.vista.coden.dev`, because browser storage belongs to the origin: a new one would start every browser user with no remembered folders, workspaces, or settings. Rejected: a subdomain, for that reason.
 
@@ -36,12 +37,14 @@ The app stays on the same origin, not on a subdomain such as `app.vista.coden.de
 
 The landing page and the docs are built by [Astro](https://astro.build) in a new package, `apps/site`, which outputs static HTML with no client JavaScript unless a page needs some. Astro was chosen over plain pages in the app's Vite build because the docs are expected to grow to many Markdown pages, in three languages for the changelog, and need one shared layout. Rejected: plain pages in `apps/web`'s Vite build, which keeps the dependency count lower but turns each docs page into hand-written HTML or a home-made Markdown step.
 
-- **The docs' sources.** The changelog pages are read from `docs/changelog/`, which stays their source of truth. The site must not keep a copy, and it must parse them with `packages/app/src/domain/changelog.ts`, the reader the app and the release check share, as [the changelog spec](changelog.md#parsing) describes, so the site shows what the check accepts. Articles and guides live in `apps/site`. At launch the docs hold the full changelog only; articles and guides are added as they are written.
+- **The docs' sources.** The changelog pages are read from `docs/changelog/`, which stays their source of truth. The site must not keep a copy, and it must parse them with `packages/app/src/domain/changelog.ts`, the reader the app and the release check share, as [the changelog spec](changelog.md#parsing) describes, so the site shows what the check accepts. Articles and guides live in `apps/site/src/content/guides/{locale}/`, one Markdown file per guide and language, with the same file name, which is the guide's address, in every language. A guide not yet translated shows in English with a note that says so. At launch the docs hold seven guides, from getting started to privacy, and the full changelog.
+- **Screenshots.** The landing page shows the app itself, in the page's language. `pnpm --filter=@vista/web screenshots` opens a demo folder, `apps/site/src/lib/demo.ts`, in the app on the local Worker and saves the shots as WebP in `apps/site/src/assets/screenshots/{locale}/`. The landing page shows the demo note's raw text from the same file, so the text and the shot always match. Retake the shots after a change to the demo folder or to what they show.
+- **The download page** names the version and date of the newest changelog entry. Its links are the Worker's `/download/*` routes, so the page never names an installer's file.
 - **One Worker, one asset folder.** The Worker's asset folder holds the site's output at its root and the app's output under `app/`. The app is built with Vite's `base: "/app/"`, so its assets resolve under `/app/`. The desktop build in `apps/native` keeps its own configuration and is unaffected.
 - **Not-found handling** changes from `single-page-application` to `404-page`. Since the app has no routes, nothing under `/app/` needs a fallback to its `index.html`.
 - **Security headers.** `apps/web/src/public/_headers` and `SECURITY_HEADERS` keep applying to every path, the site's pages included. A site page that needs a looser content security policy is a decision for this spec, not a change to the headers in passing. One header changes: `Referrer-Policy` goes from `no-referrer` to `same-origin`, so a link within the site tells the page it came from the site, which [the language redirect](#the-language-redirect) needs, while other sites still learn nothing about where a visitor came from.
 - **Languages.** The landing page, the docs, and the 404 page are in English, Brazilian Portuguese, and Spanish, as the app is, and each article is translated as it is written, as [Languages](languages.md) requires of interface text. Each language has its own path, `/` and `/docs/` in English and `/pt-BR/` and `/es/` before the others, so a link opens the same language for everyone and search engines can index each one. The changelog shows each version from its translated page, and the English page when there is none. Rejected: English only, with the changelog alone translated. It is cheaper per article, but it would leave the site behind the app, which the release is ordered to avoid.
-- **Brand.** The site follows [the brand guidelines](../guidelines/brand.md) and uses the app's design tokens, so the landing page and the app look like one product.
+- **Brand.** The site follows [the brand guidelines](../guidelines/brand.md) and uses the dark half of the app's Daylight theme, the brand's primary look, so the landing page and the app look like one product. `apps/site/src/tokens.test.ts` holds the site's color tokens to the app's. The site has no light version.
 
 ### The language redirect
 
@@ -69,8 +72,5 @@ The site deploys with the app, in the release's `Publish` job, since they are on
 
 - **Worker.** `apps/web/src/worker.test.ts` covers the release and download routes unchanged, and the assets configuration serving `/`, `/app/`, `/docs/`, and the 404 page.
 - **Browser suite.** The existing tests open `/app/` instead of `/workspace/example`. New tests cover: the landing page loads and its **Open Vista** link opens the app; a docs page and a changelog version page render, in each language the changelog has; an unknown path gets the 404 page with status 404; and the landing page in `display-mode: standalone` goes to `/app/`. For the language redirect: a browser asking for Portuguese or Spanish opening `/` and a docs page is sent to that page in its language with its query and fragment, and one asking for a language Vista doesn't ship stays on English; a saved language wins over the browser's; a `/pt-BR/` or `/es/` link never redirects; and picking English from a Portuguese page stays on English, with storage blocked too. Every new page is held to the content security policy by the shared fixture in `apps/web/tests/e2e/test.ts`.
-- **Changelog.** The site shows each published version that `docs/changelog/index.md` lists, and no other.
-
-### Documents this changes when built
-
-The change that builds this updates [Architecture, Hosting decision](../architecture.md#hosting-decision), [CI](../ci.md) for the build and deploy, [Workspace](../workspace.md) for the new package, [Languages](languages.md) for the site's own saved language beside the app's, the web host's README, and this document's status.
+- **Changelog.** The site shows each published version that `docs/changelog/index.md` lists, and no other (`apps/site/src/lib/changelog.test.ts`).
+- **Download page.** The browser suite checks each installer link and the link to the current version's notes.

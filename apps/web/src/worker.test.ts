@@ -187,6 +187,14 @@ describe("worker", () => {
     expect(await response.text()).toBe("No desktop release has been published yet.");
   });
 
+  it("leaves /download/ itself to the assets, where the site's download page is", async () => {
+    const env = envWith({ "latest.json": JSON.stringify(MANIFEST) });
+    const response = await worker.fetch(request("/download/"), env);
+
+    expect(env.ASSETS.fetch).toHaveBeenCalledOnce();
+    expect(await response.text()).toBe("app shell");
+  });
+
   it("returns 404 for a platform it has no installer for", async () => {
     const response = await worker.fetch(
       request("/download/macos"),

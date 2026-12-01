@@ -1,0 +1,50 @@
+---
+import { fill, formatDate, messagesFor } from "../../../i18n";
+import { localizePath } from "../../../i18n/routing";
+import DocsPage from "../../../layouts/docs-page.astro";
+import { releasesIn } from "../../../lib/changelog";
+import { guidesIn } from "../../../lib/guides";
+import { localePaths } from "../../../lib/paths";
+
+export const getStaticPaths = localePaths;
+
+const { locale } = Astro.props;
+const messages = messagesFor(locale);
+const guides = await guidesIn(locale);
+const [latest] = releasesIn(locale);
+---
+
+<DocsPage locale={locale} title={messages.docs.title} description={messages.docs.description} path="/docs/">
+  <header class="docs-head">
+    <h1 class="headline">{messages.docs.heading}</h1>
+    <p class="lead">{messages.docs.lead}</p>
+  </header>
+  <h2 class="docs-label">{messages.docs.guides}</h2>
+  <ul class="link-list">
+    {
+      guides.map((guide) => (
+        <li>
+          <a href={localizePath(`/docs/${guide.slug}/`, locale)}>
+            <span class="link-title">{guide.entry.data.title}</span>
+            <span class="link-text">{guide.entry.data.description}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  {
+    latest && (
+      <>
+        <h2 class="docs-label">{messages.docs.latestRelease}</h2>
+        <ul class="link-list">
+          <li>
+            <a href={localizePath(`/docs/changelog/${latest.entry.version}/`, locale)}>
+              <span class="link-title">{fill(messages.changelog.versionTitle, { version: latest.entry.version })}</span>
+              <span class="link-text">{fill(messages.changelog.released, { date: formatDate(latest.entry.date, locale) })}</span>
+            </a>
+          </li>
+        </ul>
+      </>
+    )
+  }
+</DocsPage>

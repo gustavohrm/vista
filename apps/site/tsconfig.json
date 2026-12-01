@@ -1,8 +1,18 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"],
+    // `locale-redirect.ts` runs in the browser; Astro's client types declare `import.meta.glob`, images, and
+    // `astro:content`.
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node", "astro/client"],
     "tsBuildInfoFile": "./node_modules/.cache/tsconfig.tsbuildinfo"
   },
-  "include": ["astro.config.ts", "vitest.config.ts", "src/**/*.ts"]
+  // The changelog reader is the app's own, imported by path, so it is checked here under the site's settings.
+  "include": [
+    "astro.config.ts",
+    "vitest.config.ts",
+    "src/**/*.ts",
+    "../../packages/app/src/changelog.ts",
+    "../../packages/app/src/domain/changelog.ts"
+  ]
 }

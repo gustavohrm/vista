@@ -14,7 +14,13 @@
     "preview": "astro preview"
   },
   "devDependencies": {
+    "@codenhub/i18n": "catalog:",
+    "@codenhub/icons": "catalog:",
+    "@codenhub/styles": "catalog:",
+    "@fontsource-variable/inter": "catalog:",
+    "@tailwindcss/vite": "catalog:",
     "astro": "catalog:",
+    "tailwindcss": "catalog:",
     "typescript": "catalog:"
   }
 }

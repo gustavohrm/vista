@@ -1,0 +1,31 @@
+---
+import type { SiteLocale } from "../i18n/locales";
+import { screenshot, type ShotName } from "../lib/screenshots";
+
+interface Props {
+  name: ShotName;
+  locale: SiteLocale;
+  alt: string;
+  /** The first view's image loads at once; every other one waits until it nears the screen. */
+  eager?: boolean;
+  class?: string;
+}
+
+const { name, locale, alt, eager = false, class: className } = Astro.props;
+const image = screenshot(name, locale);
+---
+
+{
+  image && (
+    <img
+      class:list={["shot", className]}
+      src={image.src}
+      width={image.width / 2}
+      height={image.height / 2}
+      alt={alt}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+      fetchpriority={eager ? "high" : undefined}
+    />
+  )
+}

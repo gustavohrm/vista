@@ -6,5 +6,18 @@
     "types": ["vite/client"],
     "tsBuildInfoFile": "./node_modules/.cache/tsconfig.tsbuildinfo"
   },
-  "include": ["src", "vite.config.ts", "vitest.config.ts", "playwright.config.ts", "tests"]
+  "include": [
+    "src",
+    "vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    "playwright.screenshots.config.ts",
+    "tests",
+    // The site's text and demo folder, and the app's dictionary, which the browser tests and the screenshots
+    // read by path.
+    "../site/src/i18n",
+    "../site/src/lib/demo.ts",
+    "../../packages/app/src/i18n/en.ts",
+    "../../packages/app/src/domain/changelog.ts"
+  ]
 }
