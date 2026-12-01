@@ -199,7 +199,7 @@ describe("SettingsPage", () => {
       renderSettings({ workspaces: many(20) });
 
       expect(listedNames()).toHaveLength(NAV_LIST_COUNT);
-      await user.click(screen.getByRole("button", { name: "See all" }));
+      await user.click(screen.getByRole("button", { name: "See All" }));
       expect(listedNames()).toHaveLength(20);
       expect(screen.getByRole("button", { name: "W09" })).toHaveFocus();
       expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("SettingsWorkspaces");
@@ -208,14 +208,14 @@ describe("SettingsPage", () => {
       await user.click(screen.getByRole("button", { name: "Settings" }));
       expect(screen.getByRole("button", { name: "Appearance" })).toBeInTheDocument();
       expect(listedNames()).toHaveLength(NAV_LIST_COUNT);
-      expect(screen.getByRole("button", { name: "See all" })).toHaveFocus();
+      expect(screen.getByRole("button", { name: "See All" })).toHaveFocus();
     });
 
     it("brings Vista's sections back when one is opened from elsewhere while every workspace is listed", async () => {
       const user = userEvent.setup();
       const props = settingsProps({ workspaces: many(20) });
       const { rerender } = render(<SettingsPage {...props} />);
-      await user.click(screen.getByRole("button", { name: "See all" }));
+      await user.click(screen.getByRole("button", { name: "See All" }));
       expect(screen.queryByRole("button", { name: "Appearance" })).not.toBeInTheDocument();
 
       // As the command palette opens Keyboard Shortcuts.
@@ -230,7 +230,7 @@ describe("SettingsPage", () => {
       renderSettings({ workspaces: many(NAV_LIST_COUNT) });
 
       expect(listedNames()).toHaveLength(NAV_LIST_COUNT);
-      expect(screen.queryByRole("button", { name: "See all" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "See All" })).not.toBeInTheDocument();
     });
 
     it("always lists the open workspace and the one whose page shows, in their place", () => {
@@ -240,7 +240,7 @@ describe("SettingsPage", () => {
       renderSettings({ workspaces, section: "workspaces", shownWorkspaceId: "W18" });
 
       expect(listedNames()).toEqual(["W01", "W02", "W03", "W04", "W05", "W06", "W07", "W08", "W15", "W18"]);
-      expect(screen.getByRole("button", { name: "See all" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "See All" })).toBeInTheDocument();
     });
 
     it("searches every workspace by name, uncapped, until the search closes", async () => {
@@ -252,7 +252,7 @@ describe("SettingsPage", () => {
       expect(field).toHaveFocus();
       await user.type(field, "w1");
       expect(listedNames()).toEqual(["W10", "W11", "W12", "W13", "W14", "W15", "W16", "W17", "W18", "W19"]);
-      expect(screen.queryByRole("button", { name: "See all" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "See All" })).not.toBeInTheDocument();
 
       await user.clear(field);
       await user.type(field, "zz");

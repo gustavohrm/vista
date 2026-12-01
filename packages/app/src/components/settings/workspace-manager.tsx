@@ -160,6 +160,9 @@ export function WorkspacePage({
           </SettingsGroup>
         </div>
       )}
+      {lock === "loading" && (
+        <output className="text-text-muted mb-6 block text-[13px] leading-5">{t("settings.workspace.loading")}</output>
+      )}
       {(lock === "unavailable" || lock === "unreadable") && (
         <output className="text-text-muted mb-6 block text-[13px] leading-5">
           {lock === "unavailable"
@@ -205,38 +208,41 @@ export function WorkspacePage({
           <SettingsRow label={t("settings.workspace.icon")} labelId={`${idPrefix}-icon`}>
             <div role="radiogroup" aria-labelledby={`${idPrefix}-icon`} className="grid grid-cols-6 gap-1">
               {WORKSPACE_ICONS.map((icon) => (
-                <label key={icon} title={ICON_LABELS[icon]()} className={ICON_CHOICE_CLASS}>
-                  <input
-                    type="radio"
-                    name={`${idPrefix}-icon`}
-                    aria-label={ICON_LABELS[icon]()}
-                    checked={workspace.icon === icon}
-                    onChange={() => onChange({ icon })}
-                    className="sr-only"
-                  />
-                  <WorkspaceGlyph icon={icon} color="neutral" className="text-base" />
-                </label>
+                <Tooltip key={icon} text={ICON_LABELS[icon]()} position="bottom" className="flex">
+                  {() => (
+                    <label className={ICON_CHOICE_CLASS}>
+                      <input
+                        type="radio"
+                        name={`${idPrefix}-icon`}
+                        aria-label={ICON_LABELS[icon]()}
+                        checked={workspace.icon === icon}
+                        onChange={() => onChange({ icon })}
+                        className="sr-only"
+                      />
+                      <WorkspaceGlyph icon={icon} color="neutral" className="text-base" />
+                    </label>
+                  )}
+                </Tooltip>
               ))}
             </div>
           </SettingsRow>
           <SettingsRow label={t("settings.workspace.colour")} labelId={`${idPrefix}-color`}>
             <div role="radiogroup" aria-labelledby={`${idPrefix}-color`} className="flex gap-2">
               {WORKSPACE_COLORS.map((color) => (
-                <label
-                  key={color}
-                  title={COLOR_LABELS[color]()}
-                  className={SWATCH_CLASS}
-                  style={{ backgroundColor: SWATCH_COLORS[color] }}
-                >
-                  <input
-                    type="radio"
-                    name={`${idPrefix}-color`}
-                    aria-label={COLOR_LABELS[color]()}
-                    checked={workspace.color === color}
-                    onChange={() => onChange({ color })}
-                    className="sr-only"
-                  />
-                </label>
+                <Tooltip key={color} text={COLOR_LABELS[color]()} position="bottom" className="flex">
+                  {() => (
+                    <label className={SWATCH_CLASS} style={{ backgroundColor: SWATCH_COLORS[color] }}>
+                      <input
+                        type="radio"
+                        name={`${idPrefix}-color`}
+                        aria-label={COLOR_LABELS[color]()}
+                        checked={workspace.color === color}
+                        onChange={() => onChange({ color })}
+                        className="sr-only"
+                      />
+                    </label>
+                  )}
+                </Tooltip>
               ))}
               <CustomColorSwatch color={workspace.color} onChange={(color) => onChange({ color })} />
             </div>
@@ -276,17 +282,24 @@ export function WorkspacePage({
                   <span className="text-text-muted flex-none text-xs">{FOLDER_STATUS_TEXT[folder.status]?.()}</span>
                 )}
                 {folders.length > 1 && (
-                  <button
-                    type="button"
-                    aria-label={t("settings.workspace.removeFolder", {
-                      name: folder.name,
-                    })}
-                    title={t("settings.workspace.removeFolderTitle")}
-                    onClick={() => onRemoveFolder(folder.id)}
-                    className="icon-button -mr-1.5 size-7 text-base"
+                  <Tooltip
+                    text={t("settings.workspace.removeFolderTitle")}
+                    position="bottom"
+                    className="-mr-1.5 flex flex-none"
                   >
-                    <i className="ic-x" aria-hidden="true" />
-                  </button>
+                    {() => (
+                      <button
+                        type="button"
+                        aria-label={t("settings.workspace.removeFolder", {
+                          name: folder.name,
+                        })}
+                        onClick={() => onRemoveFolder(folder.id)}
+                        className="icon-button size-7 text-base"
+                      >
+                        <i className="ic-x" aria-hidden="true" />
+                      </button>
+                    )}
+                  </Tooltip>
                 )}
               </li>
             ))}
@@ -424,19 +437,22 @@ function CustomColorSwatch({ color, onChange }: { color: WorkspaceColor; onChang
 
   const shown = preview ?? (isCustom ? color : null);
   return (
-    <label
-      title={t("settings.workspace.customColour")}
-      className={`${SWATCH_CLASS} ${isCustom ? "outline-text-strong outline-2" : ""}`}
-      style={{ background: shown ?? CUSTOM_SWATCH_IDLE }}
-    >
-      <input
-        ref={inputRef}
-        type="color"
-        aria-label={t("settings.workspace.customColour")}
-        defaultValue={startColor}
-        onChange={(event) => setPreview(event.target.value)}
-        className="sr-only"
-      />
-    </label>
+    <Tooltip text={t("settings.workspace.customColour")} position="bottom" className="flex">
+      {() => (
+        <label
+          className={`${SWATCH_CLASS} ${isCustom ? "outline-text-strong outline-2" : ""}`}
+          style={{ background: shown ?? CUSTOM_SWATCH_IDLE }}
+        >
+          <input
+            ref={inputRef}
+            type="color"
+            aria-label={t("settings.workspace.customColour")}
+            defaultValue={startColor}
+            onChange={(event) => setPreview(event.target.value)}
+            className="sr-only"
+          />
+        </label>
+      )}
+    </Tooltip>
   );
 }

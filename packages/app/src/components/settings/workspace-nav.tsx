@@ -98,7 +98,7 @@ export function WorkspaceNav({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleSearchKeyDown}
-            className="vista-fade text-text-strong placeholder:text-text-faint border-line h-6 w-32 min-w-0 rounded-md border bg-transparent px-1.5 text-xs outline-none focus-visible:border-[var(--focus-ring)] md:w-auto md:flex-1 md:rounded-none md:border-x-0 md:border-t-0 md:border-b-transparent md:px-0 md:font-medium md:focus-visible:border-b-[var(--focus-ring)]"
+            className="vista-fade text-text-strong placeholder:text-text-faint border-line h-6 w-32 min-w-0 rounded-md border bg-transparent px-1.5 text-xs outline-none focus-visible:border-[var(--focus-ring)] md:w-auto md:flex-1 md:rounded-none md:border-x-0 md:border-t-0 md:border-b-transparent md:px-0 md:font-medium md:focus-visible:border-b-[var(--focus-ring)] [&::-webkit-search-cancel-button]:hidden"
           />
         ) : (
           <span className="text-text-faint hidden flex-1 text-xs font-medium md:block">

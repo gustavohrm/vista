@@ -124,6 +124,14 @@ export function SettingsPage({
     }
   }, [section, shownWorkspaceId]);
 
+  // On a narrow screen the sections are one row that scrolls sideways, and the current one is brought to its
+  // middle, so the row shows that there is more on either side.
+  useEffect(() => {
+    navRef.current
+      ?.querySelector<HTMLElement>("[aria-current='page']")
+      ?.scrollIntoView?.({ block: "nearest", inline: "center" });
+  }, [section, shownWorkspaceId]);
+
   // Back from the full list, focus goes to the See All that opened it.
   useEffect(() => {
     if (isLeavingFullList) {
@@ -148,7 +156,7 @@ export function SettingsPage({
       onKeyDown={handleKeyDown}
       className="flex min-h-0 min-w-0 flex-1 flex-col"
     >
-      <header className="border-line flex h-10 flex-none items-center border-b pr-1.5 pl-4">
+      <header className="border-line flex h-10 flex-none items-center border-b pr-1.5 pl-4 md:pl-[22px]">
         <h1 className="text-text-strong flex min-w-0 flex-1 items-center gap-1 text-[13px] font-semibold">
           {isFullList ? (
             <>
@@ -187,7 +195,7 @@ export function SettingsPage({
         <nav
           ref={navRef}
           aria-label={t("settings.sectionsLabel")}
-          className="border-line flex flex-none [scrollbar-width:none] gap-0.5 overflow-x-auto border-b px-2 py-2 md:block md:w-[232px] md:overflow-y-auto md:border-r md:border-b-0 md:px-3 md:py-5"
+          className="border-line flex flex-none [scrollbar-width:none] gap-0.5 overflow-x-auto border-b [mask-image:linear-gradient(to_right,transparent,black_12px,black_calc(100%-12px),transparent)] px-1.5 py-2 md:block md:w-[232px] md:overflow-y-auto md:border-r md:border-b-0 md:[mask-image:none] md:px-3 md:py-5"
         >
           <WorkspaceNav
             workspaces={workspaces}
@@ -209,7 +217,7 @@ export function SettingsPage({
             </>
           )}
         </nav>
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-6 py-8 md:px-14 md:py-10">
+        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-8 md:px-14 md:py-10">
           <motion.div
             key={section === "workspaces" ? `workspace:${shownWorkspaceId ?? ""}` : section}
             initial={{ opacity: 0 }}
