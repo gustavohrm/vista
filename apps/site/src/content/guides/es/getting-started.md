@@ -6,7 +6,7 @@ order: 1
 
 # Primeros pasos
 
-Vista abre una carpeta que ya tienes y muestra lo que contiene. Los archivos Markdown se muestran como documentos con formato, los CSV como tablas y el texto sin formato como texto. Tus archivos se quedan donde están, y Vista solo cambia uno cuando lo guardas.
+Vista abre una carpeta que ya tienes y muestra lo que contiene. Los archivos Markdown se muestran como documentos con formato, los CSV como tablas y el texto sin formato como texto. Tus archivos se quedan donde están, y Vista solo los cambia cuando se lo pides, como al guardar o al confirmar **Reemplazar todo** en la búsqueda.
 
 ## Elige dónde usar Vista
 
@@ -56,7 +56,7 @@ En una ventana estrecha, el explorador se convierte en un panel sobre el documen
 
 Vista solo guarda cuando se lo pides. Pulsa `Ctrl + S`, o elige **Guardar** en la lista de comandos, para escribir la pestaña activa en su archivo. **Guardar todo** guarda todas las pestañas con cambios.
 
-Nada se guarda en segundo plano. Si cierras una pestaña, cambias de espacio de trabajo o cierras la ventana mientras una pestaña tiene cambios sin guardar, Vista pregunta antes, con **Guardar**, **No guardar** y **Cancelar**.
+Nada se guarda en segundo plano. Si cierras una pestaña o cambias de espacio de trabajo mientras una pestaña tiene cambios sin guardar, Vista pregunta antes, con **Guardar**, **No guardar** y **Cancelar**. La aplicación de escritorio pregunta igual cuando cierras su ventana. En el navegador, cerrar la pestaña o la ventana muestra el aviso del propio navegador, que solo permite salir o quedarse, así que guarda antes.
 
 Si otro programa cambió el archivo desde que Vista lo leyó, al guardar se te pregunta antes de sobrescribirlo.
 

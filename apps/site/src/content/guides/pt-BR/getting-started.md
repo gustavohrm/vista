@@ -6,7 +6,7 @@ order: 1
 
 # Primeiros passos
 
-O Vista abre uma pasta que você já tem e mostra o que há nela. Arquivos Markdown aparecem como documentos formatados, arquivos CSV como tabelas e texto simples como texto. Seus arquivos ficam onde estão, e o Vista só altera um arquivo quando você o salva.
+O Vista abre uma pasta que você já tem e mostra o que há nela. Arquivos Markdown aparecem como documentos formatados, arquivos CSV como tabelas e texto simples como texto. Seus arquivos ficam onde estão, e o Vista só os altera quando você pede, como ao salvar ou ao confirmar **Substituir tudo** na pesquisa.
 
 ## Escolha onde usar o Vista
 
@@ -56,7 +56,7 @@ Em uma janela estreita, o explorador vira um painel sobre o documento. Abra-o pe
 
 O Vista só salva quando você pede. Pressione `Ctrl + S`, ou escolha **Salvar** na lista de comandos, para gravar a aba ativa no arquivo dela. **Salvar tudo** salva todas as abas com alterações.
 
-Nada é salvo em segundo plano. Se você fechar uma aba, trocar de espaço de trabalho ou fechar a janela enquanto uma aba tem alterações não salvas, o Vista pergunta antes, com **Salvar**, **Não salvar** e **Cancelar**.
+Nada é salvo em segundo plano. Se você fechar uma aba ou trocar de espaço de trabalho enquanto uma aba tem alterações não salvas, o Vista pergunta antes, com **Salvar**, **Não salvar** e **Cancelar**. O app para desktop pergunta do mesmo jeito quando você fecha a janela dele. No navegador, fechar a aba ou a janela mostra o aviso do próprio navegador, que só permite sair ou ficar, então salve antes.
 
 Se outro programa alterou o arquivo depois que o Vista o leu, salvar pergunta antes de substituí-lo.
 

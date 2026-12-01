@@ -43,7 +43,7 @@
 
 .action p {
   margin: 0;
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
 }
 
@@ -132,7 +132,7 @@
 
 .views figcaption span {
   margin-left: 0.375rem;
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
   font-family: var(--font-mono);
   font-weight: 400;
 }
@@ -305,7 +305,7 @@
 
 .packages p {
   margin: 0.125rem 0 0 1.5rem;
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
 }
 
@@ -413,7 +413,7 @@
 .docs-links h2 {
   margin: 1.25rem 0 0.375rem;
   padding-inline: 0.5rem;
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -453,7 +453,7 @@
 
 .docs-toc h2 {
   margin: 0 0 0.75rem;
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -489,7 +489,7 @@
 
 .docs-label {
   margin: 2.5rem 0 0.5rem;
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
   font-weight: 600;
 }
@@ -534,7 +534,7 @@
 
 .release-date {
   margin: 0;
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
   font-size: 0.875rem;
 }
 
