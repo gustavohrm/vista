@@ -5,6 +5,7 @@ import {
   useState,
   type CSSProperties,
   type Dispatch,
+  type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
   type SetStateAction,
 } from "react";
@@ -393,6 +394,8 @@ export function Sidebar({
                           }),
                         onNewEntry: (path, kind) => handleNewEntry({ folderId: folder.id, path }, kind),
                         renamingPath: renaming?.folderId === folder.id ? renaming.path : null,
+                        onStartRename: (path) => setRenaming({ folderId: folder.id, path }),
+                        onDelete: (path) => onDelete({ folderId: folder.id, path }),
                         onCommitRename: (path, name) => handleCommitRename({ folderId: folder.id, path }, name),
                         onCancelRename: () => setRenaming(null),
                         pendingNewEntry: pendingNewEntry?.folderId === folder.id ? pendingNewEntry : null,
@@ -719,6 +722,10 @@ interface FolderTree {
   onContextMenu: (path: string, kind: "file" | "directory", x: number, y: number) => void;
   onNewEntry: (parentPath: string, kind: "file" | "directory") => void;
   renamingPath: string | null;
+  /** Starts renaming an entry, as F2 on its row does. */
+  onStartRename: (path: string) => void;
+  /** Asks to delete an entry, as the Delete key on its row does. */
+  onDelete: (path: string) => void;
   onCommitRename: (path: string, name: string) => void;
   onCancelRename: () => void;
   pendingNewEntry: PendingNewEntry | null;
@@ -898,18 +905,32 @@ function TreeNode({ node, siblings, level, tree }: TreeNodeProps) {
   const siblingNames = siblings.filter((sibling) => sibling.path !== node.path).map((sibling) => sibling.name);
   const rowPaddingLeft = level * TREE_INDENT_PX + TREE_ROW_INSET_PX;
 
-  if (tree.renamingPath === node.path) {
-    return (
-      <TreeEntryNameInput
-        level={level}
-        initialValue={node.name}
-        icon={<EntryIcon kind={node.kind} extension={node.extension} isCollapsed={!tree.isExpanded(node.path)} />}
-        siblingNames={siblingNames}
-        onCommit={(name) => tree.onCommitRename(node.path, name)}
-        onCancel={tree.onCancelRename}
-      />
-    );
-  }
+  const isRenaming = tree.renamingPath === node.path;
+  // F2 renames and Delete deletes the focused row, as in a desktop file manager.
+  const handleRowKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
+      return;
+    }
+    if (event.key === "F2") {
+      event.preventDefault();
+      tree.onStartRename(node.path);
+    } else if (event.key === "Delete") {
+      event.preventDefault();
+      tree.onDelete(node.path);
+    }
+  };
+  const renderNameInput = (icon: ReactNode, trailing?: ReactNode, className?: string) => (
+    <TreeEntryNameInput
+      level={level}
+      initialValue={node.name}
+      icon={icon}
+      trailing={trailing}
+      className={className}
+      siblingNames={siblingNames}
+      onCommit={(name) => tree.onCommitRename(node.path, name)}
+      onCancel={tree.onCancelRename}
+    />
+  );
 
   if (node.kind === "directory") {
     const children = node.children ?? [];
@@ -929,30 +950,38 @@ function TreeNode({ node, siblings, level, tree }: TreeNodeProps) {
 
     return (
       <div className="flex flex-col gap-px">
-        <div className="group relative">
-          <button
-            type="button"
-            aria-expanded={!isCollapsed}
-            onClick={() => tree.onToggleCollapse(node.path)}
-            onContextMenu={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              tree.onContextMenu(node.path, "directory", event.clientX, event.clientY);
-            }}
-            style={{ paddingLeft: rowPaddingLeft }}
-            // The title is also the button's accessible description, so the hint is announced once.
-            title={node.isUnreadable ? t("sidebar.unreadableFolder") : undefined}
-            className={`${TREE_ROW_CLASS} ${TREE_ROW_IDLE_CLASS}`}
-          >
-            <EntryIcon kind="directory" isCollapsed={isCollapsed} />
-            <span className="min-w-0 flex-1 truncate">{node.name}</span>
-            {node.isUnreadable && (
-              <i className="ic-circle-alert text-text-secondary flex-none text-xs" aria-hidden="true" />
-            )}
-            <DisclosureChevron isCollapsed={isCollapsed} />
-          </button>
-          {!node.isUnreadable && <FolderRowActions onNewEntry={(kind) => tree.onNewEntry(node.path, kind)} />}
-        </div>
+        {isRenaming ? (
+          renderNameInput(
+            <EntryIcon kind="directory" isCollapsed={isCollapsed} />,
+            <DisclosureChevron isCollapsed={isCollapsed} />,
+          )
+        ) : (
+          <div className="group relative">
+            <button
+              type="button"
+              aria-expanded={!isCollapsed}
+              onClick={() => tree.onToggleCollapse(node.path)}
+              onKeyDown={handleRowKeyDown}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                tree.onContextMenu(node.path, "directory", event.clientX, event.clientY);
+              }}
+              style={{ paddingLeft: rowPaddingLeft }}
+              // The title is also the button's accessible description, so the hint is announced once.
+              title={node.isUnreadable ? t("sidebar.unreadableFolder") : undefined}
+              className={`${TREE_ROW_CLASS} ${TREE_ROW_IDLE_CLASS}`}
+            >
+              <EntryIcon kind="directory" isCollapsed={isCollapsed} />
+              <span className="min-w-0 flex-1 truncate">{node.name}</span>
+              {node.isUnreadable && (
+                <i className="ic-circle-alert text-text-secondary flex-none text-xs" aria-hidden="true" />
+              )}
+              <DisclosureChevron isCollapsed={isCollapsed} />
+            </button>
+            {!node.isUnreadable && <FolderRowActions onNewEntry={(kind) => tree.onNewEntry(node.path, kind)} />}
+          </div>
+        )}
         <AnimatePresence initial={false}>
           {showChildren && (
             <FolderChildren key="children">
@@ -984,10 +1013,19 @@ function TreeNode({ node, siblings, level, tree }: TreeNodeProps) {
 
   const isActive = activePath === node.path;
 
+  if (isRenaming) {
+    return renderNameInput(
+      <EntryIcon kind="file" extension={node.extension} />,
+      undefined,
+      isActive ? "text-text-strong font-medium" : "text-text",
+    );
+  }
+
   return (
     <button
       type="button"
       onClick={() => tree.onSelectFile(node.path)}
+      onKeyDown={handleRowKeyDown}
       onContextMenu={(event) => {
         event.preventDefault();
         event.stopPropagation();
