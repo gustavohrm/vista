@@ -1,0 +1,25 @@
+---
+// The docs' links: the docs home, each guide, and the changelog, with the current page marked.
+import { messagesFor } from "../i18n";
+import type { SiteLocale } from "../i18n/locales";
+import { localizePath } from "../i18n/routing";
+import type { Guide } from "../lib/guides";
+
+interface Props {
+  locale: SiteLocale;
+  guides: readonly Guide[];
+  current: string | undefined;
+}
+
+const { locale, guides, current } = Astro.props;
+const messages = messagesFor(locale);
+const mark = (key: string | undefined) => (current === key ? "page" : undefined);
+---
+
+<div class="docs-links">
+  <a href={localizePath("/docs/", locale)} aria-current={mark(undefined)}>{messages.docs.heading}</a>
+  <h2>{messages.docs.guides}</h2>
+  {guides.map((guide) => <a href={localizePath(`/docs/${guide.slug}/`, locale)} aria-current={mark(guide.slug)}>{guide.entry.data.title}</a>)}
+  <h2>{messages.shell.changelog}</h2>
+  <a href={localizePath("/docs/changelog/", locale)} aria-current={mark("changelog")}>{messages.docs.allReleases}</a>
+</div>

@@ -1,0 +1,101 @@
+---
+title: Keyboard shortcuts
+description: Vista's default keyboard shortcuts, and how to add, remove, and reset the keys for any command in Settings.
+order: 5
+---
+
+# Keyboard shortcuts
+
+Every command in Vista can be given keys, including the many that have none by default. A command can have several keys, and any of them runs it.
+
+## Default shortcuts
+
+| Command           | Keys                                                    |
+| ----------------- | ------------------------------------------------------- |
+| Save              | `Ctrl + S`                                              |
+| Close Tab         | `Ctrl + W` in the desktop app, `Alt + W` in the browser |
+| Find              | `Ctrl + F`                                              |
+| Replace           | `Ctrl + H`                                              |
+| Find in Files     | `Ctrl + Shift + F`                                      |
+| Replace in Files  | `Ctrl + Shift + H`                                      |
+| Go to File        | `Ctrl + P`                                              |
+| Go to Line        | `Ctrl + G`                                              |
+| Show All Commands | `Ctrl + Shift + P`                                      |
+| Word Wrap         | `Alt + Z`                                               |
+| Settings…         | `Ctrl + ,`                                              |
+
+Close Tab differs in the browser because the browser uses `Ctrl + W` to close its own tab.
+
+Commands such as **Save All**, **New File**, **Next Tab**, and **Vim Mode** have no key until you give them one. **Show All Commands** lists every command with its current key, so you can run any of them from the keyboard.
+
+## Change a shortcut
+
+Open Settings with the gear in the left rail or `Ctrl + ,`, and choose **Keyboard Shortcuts**. The list shows every command by category, with its keys. The field at the top, **Search commands or keys**, filters it by a command's name or by a key, so you can find out what `Ctrl + L` does.
+
+### Add a key
+
+1. Rest the pointer on the command's row, or reach it with the keyboard, and choose **Add Shortcut**.
+2. Press the keys you want, such as `Ctrl + L`.
+
+The key is added at once and works everywhere. To cancel, press Escape or click elsewhere. Escape and Tab can't be recorded, because they end recording and move focus.
+
+A new key goes after the command's other keys. Menus and tooltips show only the first key; Settings shows them all.
+
+### A key another command uses
+
+If the key belongs to another command, Vista says which one, as in `Ctrl + G is used by Go to Line.` Choose **Replace** to move the key to this command. The other command keeps its other keys. **Cancel** keeps recording, so you can press a different key.
+
+### Remove a key
+
+Rest the pointer on the row and choose the close button on the key you want to remove. A command can be left with no key.
+
+### Reset
+
+A changed command shows a dot and its default, as in `Default: Ctrl + G`. **Reset to Default**, beside **Add Shortcut**, restores it. If another command has since taken one of its default keys, Vista asks before taking it back.
+
+**Reset All Shortcuts**, at the top of the section, restores every command after you confirm.
+
+## Keys Vista refuses
+
+Some keys can't be recorded. Vista shows the reason below the key.
+
+- **A key without Ctrl or Alt.** A letter, a digit, or a symbol on its own, or with only Shift, would stop that character from being typed. `F1` to `F12` are allowed on their own.
+- **Ctrl + Alt with a letter, digit, or symbol.** On Windows, the AltGr key works as `Ctrl + Alt`, and many keyboard layouts use it to type characters, such as `@` on a Spanish keyboard. `Ctrl + Alt` with an arrow or a function key is allowed.
+- **Keys the browser keeps.** In the browser, `Ctrl + N`, `Ctrl + Shift + N`, `Ctrl + T`, `Ctrl + Shift + T`, `Ctrl + W`, `Ctrl + Shift + W`, `Ctrl + Tab`, and `Ctrl + Shift + Tab` never reach Vista. Pressing one while recording does what the browser does with it, such as opening a new tab. The desktop app has no such limit, but keys your system uses, such as `Alt + F4`, never reach it.
+- **The editor's own keys,** listed below.
+- **A key the command already has.**
+
+## Keys you can't change
+
+These keys belong to the editors and every text field, so they can't be changed or given to another command. Settings lists them with `The editor handles this key.`
+
+| Command                | Keys                |
+| ---------------------- | ------------------- |
+| Undo                   | `Ctrl + Z`          |
+| Redo                   | `Ctrl + Y`          |
+| Cut                    | `Ctrl + X`          |
+| Copy                   | `Ctrl + C`          |
+| Paste                  | `Ctrl + V`          |
+| Select All             | `Ctrl + A`          |
+| Select Line            | `Alt + L`           |
+| Add Next Occurrence    | `Ctrl + D`          |
+| Select All Occurrences | `Ctrl + Shift + L`  |
+| Add Cursor Above       | `Ctrl + Alt + Up`   |
+| Add Cursor Below       | `Ctrl + Alt + Down` |
+
+Select Line and the occurrence and cursor commands work in the raw view only.
+
+Other keys the raw editor or Vim mode use, such as Vim's `Ctrl + R`, can be given to a command. The command then wins over the editor for that key.
+
+## Other keys
+
+A few keys work in one place and aren't commands:
+
+- `Shift + Left` and `Shift + Right` move the focused tab.
+- `Shift + Up` and `Shift + Down` move the focused row of a CSV table.
+- `Shift + Delete` removes the highlighted workspace from Recent in the workspace switcher.
+- Enter and `Shift + Enter` go to the next and previous match in the find bar.
+
+## Where your choices are kept
+
+Your shortcuts are saved with Vista's other settings. The browser and the desktop app keep separate settings, so a change in one doesn't reach the other. Chords, a sequence such as `Ctrl + K` then `Ctrl + S`, are not supported.

@@ -1,0 +1,15 @@
+---
+// Rendered as `{locale}/404/index.html` and moved to `{locale}/404.html` by `astro.config.ts`.
+import NotFound from "../../components/not-found.astro";
+import { DEFAULT_LOCALE, SITE_LOCALES, type SiteLocale } from "../../i18n/locales";
+
+export function getStaticPaths() {
+  return SITE_LOCALES.filter((locale) => locale !== DEFAULT_LOCALE).map((locale) => ({ params: { locale }, props: { locale } }));
+}
+
+interface Props {
+  locale: SiteLocale;
+}
+---
+
+<NotFound locale={Astro.props.locale} />

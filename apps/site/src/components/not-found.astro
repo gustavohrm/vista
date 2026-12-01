@@ -1,0 +1,28 @@
+---
+// The 404 page in one language. The Worker serves it for any address without a file, including old links to
+// the app from before it moved to `/app/` (docs/specs/site.md).
+import { messagesFor } from "../i18n";
+import type { SiteLocale } from "../i18n/locales";
+import { localizePath } from "../i18n/routing";
+import SitePage from "../layouts/site-page.astro";
+
+interface Props {
+  locale: SiteLocale;
+}
+
+const { locale } = Astro.props;
+const messages = messagesFor(locale).notFound;
+---
+
+<SitePage locale={locale} title={`${messages.title} · Vista`} description={messages.lead} noindex>
+  <div class="container page-head not-found">
+    <span class="horizon" aria-hidden="true"></span>
+    <h1 class="display">{messages.heading}</h1>
+    <p class="lead">{messages.lead}</p>
+    <div class="actions">
+      <a class="button primary" href="/app/">{messages.openApp}<i class="ic-lucide-arrow-right" aria-hidden="true"></i></a>
+      <a class="button secondary" href={localizePath("/", locale)}>{messages.home}</a>
+      <a class="button secondary" href={localizePath("/docs/", locale)}>{messages.docs}</a>
+    </div>
+  </div>
+</SitePage>

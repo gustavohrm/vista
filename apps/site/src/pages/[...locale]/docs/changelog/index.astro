@@ -1,0 +1,49 @@
+---
+import ReleaseNotes from "../../../../components/release-notes.astro";
+import { fill, formatDate, messagesFor } from "../../../../i18n";
+import { localizePath } from "../../../../i18n/routing";
+import DocsPage from "../../../../layouts/docs-page.astro";
+import { releasesIn } from "../../../../lib/changelog";
+import { localePaths } from "../../../../lib/paths";
+
+export const getStaticPaths = localePaths;
+
+const { locale } = Astro.props;
+const messages = messagesFor(locale).changelog;
+const releases = releasesIn(locale);
+const headings = releases.map((release) => ({
+  depth: 2,
+  slug: `v${release.entry.version}`,
+  text: fill(messages.versionTitle, { version: release.entry.version }),
+}));
+---
+
+<DocsPage
+  locale={locale}
+  title={messages.title}
+  description={messages.description}
+  path="/docs/changelog/"
+  current="changelog"
+  headings={headings}
+>
+  <header class="docs-head">
+    <h1 class="headline">{messages.heading}</h1>
+    <p class="lead">{messages.lead}</p>
+  </header>
+  {
+    releases.map((release) => (
+      <section class="release-entry" aria-labelledby={`v${release.entry.version}`}>
+        <h2 id={`v${release.entry.version}`}>
+          <a href={localizePath(`/docs/changelog/${release.entry.version}/`, locale)}>
+            {fill(messages.versionTitle, { version: release.entry.version })}
+          </a>
+        </h2>
+        <p class="release-date">
+          <time datetime={release.entry.date}>{fill(messages.released, { date: formatDate(release.entry.date, locale) })}</time>
+        </p>
+        {!release.translated && <p class="notice">{messages.untranslated}</p>}
+        <ReleaseNotes locale={locale} release={release} level={3} />
+      </section>
+    ))
+  }
+</DocsPage>

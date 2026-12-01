@@ -121,11 +121,15 @@ function withSecurityHeaders(response: Response): Response {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname.startsWith("/releases/") || url.pathname.startsWith("/download/")) {
+    // `/download/` itself is the site's download page, a static file; only a platform under it is a redirect.
+    if (
+      url.pathname.startsWith("/releases/") ||
+      (url.pathname.startsWith("/download/") && url.pathname !== "/download/")
+    ) {
       return withSecurityHeaders(await serveReleases(request, env, url));
     }
-    // Only reached for a path `run_worker_first` lists, so in practice never; the asset service applies
-    // `_headers` to what it returns.
+    // Reached only for `/download/`, the one path `run_worker_first` lists that is a page; the asset service
+    // applies `_headers` to what it returns.
     return env.ASSETS.fetch(request);
   },
 };

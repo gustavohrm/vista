@@ -1,0 +1,65 @@
+---
+// A docs page: the guides and the changelog in a rail on the left, the page in the middle, and on a wide
+// screen, the page's sections on the right. On a narrow screen the rail folds into "Browse the docs".
+import { messagesFor } from "../i18n";
+import type { SiteLocale } from "../i18n/locales";
+import { guidesIn } from "../lib/guides";
+import SitePage from "./site-page.astro";
+import DocsLinks from "../components/docs-links.astro";
+
+interface Props {
+  locale: SiteLocale;
+  title: string;
+  description: string;
+  /** The English page's path. */
+  path: string;
+  /** The guide's slug, or `changelog`, for the rail's current link; none on the docs home. */
+  current?: string;
+  /** The page's sections, for "On this page". */
+  headings?: readonly { depth: number; slug: string; text: string }[];
+}
+
+const { locale, title, description, path, current, headings = [] } = Astro.props;
+const messages = messagesFor(locale);
+const guides = await guidesIn(locale);
+const sections = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+---
+
+<SitePage
+  locale={locale}
+  title={`${title} · Vista`}
+  description={description}
+  path={path}
+  section={current === "changelog" ? "changelog" : "docs"}
+>
+  <div class="container docs">
+    <nav class="docs-rail" aria-label={messages.shell.docs}>
+      {/* A `<details>` cannot be held open on a wide screen alone, so the links are written twice: folded on a
+          narrow screen, and as a rail beside the page on a wide one. The style sheet shows one. */}
+      <details class="docs-browse">
+        <summary>{messages.docs.browse}<i class="ic-lucide-chevron-down" aria-hidden="true"></i></summary>
+        <DocsLinks locale={locale} guides={guides} current={current} />
+      </details>
+      <div class="docs-rail-wide">
+        <DocsLinks locale={locale} guides={guides} current={current} />
+      </div>
+    </nav>
+    <div class="docs-main">
+      <slot />
+    </div>
+    {
+      sections.length > 0 && (
+        <nav class="docs-toc" aria-labelledby="on-this-page">
+          <h2 id="on-this-page">{messages.docs.onThisPage}</h2>
+          <ul>
+            {sections.map((heading) => (
+              <li class:list={{ nested: heading.depth === 3 }}>
+                <a href={`#${heading.slug}`}>{heading.text}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+  </div>
+</SitePage>
