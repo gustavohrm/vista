@@ -58,8 +58,10 @@ export function StatusBar({
       className="text-text-faint flex h-[30px] flex-none items-center justify-between gap-4 px-1 text-xs tabular-nums select-none"
     >
       {activeFile && location && (
-        // The path comes first, so it keeps most of a narrow bar and the facts scroll instead.
-        <div className="flex max-w-[65%] min-w-0 flex-none items-center gap-1 whitespace-nowrap">
+        // The path comes first, so it keeps most of a narrow bar and the facts scroll instead. The buttons
+        // sit edge to edge, and the path keeps one button's padding from the first, so the gap from the
+        // path to the copy icon matches the gap between the icons.
+        <div className="flex max-w-[65%] min-w-0 flex-none items-center whitespace-nowrap">
           <PathText location={location} />
           {onCopyPath && <CopyPathButton label={copyPathLabel ?? t("common.copyPath")} onCopy={onCopyPath} />}
           {onReveal && (
@@ -159,7 +161,7 @@ function PathText({ location }: { location: DocumentLocation }) {
   }, [hidden, fitKey, maxHidden, location]);
 
   return (
-    <Tooltip text={full} position="top" className="flex min-w-0">
+    <Tooltip text={full} position="top" className="mr-[5px] flex min-w-0">
       {(bubbleId) => (
         <span ref={textRef} aria-describedby={bubbleId} className="text-text-muted min-w-0 truncate">
           {splitFileName(shortenPath(location, hidden), location)}
@@ -264,7 +266,7 @@ function DocumentNotes({ file }: { file: OpenDocument }) {
 
 function DocumentNote({ text, title }: { text: string; title: string }) {
   return (
-    <span className="text-text-muted ml-1 flex-none" title={title}>
+    <span className="text-text-muted ml-2 flex-none" title={title}>
       {text}
     </span>
   );
