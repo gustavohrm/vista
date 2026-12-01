@@ -21,11 +21,15 @@ export function SectionHeading({
 }) {
   return (
     <>
-      <div className="flex min-w-0 items-center gap-3">
-        {icon}
-        <h2 className="text-text-strong min-w-0 flex-1 truncate text-[22px] leading-7 font-semibold tracking-[-0.015em]">
-          {title}
-        </h2>
+      {/* As tall as its action, so the page doesn't move when one appears; on a narrow screen, the action
+          wraps below a title that doesn't fit beside it, rather than cutting the title short. */}
+      <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex min-w-0 flex-[1_1_auto] items-center gap-3">
+          {icon}
+          <h2 className="text-text-strong min-w-0 text-[22px] leading-7 font-semibold tracking-[-0.015em] break-words">
+            {title}
+          </h2>
+        </div>
         {action}
       </div>
       <p className="text-text-muted mt-1 mb-7 text-[13px] leading-5">{lead}</p>

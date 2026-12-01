@@ -44,7 +44,7 @@ export function LanguageSection() {
             value={pending ?? choice}
             aria-describedby={descriptionId}
             onChange={(event) => void choose(event.target.value as "system" | Locale)}
-            className="select text-[13px]"
+            className="select w-56 max-w-full text-[13px]"
           >
             <option value="system">{t("settings.language.system", { language: LOCALE_NAMES[systemLocale] })}</option>
             {LOCALES.map((option) => (

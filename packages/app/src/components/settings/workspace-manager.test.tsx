@@ -87,11 +87,12 @@ describe("WorkspacePage", () => {
     const props = renderPage({ lock: "needs-permission" }, "needs-permission");
 
     expect(screen.getByRole("textbox", { name: "Name" })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Allow access" }));
+    await user.click(screen.getByRole("button", { name: "Allow Access" }));
     expect(props.onAllowAccess).toHaveBeenCalledOnce();
   });
 
   it.each<[WorkspaceLock, string]>([
+    ["loading", "Reading the workspace's details…"],
     ["unavailable", `"notes" isn't found, so the details kept in it can't be changed.`],
     ["unreadable", `"notes" holds workspace details this version of Vista can't read, so they can't be changed here.`],
   ])("disables the details while the file is %s, and still deletes", async (lock, message) => {
@@ -103,7 +104,7 @@ describe("WorkspacePage", () => {
     expect(screen.getByRole("button", { name: "Add Folder to Workspace" })).toBeDisabled();
     expect(screen.queryByRole("radio", { name: "On this device" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Delete Workspace…" }));
+    await user.click(screen.getByRole("button", { name: "Delete…" }));
     expect(props.onDelete).toHaveBeenCalledOnce();
   });
 

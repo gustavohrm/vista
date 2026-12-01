@@ -119,7 +119,9 @@
       "running": "{platform, select, native {Se ejecuta en la aplicación de escritorio.} other {Se ejecuta en el navegador.}}",
       "releasedAndRunning": "Publicado el {date}. {platform, select, native {Se ejecuta en la aplicación de escritorio.} other {Se ejecuta en el navegador.}}",
       "checkForUpdates": "Buscar actualizaciones",
+      "checking": "Buscando…",
       "whatsNew": "Novedades",
+      "showChanges": "Ver cambios",
       "whatsNewDescription": "Los cambios de Vista {version}.",
       "checkAtStartup": {
         "label": "Buscar al iniciar",
@@ -143,6 +145,7 @@
         "description": "Los detalles se guardan en esta carpeta, así que Vista los lee desde allí.",
         "allow": "Permitir acceso"
       },
+      "loading": "Leyendo los detalles del espacio de trabajo…",
       "unavailable": "No se encuentra \"{name}\", así que los detalles guardados en ella no se pueden cambiar.",
       "unreadable": "\"{name}\" contiene detalles de espacio de trabajo que esta versión de Vista no puede leer, así que no se pueden cambiar aquí.",
       "name": {
@@ -200,7 +203,7 @@
       "delete": {
         "label": "Eliminar espacio de trabajo",
         "description": "Vista olvida este espacio de trabajo y sus pestañas. Tus carpetas y archivos no cambian.",
-        "button": "Eliminar espacio de trabajo…"
+        "button": "Eliminar…"
       }
     }
   },
