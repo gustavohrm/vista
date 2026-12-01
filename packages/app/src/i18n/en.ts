@@ -198,7 +198,7 @@ const en = {
         notFound: "Not found",
       },
       removeFolder: 'Remove "{name}" from the workspace',
-      removeFolderTitle: "Remove from the workspace",
+      removeFolderTitle: "Remove from Workspace",
       storage: {
         heading: "Where its details are kept",
         device: {

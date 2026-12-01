@@ -57,6 +57,9 @@ const FOLDER_STATUS_TEXT = {
   unavailable: () => t("settings.workspace.folderStatus.notFound"),
 } as const;
 
+/** How long a read of the details lasts before the page says so, so a quick read doesn't flash a message. */
+const LOADING_MESSAGE_DELAY_MS = 300;
+
 const ICON_CHOICE_CLASS =
   "text-text-muted hover:bg-hover hover:text-text has-checked:bg-selected has-checked:text-text-strong has-checked:shadow-[inset_0_0_0_1px_var(--color-line-strong)] has-focus-visible:ring-1 has-focus-visible:ring-[var(--focus-ring)] relative flex size-8 cursor-pointer items-center justify-center rounded-[7px] transition-colors duration-100";
 
@@ -129,6 +132,17 @@ export function WorkspacePage({
   // The choice is shown only when there is one: a folder that can't be written offers no other place,
   // and a home folder not reachable yet can neither take the file nor have it deleted.
   const canChooseStorage = !isLocked && folders[0]?.status === "ready" && (canStoreInFolder || storage === "folder");
+  const isLoading = lock === "loading";
+  const [isLoadingShown, setIsLoadingShown] = useState(false);
+
+  useEffect(() => {
+    if (!isLoading) {
+      setIsLoadingShown(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setIsLoadingShown(true), LOADING_MESSAGE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [isLoading]);
 
   return (
     <>
@@ -160,7 +174,7 @@ export function WorkspacePage({
           </SettingsGroup>
         </div>
       )}
-      {lock === "loading" && (
+      {isLoading && isLoadingShown && (
         <output className="text-text-muted mb-6 block text-[13px] leading-5">{t("settings.workspace.loading")}</output>
       )}
       {(lock === "unavailable" || lock === "unreadable") && (
