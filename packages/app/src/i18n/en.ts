@@ -128,7 +128,9 @@ const en = {
       releasedAndRunning:
         "Released {date}. {platform, select, native {Running in the desktop app.} other {Running in the browser.}}",
       checkForUpdates: "Check for Updates",
+      checking: "Checking…",
       whatsNew: "What's New",
+      showChanges: "Show Changes",
       whatsNewDescription: "The changes in Vista {version}.",
       checkAtStartup: {
         label: "Check at startup",
@@ -144,15 +146,16 @@ const en = {
       newWorkspace: "New Workspace",
       newWorkspaceLabel: "New Workspace…",
       noMatches: "No matching workspaces",
-      seeAll: "See all",
+      seeAll: "See All",
     },
     workspace: {
       lead: "These apply to this workspace only. Vista's own settings apply to every workspace.",
       needsAccess: {
         label: '"{name}" needs access',
         description: "The details are kept in this folder, so Vista reads them from there.",
-        allow: "Allow access",
+        allow: "Allow Access",
       },
+      loading: "Reading the workspace's details…",
       unavailable: "\"{name}\" isn't found, so the details kept in it can't be changed.",
       unreadable: "\"{name}\" holds workspace details this version of Vista can't read, so they can't be changed here.",
       name: {
@@ -211,7 +214,7 @@ const en = {
       delete: {
         label: "Delete workspace",
         description: "Vista forgets this workspace and its tabs. Your folders and files aren't changed.",
-        button: "Delete Workspace…",
+        button: "Delete…",
       },
     },
   },
@@ -436,7 +439,7 @@ const en = {
     unreadableFolder: "Vista can't read this folder, so its files aren't listed",
     needsPermission: "Vista needs your permission to open this folder again.",
     unavailable: "This folder can't be found. It may have been moved or deleted.",
-    allowAccess: "Allow access",
+    allowAccess: "Allow Access",
     locate: "Locate…",
   },
   search: {

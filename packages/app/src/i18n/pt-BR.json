@@ -119,7 +119,9 @@
       "running": "{platform, select, native {Executando no aplicativo para desktop.} other {Executando no navegador.}}",
       "releasedAndRunning": "Lançado em {date}. {platform, select, native {Executando no aplicativo para desktop.} other {Executando no navegador.}}",
       "checkForUpdates": "Verificar atualizações",
+      "checking": "Verificando…",
       "whatsNew": "Novidades",
+      "showChanges": "Ver mudanças",
       "whatsNewDescription": "As mudanças do Vista {version}.",
       "checkAtStartup": {
         "label": "Verificar ao iniciar",
@@ -143,6 +145,7 @@
         "description": "Os detalhes ficam guardados nesta pasta, então o Vista os lê de lá.",
         "allow": "Permitir acesso"
       },
+      "loading": "Lendo os detalhes do espaço de trabalho…",
       "unavailable": "\"{name}\" não foi encontrada, então os detalhes guardados nela não podem ser alterados.",
       "unreadable": "\"{name}\" guarda detalhes de espaço de trabalho que esta versão do Vista não consegue ler, então eles não podem ser alterados aqui.",
       "name": {
@@ -200,7 +203,7 @@
       "delete": {
         "label": "Excluir espaço de trabalho",
         "description": "O Vista esquece este espaço de trabalho e as abas dele. Suas pastas e arquivos não são alterados.",
-        "button": "Excluir espaço de trabalho…"
+        "button": "Excluir…"
       }
     }
   },

@@ -284,7 +284,7 @@ function MatchSystemToggle({
   onToggle: (isOn: boolean) => void;
 }) {
   return (
-    <Tooltip text={hint} position="bottom" className="-mr-2 flex flex-none">
+    <Tooltip text={hint} position="bottom" className="flex flex-none">
       {(bubbleId) => (
         <button
           type="button"
@@ -401,7 +401,7 @@ export function AppearanceSection({ theme, settings, onChange }: AppearanceSecti
         {t("settings.appearance.contrast.title")}
       </GroupHeading>
       <SettingsGroup>
-        <div className="p-3">
+        <div className="px-4 py-3.5">
           <PreviewChoice
             cards={CONTRAST_CARDS.map((card) => ({
               value: card.value,
@@ -429,7 +429,7 @@ export function AppearanceSection({ theme, settings, onChange }: AppearanceSecti
         {t("settings.appearance.motion.title")}
       </GroupHeading>
       <SettingsGroup>
-        <div className="p-3">
+        <div className="px-4 py-3.5">
           <PreviewChoice
             cards={MOTION_CARDS.map((card) => ({
               value: card.value,
@@ -578,7 +578,7 @@ export function FilesSection({ settings, onChange }: SettingsSectionProps) {
                 onChange({ files: { maxOpenSizeMb: value } });
               }
             }}
-            className="ipt w-24 text-[13px]"
+            className="ipt w-24 [appearance:textfield] text-[13px] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           />
         </SettingsRow>
       </SettingsGroup>
@@ -640,7 +640,7 @@ export function AboutSection({ platform, version, entry, onCheckForUpdates, sett
               aria-busy={isChecking || undefined}
               className="btn sm"
             >
-              {t("settings.about.checkForUpdates")}
+              {isChecking ? t("settings.about.checking") : t("settings.about.checkForUpdates")}
             </button>
           )}
         </SettingsRow>
@@ -650,7 +650,7 @@ export function AboutSection({ platform, version, entry, onCheckForUpdates, sett
             description={entry.description || t("settings.about.whatsNewDescription", { version })}
           >
             <button type="button" onClick={() => setIsWhatsNewShown(true)} className="btn sm">
-              {t("settings.about.whatsNew")}
+              {t("settings.about.showChanges")}
             </button>
           </SettingsRow>
         )}
