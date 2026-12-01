@@ -17,27 +17,36 @@ interface TreeEntryNameInputProps {
   initialValue: string;
   /** Icon element shown beside the input, matching the row's file or folder icon. */
   icon: ReactNode;
+  /** What follows the name in the row it stands in for, such as a folder's chevron, so nothing moves. */
+  trailing?: ReactNode;
+  /** Extra classes for the row, such as the active file's weight, so the name keeps its look. */
+  className?: string;
   /** Existing sibling names in the same parent directory, excluding this entry's own current name. */
   siblingNames: readonly string[];
-  /** Callback fired with the trimmed, validated name when the user commits (Enter or blur). */
+  /** Called with the trimmed, validated name when the user commits a changed name. */
   onCommit: (name: string) => void;
-  /** Callback fired when the user cancels (Escape) without committing. */
+  /** Called when the user leaves without a change to make: Escape, an unchanged name, or a click elsewhere. */
   onCancel: () => void;
 }
 
 /**
- * Inline text input that replaces a tree row for renaming an existing entry, or is inserted
- * as a draft row for creating a new one. It uses the same height, indentation, and icon column
- * as a tree row, so the swap does not shift the entry. Validates the name locally
- * before committing.
+ * The name of a tree row made editable, for renaming an entry or naming a new one. The text sits
+ * exactly where the row's name does, at the same size, so the row turns into a field without moving,
+ * and a validation error floats below it rather than pushing the rows down.
+ *
+ * Enter commits a changed, valid name and shows why an invalid one is refused. Escape cancels, and so
+ * does Enter on an unchanged name, since there is nothing to rename. Leaving the field commits a
+ * changed, valid name and otherwise cancels without an error, since the user has moved on.
  *
  * @param props - TreeEntryNameInput properties.
- * @returns Inline name input element.
+ * @returns Inline name field element.
  */
 export function TreeEntryNameInput({
   level,
   initialValue,
   icon,
+  trailing,
+  className = "",
   siblingNames,
   onCommit,
   onCancel,
@@ -46,57 +55,80 @@ export function TreeEntryNameInput({
   const [error, setError] = useState<string | null>(null);
   const errorId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  const isCancellingRef = useRef(false);
+  const isDoneRef = useRef(false);
 
   useEffect(() => {
     inputRef.current?.focus();
     inputRef.current?.select();
   }, []);
 
-  const commit = () => {
-    if (isCancellingRef.current) {
+  const finish = (done: () => void) => {
+    isDoneRef.current = true;
+    done();
+  };
+
+  /** Commits on Enter, or on leaving the field when `isLeaving`, which never shows an error. */
+  const submit = (isLeaving: boolean) => {
+    if (isDoneRef.current) {
       return;
     }
     const trimmed = value.trim();
-    const validationError = validateEntryName(trimmed, siblingNames);
-    if (validationError) {
-      setError(validationError);
+    if (trimmed === initialValue) {
+      finish(onCancel);
       return;
     }
-    onCommit(trimmed);
+    const validationError = validateEntryName(trimmed, siblingNames);
+    if (validationError === null) {
+      finish(() => onCommit(trimmed));
+    } else if (isLeaving) {
+      finish(onCancel);
+    } else {
+      setError(validationError);
+    }
   };
 
   return (
-    <div className="flex flex-col pr-2" style={{ paddingLeft: level * TREE_INDENT_PX + TREE_ROW_INSET_PX }}>
-      <div className="flex h-7 items-center gap-2">
-        {icon}
-        <input
-          ref={inputRef}
-          type="text"
-          value={value}
-          onChange={(event) => {
-            setValue(event.target.value);
-            setError(null);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              commit();
-            } else if (event.key === "Escape") {
-              event.preventDefault();
-              isCancellingRef.current = true;
-              onCancel();
-            }
-          }}
-          onBlur={commit}
-          aria-label={t("rename.entryName")}
-          aria-invalid={error !== null}
-          aria-describedby={error !== null ? errorId : undefined}
-          className="ipt ghost edgeless inline-field h-6 min-h-0 min-w-0 flex-1 px-1 py-0 text-[13px]"
-        />
-      </div>
+    <div
+      className={`bg-hover relative flex h-7 w-full items-center gap-2 rounded-md pr-2 text-[13px] ring-1 ring-inset ${
+        error ? "ring-destructive" : "ring-line-strong"
+      } ${className}`}
+      style={{ paddingLeft: level * TREE_INDENT_PX + TREE_ROW_INSET_PX }}
+    >
+      {icon}
+      <input
+        ref={inputRef}
+        type="text"
+        value={value}
+        spellCheck={false}
+        autoComplete="off"
+        onChange={(event) => {
+          setValue(event.target.value);
+          setError(null);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            submit(false);
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            // Settings and other Escape handlers above must not also act on this one.
+            event.stopPropagation();
+            finish(onCancel);
+          }
+        }}
+        onBlur={() => submit(true)}
+        aria-label={t("rename.entryName")}
+        aria-invalid={error !== null}
+        aria-describedby={error !== null ? errorId : undefined}
+        className="h-full min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[13px] text-inherit outline-none"
+      />
+      {trailing}
       {error && (
-        <span id={errorId} role="alert" className="hint destructive text-xs">
+        <span
+          id={errorId}
+          role="alert"
+          className="bg-pop border-destructive text-destructive shadow-float absolute top-full right-0 left-0 z-20 mt-1 rounded-md border px-2 py-1 text-xs leading-[18px]"
+        >
           {error}
         </span>
       )}

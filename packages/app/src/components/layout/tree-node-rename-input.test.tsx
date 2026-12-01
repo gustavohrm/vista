@@ -54,6 +54,39 @@ describe("TreeEntryNameInput", () => {
     expect(props.onCommit).not.toHaveBeenCalled();
   });
 
+  it("cancels when Enter or leaving the field keeps the name unchanged", async () => {
+    const user = userEvent.setup();
+    const props = renderInput({ initialValue: "notes.md" });
+
+    await user.keyboard("{Enter}");
+
+    expect(props.onCancel).toHaveBeenCalledOnce();
+    expect(props.onCommit).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("cancels without an error when the field is left with an invalid name", async () => {
+    const user = userEvent.setup();
+    const props = renderInput({ siblingNames: ["todo.md"] });
+
+    await user.type(screen.getByRole("textbox", { name: "Entry name" }), "todo.md");
+    await user.tab();
+
+    expect(props.onCancel).toHaveBeenCalledOnce();
+    expect(props.onCommit).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("cancels without an error when a new entry's empty field is left", async () => {
+    const user = userEvent.setup();
+    const props = renderInput();
+
+    await user.tab();
+
+    expect(props.onCancel).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("shows a validation error and does not commit for an invalid name", async () => {
     const user = userEvent.setup();
     const props = renderInput({ siblingNames: ["todo.md"] });

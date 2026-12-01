@@ -802,6 +802,64 @@ describe("App", () => {
     expect(shownPath("My Notes / guide.md")).toBeInTheDocument();
   });
 
+  it.each([
+    ["Escape", "{Escape}"],
+    ["Enter", "{Enter}"],
+  ])("leaves a file as it was when %s ends a rename with the name unchanged", async (_, key) => {
+    const user = userEvent.setup();
+    const mockWorkspace = createMockWorkspaceCapability();
+    const adapter: AppAdapter = { platform: "web", workspace: mockWorkspace };
+    render(<App adapter={adapter} />);
+
+    await openFolderFromWelcome(user);
+    const explorer = screen.getByRole("navigation", { name: "File Explorer" });
+    fireEvent.contextMenu(within(explorer).getByText("readme.md"));
+    await user.click(screen.getByRole("menuitem", { name: "Rename" }));
+    await user.keyboard(key);
+
+    expect(screen.queryByRole("textbox", { name: "Entry name" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(mockWorkspace.move).not.toHaveBeenCalled();
+    expect(within(explorer).getByText("readme.md")).toBeInTheDocument();
+  });
+
+  it("renames a file selected in the explorer with F2", async () => {
+    const user = userEvent.setup();
+    const mockWorkspace = createMockWorkspaceCapability();
+    const adapter: AppAdapter = { platform: "web", workspace: mockWorkspace };
+    render(<App adapter={adapter} />);
+
+    await openFolderFromWelcome(user);
+    const explorer = screen.getByRole("navigation", { name: "File Explorer" });
+    within(explorer).getByRole("button", { name: "readme.md" }).focus();
+    await user.keyboard("{F2}");
+    const input = screen.getByRole("textbox", { name: "Entry name" });
+    expect(input).toHaveValue("readme.md");
+    await user.clear(input);
+    await user.type(input, "guide.md{Enter}");
+
+    expect(mockWorkspace.move).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "workspace-1" }),
+      "readme.md",
+      "guide.md",
+    );
+  });
+
+  it("asks before deleting a file selected in the explorer with Delete", async () => {
+    const user = userEvent.setup();
+    const mockWorkspace = createMockWorkspaceCapability();
+    const adapter: AppAdapter = { platform: "web", workspace: mockWorkspace };
+    render(<App adapter={adapter} />);
+
+    await openFolderFromWelcome(user);
+    const explorer = screen.getByRole("navigation", { name: "File Explorer" });
+    within(explorer).getByRole("button", { name: "readme.md" }).focus();
+    await user.keyboard("{Delete}");
+
+    expect(await screen.findByRole("dialog", { name: 'Delete "readme.md"?' })).toBeInTheDocument();
+    expect(mockWorkspace.remove).not.toHaveBeenCalled();
+  });
+
   it("asks for confirmation before deleting a file and deletes it when confirmed", async () => {
     const user = userEvent.setup();
     const mockWorkspace = createMockWorkspaceCapability();
