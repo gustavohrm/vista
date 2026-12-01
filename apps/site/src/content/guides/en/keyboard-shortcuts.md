@@ -60,7 +60,7 @@ Rest the pointer on the key you want to remove and choose the ✕ that takes its
 
 ### Reset
 
-A changed command shows a dot and its default, as in `Default: Ctrl + G`. **Reset to Default**, beside **Add Shortcut**, restores it. If another command has since taken one of its default keys, Vista asks before taking it back.
+A changed command shows its default under its name, as in `Default: Ctrl + G`. **Reset to Default**, beside **Add Shortcut**, restores it. If another command has since taken one of its default keys, Vista asks before taking it back.
 
 **Reset all**, in the **Reset** group at the end of the section, restores every command after you confirm.
 

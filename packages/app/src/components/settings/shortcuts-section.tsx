@@ -296,7 +296,7 @@ function ShortcutRow({
     wasRecording.current = isRecording;
   }, [isRecording]);
 
-  // Leaving the cell ends recording, unless focus moved to the question below it.
+  // Leaving the field, or its Cancel button, ends recording, unless focus stays in the row.
   const handleBlur = (event: FocusEvent<HTMLElement>) => {
     const row = event.currentTarget.closest("li");
     if (!(event.relatedTarget instanceof Node && row?.contains(event.relatedTarget))) {
@@ -450,6 +450,7 @@ function ShortcutRow({
               <button
                 type="button"
                 onClick={onStopRecording}
+                onBlur={handleBlur}
                 aria-label={t("common.cancel")}
                 aria-describedby={bubbleId}
                 className="icon-button size-6 text-[15px]"

@@ -60,7 +60,7 @@ Deixe o ponteiro sobre a tecla que quer remover e escolha o ✕ que aparece no l
 
 ### Restaurar
 
-Um comando alterado mostra um ponto e o padrão dele, como em `Padrão: Ctrl + G`. **Restaurar padrão**, ao lado de **Adicionar atalho**, o restaura. Se outro comando tiver ficado com uma das teclas padrão dele nesse meio-tempo, o Vista pergunta antes de tomá-la de volta.
+Um comando alterado mostra o padrão dele abaixo do nome, como em `Padrão: Ctrl + G`. **Restaurar padrão**, ao lado de **Adicionar atalho**, o restaura. Se outro comando tiver ficado com uma das teclas padrão dele nesse meio-tempo, o Vista pergunta antes de tomá-la de volta.
 
 **Restaurar tudo**, no grupo **Restaurar** no fim da seção, restaura todos os comandos depois que você confirma.
 

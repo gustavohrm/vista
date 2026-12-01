@@ -60,7 +60,7 @@ Deja el puntero sobre la tecla que quieres quitar y elige la ✕ que aparece en 
 
 ### Restablece
 
-Un comando cambiado muestra un punto y su valor predeterminado, como en `Predeterminado: Ctrl + G`. **Restablecer predeterminado**, junto a **Añadir atajo**, lo restaura. Si otro comando ha tomado mientras tanto una de sus teclas predeterminadas, Vista pregunta antes de recuperarla.
+Un comando cambiado muestra su valor predeterminado bajo su nombre, como en `Predeterminado: Ctrl + G`. **Restablecer predeterminado**, junto a **Añadir atajo**, lo restaura. Si otro comando ha tomado mientras tanto una de sus teclas predeterminadas, Vista pregunta antes de recuperarla.
 
 **Restablecer todo**, en el grupo **Restablecer** al final de la sección, restaura todos los comandos después de que lo confirmes.
 

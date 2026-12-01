@@ -5235,6 +5235,21 @@ describe("App", () => {
       expect(storedShortcuts()).toBeUndefined();
     });
 
+    it("keeps recording while focus moves to Cancel, and stops once focus leaves the row", async () => {
+      const user = userEvent.setup();
+      render(<App adapter={{ platform: "native", workspace: createMockWorkspaceCapability() }} />);
+      const page = await openShortcuts(user);
+
+      const row = shortcutRow(page, "Go to Line");
+      await user.click(within(row).getByRole("button", { name: "Add Shortcut to Go to Line" }));
+      const cancel = within(row).getByRole("button", { name: "Cancel" });
+      act(() => cancel.focus());
+      expect(within(row).getByRole("textbox", { name: "Press a shortcut for Go to Line" })).toBeInTheDocument();
+
+      await user.tab();
+      expect(within(row).queryByRole("textbox")).not.toBeInTheDocument();
+    });
+
     it("filters the list by command name or key", async () => {
       const user = userEvent.setup();
       render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
