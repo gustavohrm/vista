@@ -306,6 +306,8 @@ export interface AvailableUpdate {
    * entries. The app shows the one in the interface language, and `notes` for a language with none.
    */
   notesByLocale?: Readonly<Record<string, string>>;
+  /** The day the version was released, as `YYYY-MM-DD`, when the release source gives one. */
+  date?: string;
   /**
    * Downloads, verifies, and installs the update, then restarts the app. It may not return: on
    * Windows the installer ends the running app itself.

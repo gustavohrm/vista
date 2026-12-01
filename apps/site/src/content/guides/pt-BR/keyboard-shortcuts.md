@@ -56,13 +56,13 @@ Se a tecla pertence a outro comando, o Vista diz qual, como em `Ctrl + G é usad
 
 ### Remover uma tecla
 
-Deixe o ponteiro sobre a linha e escolha o botão de fechar na tecla que quer remover. Um comando pode ficar sem nenhuma tecla.
+Deixe o ponteiro sobre a tecla que quer remover e escolha o ✕ que aparece no lugar dela. Um comando pode ficar sem nenhuma tecla.
 
 ### Restaurar
 
-Um comando alterado mostra um ponto e o padrão dele, como em `Padrão: Ctrl + G`. **Restaurar padrão**, ao lado de **Adicionar atalho**, o restaura. Se outro comando tiver ficado com uma das teclas padrão dele nesse meio-tempo, o Vista pergunta antes de tomá-la de volta.
+Um comando alterado mostra o padrão dele abaixo do nome, como em `Padrão: Ctrl + G`. **Restaurar padrão**, ao lado de **Adicionar atalho**, o restaura. Se outro comando tiver ficado com uma das teclas padrão dele nesse meio-tempo, o Vista pergunta antes de tomá-la de volta.
 
-**Restaurar todos os atalhos**, no topo da seção, restaura todos os comandos depois que você confirma.
+**Restaurar tudo**, no grupo **Restaurar** no fim da seção, restaura todos os comandos depois que você confirma.
 
 ## Teclas que o Vista recusa
 

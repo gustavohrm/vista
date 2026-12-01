@@ -103,16 +103,18 @@ const en = {
       add: "Add Shortcut",
       addFor: "Add Shortcut to {command}",
       press: "Press a shortcut…",
+      recording: "Saved as soon as you press it. Esc cancels.",
       recordFor: "Press a shortcut for {command}",
       remove: "Remove {key}",
       resetOne: "Reset to Default",
       resetFor: "Reset {command} to Default",
-      resetAll: "Reset All Shortcuts",
+      resetAll: "Reset all shortcuts",
+      resetAllDescription: "Every command goes back to its default keys, and keys you added are removed.",
+      resetAllAction: "Reset all",
       resetAllConfirm: "Reset all shortcuts to their defaults?",
       reset: "Reset",
       inUse: "{key} is used by {command}.",
       replace: "Replace",
-      browserKeeps: "The browser keeps {keys} for itself.",
       refused: {
         already: "{command} already has {key}.",
         noModifier: "{key} needs Ctrl or Alt, or it would stop a character from being typed.",
@@ -123,15 +125,18 @@ const en = {
     },
     about: {
       title: "About",
-      version: "Version {version}",
+      heading: "Vista {version}",
       running: "{platform, select, native {Running in the desktop app.} other {Running in the browser.}}",
-      releasedAndRunning:
-        "Released {date}. {platform, select, native {Running in the desktop app.} other {Running in the browser.}}",
       checkForUpdates: "Check for Updates",
       checking: "Checking…",
-      whatsNew: "What's New",
-      showChanges: "Show Changes",
-      whatsNewDescription: "The changes in Vista {version}.",
+      changelog: "Changelog",
+      changelogFor: "Changelog for Vista {version}",
+      updates: "Updates",
+      update: {
+        new: "New",
+        available: "A newer version is ready to install.",
+        install: "Install",
+      },
       links: {
         label: "Links",
         docs: "Docs",
@@ -225,7 +230,7 @@ const en = {
       delete: {
         label: "Delete workspace",
         description: "Vista forgets this workspace and its tabs. Your folders and files aren't changed.",
-        button: "Delete…",
+        button: "Delete",
       },
     },
   },
@@ -803,6 +808,7 @@ const en = {
   whatsNew: {
     title: "What's new in Vista {version}",
     released: "Released {date}",
+    allVersions: "All versions",
   },
   changelog: {
     sections: {

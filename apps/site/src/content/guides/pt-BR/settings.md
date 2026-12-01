@@ -23,7 +23,7 @@ A Aparência tem quatro opções.
 - **Contraste**: **Padrão** ou **Mais**. **Mais** reforça textos, linhas e bordas fracos.
 - **Movimento**: **Todo**, **Reduzido** ou **Nenhum**. **Reduzido** mantém os esmaecimentos e remove movimentos como deslizar e crescer. **Nenhum** remove todas as animações.
 
-Contraste e Movimento têm cada um um botão **Seguir o sistema**, ativado por padrão, que segue a configuração do seu sistema operacional. Escolher um cartão o desativa. O modo de alto contraste do seu sistema sempre vale, seja qual for o Contraste escolhido.
+Contraste e Movimento têm cada um um botão **Seguir o sistema**, ativado por padrão, que segue a configuração do seu sistema operacional. Ele mostra uma marca de seleção enquanto está ativado. Escolher um cartão o desativa. O modo de alto contraste do seu sistema sempre vale, seja qual for o Contraste escolhido.
 
 ## Idioma
 
@@ -54,7 +54,7 @@ Todos os comandos com suas teclas, que você pode adicionar, remover e restaurar
 
 ## Sobre
 
-O Sobre mostra a versão do Vista, a data de lançamento dela e se ele está rodando no navegador ou no app para desktop. Ele tem links para esta documentação, o código-fonte no GitHub, a página de download e a licença. **Novidades** mostra as mudanças desta versão. O [histórico de versões](/pt-BR/docs/changelog/) lista todas as versões.
+O Sobre mostra a versão do Vista e se ele está rodando no navegador ou no app para desktop. Ele tem links para esta documentação, o código-fonte no GitHub, a página de download e a licença. **Registro de alterações** mostra as mudanças desta versão. O [histórico de versões](/pt-BR/docs/changelog/) lista todas as versões.
 
 ### Atualizações no app para desktop
 
@@ -63,7 +63,7 @@ O app para desktop tem dois controles de atualização no Sobre:
 - **Verificar atualizações** pergunta a vista.coden.dev se há uma versão mais nova agora e diz o que encontrou.
 - **Verificar ao iniciar**, desativado por padrão, pergunta toda vez que o Vista inicia. Até você ativá-lo, o Vista não verifica atualizações por conta própria.
 
-Quando uma verificação ao iniciar encontra uma nova versão, um pequeno aviso **Atualizar para** aparece na ponta direita da barra de título. Ele não interrompe o seu trabalho. Escolha-o, ou **Verificar atualizações**, para ver a oferta, e então **Instalar e reiniciar** ou **Depois**. O Vista pergunta sobre alterações não salvas antes de reiniciar. O botão de fechar do aviso o oculta até sair uma versão mais nova.
+Quando uma verificação ao iniciar encontra uma nova versão, um pequeno aviso **Atualizar para** aparece na ponta direita da barra de título. Ele não interrompe o seu trabalho. A nova versão também aparece primeiro em **Atualizações** no Sobre, com a data de lançamento, um botão **Registro de alterações** com as mudanças dela e **Instalar**. Escolha o aviso, **Instalar** ou **Verificar atualizações** para ver a oferta, e então **Instalar e reiniciar** ou **Depois**. O Vista pergunta sobre alterações não salvas antes de reiniciar. O botão de fechar do aviso o oculta até sair uma versão mais nova.
 
 Uma nova versão só é instalada quando você a aceita, e só se a assinatura dela corresponder à que o Vista espera.
 

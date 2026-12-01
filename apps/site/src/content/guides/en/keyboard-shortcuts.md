@@ -56,13 +56,13 @@ If the key belongs to another command, Vista says which one, as in `Ctrl + G is 
 
 ### Remove a key
 
-Rest the pointer on the row and choose the close button on the key you want to remove. A command can be left with no key.
+Rest the pointer on the key you want to remove and choose the ✕ that takes its place. A command can be left with no key.
 
 ### Reset
 
-A changed command shows a dot and its default, as in `Default: Ctrl + G`. **Reset to Default**, beside **Add Shortcut**, restores it. If another command has since taken one of its default keys, Vista asks before taking it back.
+A changed command shows its default under its name, as in `Default: Ctrl + G`. **Reset to Default**, beside **Add Shortcut**, restores it. If another command has since taken one of its default keys, Vista asks before taking it back.
 
-**Reset All Shortcuts**, at the top of the section, restores every command after you confirm.
+**Reset all**, in the **Reset** group at the end of the section, restores every command after you confirm.
 
 ## Keys Vista refuses
 

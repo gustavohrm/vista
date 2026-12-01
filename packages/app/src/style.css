@@ -391,6 +391,28 @@
   );
 }
 
+/* A group of settings: a filled surface with no outline or dividers, its rows set apart by their own
+   padding, so the group's edge, its label, and the page's title share one left edge. The fill is
+   mixed from the theme's text and frame, so every theme gets its own. At More contrast the group is
+   outlined too, since a fill that faint is far under 3:1. `settings-surface` is the same surface with
+   no rows, for About's link cards and logo tile. A field at rest draws its border as a light mix of
+   the control ink, which on the fill would fall under the ratio it keeps against the frame, so
+   controls on the fill take an ink a little nearer the text. */
+.settings-group,
+.settings-surface {
+  --ui-control-ink: color-mix(in oklab, var(--color-control-border) 85%, var(--color-text));
+  background: color-mix(in oklab, var(--color-text) 4%, var(--color-frame));
+  border-radius: var(--radius-frame);
+}
+
+a.settings-surface:hover {
+  background: color-mix(in oklab, var(--color-text) 7%, var(--color-frame));
+}
+
+:root[data-contrast="more"] :is(.settings-group, .settings-surface) {
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
 /* A shortcut written out beside its action, as in `Ctrl + P`. Vista's own rather than the package's
    `kbd`, which sets keys in a bold monospace that reads louder than the label it follows. */
 @utility shortcut-key {

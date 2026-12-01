@@ -95,16 +95,18 @@
       "add": "Adicionar atalho",
       "addFor": "Adicionar atalho a {command}",
       "press": "Pressione um atalho…",
+      "recording": "Salvo assim que você pressionar. Esc cancela.",
       "recordFor": "Pressione um atalho para {command}",
       "remove": "Remover {key}",
       "resetOne": "Restaurar padrão",
       "resetFor": "Restaurar o padrão de {command}",
       "resetAll": "Restaurar todos os atalhos",
+      "resetAllDescription": "Cada comando volta às teclas padrão, e as teclas que você adicionou são removidas.",
+      "resetAllAction": "Restaurar tudo",
       "resetAllConfirm": "Restaurar todos os atalhos para o padrão?",
       "reset": "Restaurar",
       "inUse": "{key} é usado por {command}.",
       "replace": "Substituir",
-      "browserKeeps": "O navegador reserva {keys} para si.",
       "refused": {
         "already": "{command} já tem {key}.",
         "noModifier": "{key} precisa de Ctrl ou Alt, senão impediria que um caractere fosse digitado.",
@@ -115,14 +117,18 @@
     },
     "about": {
       "title": "Sobre",
-      "version": "Versão {version}",
+      "heading": "Vista {version}",
       "running": "{platform, select, native {Executando no aplicativo para desktop.} other {Executando no navegador.}}",
-      "releasedAndRunning": "Lançado em {date}. {platform, select, native {Executando no aplicativo para desktop.} other {Executando no navegador.}}",
       "checkForUpdates": "Verificar atualizações",
       "checking": "Verificando…",
-      "whatsNew": "Novidades",
-      "showChanges": "Ver mudanças",
-      "whatsNewDescription": "As mudanças do Vista {version}.",
+      "changelog": "Registro de alterações",
+      "changelogFor": "Registro de alterações do Vista {version}",
+      "updates": "Atualizações",
+      "update": {
+        "new": "Nova",
+        "available": "Uma versão mais nova está pronta para instalar.",
+        "install": "Instalar"
+      },
       "links": {
         "label": "Links",
         "docs": "Documentação",
@@ -214,7 +220,7 @@
       "delete": {
         "label": "Excluir espaço de trabalho",
         "description": "O Vista esquece este espaço de trabalho e as abas dele. Suas pastas e arquivos não são alterados.",
-        "button": "Excluir…"
+        "button": "Excluir"
       }
     }
   },
@@ -798,7 +804,8 @@
   },
   "whatsNew": {
     "title": "Novidades do Vista {version}",
-    "released": "Lançado em {date}"
+    "released": "Lançado em {date}",
+    "allVersions": "Todas as versões"
   },
   "changelog": {
     "sections": {

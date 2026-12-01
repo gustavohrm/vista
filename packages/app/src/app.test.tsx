@@ -249,7 +249,7 @@ async function runFromPalette(user: UserEvent, title: string) {
 function shortcutRow(container: HTMLElement, name: string): HTMLElement {
   const row = within(container)
     .getAllByRole("listitem")
-    .find((item) => item.querySelector(":scope > div > div > div")?.textContent === name);
+    .find((item) => item.querySelector(":scope > div > div")?.textContent === name);
   if (!row) {
     throw new Error(`No shortcut row for ${name}`);
   }
@@ -1512,7 +1512,7 @@ describe("App", () => {
 
       const dialog = await settingsDialog();
       expect(within(dialog).getByRole("button", { name: "About" })).toHaveAttribute("aria-current", "page");
-      expect(within(dialog).getByText(`Version ${APP_VERSION}`)).toBeInTheDocument();
+      expect(within(dialog).getByRole("heading", { name: `Vista ${APP_VERSION}` })).toBeInTheDocument();
       await user.click(within(dialog).getByRole("button", { name: "Check for Updates" }));
       expect(await findToast("Vista is up to date.")).toBeInTheDocument();
       expect(updater.check).toHaveBeenCalledTimes(1);
@@ -1550,10 +1550,14 @@ describe("App", () => {
       await user.keyboard("{Control>},{/Control}");
       const settings = await settingsDialog();
       await user.click(within(settings).getByRole("button", { name: "About" }));
-      expect(within(settings).getByText(entry?.description ?? "")).toBeInTheDocument();
-      await user.click(within(settings).getByRole("button", { name: "Show Changes" }));
+      await user.click(within(settings).getByRole("button", { name: `Changelog for Vista ${APP_VERSION}` }));
 
       const whatsNew = await screen.findByRole("dialog", { name: `What's new in Vista ${APP_VERSION}` });
+      expect(within(whatsNew).getByText(entry?.description ?? "")).toBeInTheDocument();
+      expect(within(whatsNew).getByRole("link", { name: "All versions" })).toHaveAttribute(
+        "href",
+        "https://vista.coden.dev/docs/changelog/",
+      );
       for (const section of entry?.sections ?? []) {
         const heading = within(whatsNew).getByRole("heading", { name: section.heading });
         const shown = within(heading.closest("section") as HTMLElement)
@@ -1585,9 +1589,13 @@ describe("App", () => {
       await user.click(within(settings).getByRole("button", { name: "About" }));
 
       await act(() => i18n.setLocale("pt-BR"));
+      await user.click(
+        within(settings).getByRole("button", { name: `Registro de alterações do Vista ${APP_VERSION}` }),
+      );
 
-      expect(within(settings).getByText(portuguese?.description ?? "")).toBeInTheDocument();
-      expect(within(settings).queryByText(english?.description ?? "")).not.toBeInTheDocument();
+      const whatsNew = await screen.findByRole("dialog", { name: `Novidades do Vista ${APP_VERSION}` });
+      expect(within(whatsNew).getByText(portuguese?.description ?? "")).toBeInTheDocument();
+      expect(within(whatsNew).queryByText(english?.description ?? "")).not.toBeInTheDocument();
     });
 
     it("offers no update check in About when the host has no updater", async () => {
@@ -1599,9 +1607,10 @@ describe("App", () => {
       const dialog = await settingsDialog();
       await user.click(within(dialog).getByRole("button", { name: "About" }));
 
-      expect(within(dialog).getByText(`Version ${APP_VERSION}`)).toBeInTheDocument();
+      expect(within(dialog).getByRole("heading", { name: `Vista ${APP_VERSION}` })).toBeInTheDocument();
       expect(within(dialog).queryByRole("button", { name: "Check for Updates" })).not.toBeInTheDocument();
       expect(within(dialog).queryByRole("switch", { name: "Check at startup" })).not.toBeInTheDocument();
+      expect(within(dialog).queryByRole("group", { name: "Updates" })).not.toBeInTheDocument();
     });
 
     it("links to the docs, the source, the download page, and the license, in the interface language", async () => {
@@ -2301,7 +2310,7 @@ describe("App", () => {
 
       await user.click(await within(page).findByRole("button", { name: "Open" }));
       await waitFor(() => expect(capability.readTree).toHaveBeenCalledWith(DRAFTS_FOLDER));
-      await user.click(within(page).getByRole("button", { name: "Delete…" }));
+      await user.click(within(page).getByRole("button", { name: "Delete" }));
       await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
       await waitFor(() => expect(storedThesis()).toBeUndefined());
       releaseRead();
@@ -3078,7 +3087,7 @@ describe("App", () => {
         await findExplorerPanel();
         const page = await openSettings(user);
 
-        await user.click(within(page).getByRole("button", { name: "Delete…" }));
+        await user.click(within(page).getByRole("button", { name: "Delete" }));
         const dialog = await screen.findByRole("dialog", { name: 'Delete "Research"?' });
         expect(dialog).toHaveTextContent(
           "Vista forgets this workspace and its tabs. Your folders and files aren't changed.",
@@ -3101,7 +3110,7 @@ describe("App", () => {
         await openFolderFromWelcome(user);
         const page = await openSettings(user);
 
-        await user.click(within(page).getByRole("button", { name: "Delete…" }));
+        await user.click(within(page).getByRole("button", { name: "Delete" }));
         await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
 
         expect(await within(page).findByRole("radiogroup", { name: "Scheme" })).toBeInTheDocument();
@@ -3117,7 +3126,7 @@ describe("App", () => {
         const page = await openSettings(user);
         await user.click(within(page).getByRole("button", { name: "Work" }));
 
-        await user.click(await within(page).findByRole("button", { name: "Delete…" }));
+        await user.click(await within(page).findByRole("button", { name: "Delete" }));
         await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
 
         expect(await within(page).findByRole("heading", { name: "Research" })).toBeInTheDocument();
@@ -3146,7 +3155,7 @@ describe("App", () => {
 
         await user.click(await within(page).findByRole("button", { name: "Open" }));
         await waitFor(() => expect(capability.readTree).toHaveBeenCalledWith(SOURCES_FOLDER));
-        await user.click(within(page).getByRole("button", { name: "Delete…" }));
+        await user.click(within(page).getByRole("button", { name: "Delete" }));
         await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
         await waitFor(() => expect(storedWorkspaces().map((workspace) => workspace.id)).toEqual(["w1"]));
         releaseRead();
@@ -3292,7 +3301,7 @@ describe("App", () => {
         const page = await openSettings(user);
         await user.click(within(page).getByRole("button", { name: "Work" }));
 
-        await user.click(await within(page).findByRole("button", { name: "Delete…" }));
+        await user.click(await within(page).findByRole("button", { name: "Delete" }));
         await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
 
         expect(storedWorkspaces()).toHaveLength(2);
@@ -3399,7 +3408,7 @@ describe("App", () => {
             ),
           ).toBeInTheDocument();
           expect(within(page).getByRole("textbox", { name: "Name" })).toBeDisabled();
-          expect(within(page).getByRole("button", { name: "Delete…" })).toBeEnabled();
+          expect(within(page).getByRole("button", { name: "Delete" })).toBeEnabled();
         });
       });
 
@@ -3524,7 +3533,7 @@ describe("App", () => {
           await user.click(navigation(page).getByRole("button", { name: "Work" }));
           await user.click(await within(page).findByRole("button", { name: "Open" }));
           await waitFor(() => expect(capability.readTree).toHaveBeenCalledWith(SOURCES_FOLDER));
-          await user.click(within(page).getByRole("button", { name: "Delete…" }));
+          await user.click(within(page).getByRole("button", { name: "Delete" }));
           await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete" }));
           read.release();
           await settle();
@@ -5118,18 +5127,6 @@ describe("App", () => {
       expect(storedShortcuts()).toBeUndefined();
     });
 
-    it("says which keys the browser keeps while recording in the browser", async () => {
-      const user = userEvent.setup();
-      render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
-      const page = await openShortcuts(user);
-
-      await user.click(within(page).getByRole("button", { name: "Add Shortcut to Save All" }));
-
-      expect(
-        within(page).getByText("The browser keeps Ctrl + N, Ctrl + T, Ctrl + W, and Ctrl + Tab for itself."),
-      ).toBeInTheDocument();
-    });
-
     it("asks before taking a key from another command, which keeps its other keys", async () => {
       const user = userEvent.setup();
       storeSettings({ shortcuts: { "goto.line": ["Mod+G", "Mod+L"] } });
@@ -5212,12 +5209,45 @@ describe("App", () => {
       render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
       const page = await openShortcuts(user);
 
-      await user.click(within(page).getByRole("button", { name: "Reset All Shortcuts" }));
+      const resetGroup = within(page).getByRole("group", { name: "Reset" });
+      await user.click(within(resetGroup).getByRole("button", { name: "Reset all" }));
       await user.click(await screen.findByRole("button", { name: "Reset" }));
 
       expect(shortcutRow(page, "Go to File")).toHaveTextContent("Ctrl + P");
       expect(shortcutRow(page, "Go to Line")).toHaveTextContent("Ctrl + G");
       expect(storedShortcuts()).toEqual({});
+      // With nothing left to reset, the button stays where it is, unavailable.
+      expect(within(resetGroup).getByRole("button", { name: "Reset all" })).toBeDisabled();
+    });
+
+    it("says while recording that a key is saved once pressed, and stops on Cancel", async () => {
+      const user = userEvent.setup();
+      render(<App adapter={{ platform: "native", workspace: createMockWorkspaceCapability() }} />);
+      const page = await openShortcuts(user);
+
+      const row = shortcutRow(page, "Go to Line");
+      await user.click(within(row).getByRole("button", { name: "Add Shortcut to Go to Line" }));
+      const field = within(row).getByRole("textbox", { name: "Press a shortcut for Go to Line" });
+      expect(field).toHaveAccessibleDescription("Saved as soon as you press it. Esc cancels.");
+
+      await user.click(within(row).getByRole("button", { name: "Cancel" }));
+      expect(within(row).queryByRole("textbox")).not.toBeInTheDocument();
+      expect(storedShortcuts()).toBeUndefined();
+    });
+
+    it("keeps recording while focus moves to Cancel, and stops once focus leaves the row", async () => {
+      const user = userEvent.setup();
+      render(<App adapter={{ platform: "native", workspace: createMockWorkspaceCapability() }} />);
+      const page = await openShortcuts(user);
+
+      const row = shortcutRow(page, "Go to Line");
+      await user.click(within(row).getByRole("button", { name: "Add Shortcut to Go to Line" }));
+      const cancel = within(row).getByRole("button", { name: "Cancel" });
+      act(() => cancel.focus());
+      expect(within(row).getByRole("textbox", { name: "Press a shortcut for Go to Line" })).toBeInTheDocument();
+
+      await user.tab();
+      expect(within(row).queryByRole("textbox")).not.toBeInTheDocument();
     });
 
     it("filters the list by command name or key", async () => {
@@ -6140,6 +6170,33 @@ describe("App", () => {
         <App adapter={{ platform: "native", workspace: createMockWorkspaceCapability(), updater: newer.updater }} />,
       );
       expect(await screen.findByRole("button", { name: "Update to 0.4.0" })).toBeInTheDocument();
+    });
+
+    it("shows a new version first under Updates in About, with its date, changes, and install", async () => {
+      const user = userEvent.setup();
+      const install = vi.fn();
+      const openUrl = vi.fn(async () => {});
+      const updater = {
+        check: vi.fn(async () => ({ version: "0.3.0", date: "2026-11-30", notes: "Folders open faster.", install })),
+      } as unknown as NonNullable<AppAdapter["updater"]>;
+      render(<App adapter={{ platform: "native", workspace: createMockWorkspaceCapability(), updater, openUrl }} />);
+      // Dismissing the notice leaves the version in About, where the user goes to look for it.
+      await user.click(await screen.findByRole("button", { name: "Dismiss Vista 0.3.0" }));
+
+      await user.keyboard("{Control>},{/Control}");
+      const settings = await screen.findByRole("region", { name: "Settings" });
+      await user.click(within(settings).getByRole("button", { name: "About" }));
+      const updates = within(settings).getByRole("group", { name: "Updates" });
+      const row = updates.firstElementChild as HTMLElement;
+      expect(row).toHaveTextContent("Vista 0.3.0");
+      expect(row).toHaveTextContent("November 30, 2026");
+      expect(row).toHaveTextContent("Folders open faster.");
+
+      await user.click(within(row).getByRole("button", { name: "Changelog for Vista 0.3.0" }));
+      expect(openUrl).toHaveBeenCalledWith("https://vista.coden.dev/docs/changelog/0.3.0/");
+
+      await user.click(within(row).getByRole("button", { name: "Install" }));
+      expect(await screen.findByRole("dialog", { name: "Vista 0.3.0 is available" })).toBeInTheDocument();
     });
 
     it("offers a dismissed version when the user checks from About", async () => {

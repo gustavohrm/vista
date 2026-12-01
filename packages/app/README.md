@@ -18,7 +18,7 @@ The package root exports:
 - `FileStat`, `FileContents`, `WorkspaceError`, `WorkspaceErrorKind`: a file's version, its bytes with that version, and the error a write raises when the file changed on disk.
 - `WorkspaceNode`: hierarchical tree node representing a file or directory, with its path relative to its folder's root.
 - `FileDocument`: active document buffer with path, name, extension, content, and dirty flag.
-- `WindowCapability`, `UpdaterCapability`, `AvailableUpdate`: optional host capabilities for the window and for updating the installed app.
+- `WindowCapability`, `UpdaterCapability`, `AvailableUpdate`: optional host capabilities for the window and for updating the installed app. An `AvailableUpdate` carries the new version and, when the release source gives one, its release date as `YYYY-MM-DD`.
 - `ViewMode`: document presentation mode, `"raw"` or `"enriched"`.
 - `getFileKind`, `normalizeExtension`, `supportsEnrichedView`: file-type helpers that classify a file, normalize its extension, and report whether its enriched view is available.
 - `useTheme`, `getThemeInstance`: access to the theme state and the underlying theme manager.

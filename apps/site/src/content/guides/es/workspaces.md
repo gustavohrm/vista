@@ -60,7 +60,7 @@ La página de un espacio de trabajo contiene:
 - **Icono** y **Color**. La última muestra de color abre el selector de colores de tu sistema.
 - **Carpetas**, donde puedes añadir o quitar carpetas.
 - **Dónde se guardan sus detalles**, que se describe más abajo.
-- **Eliminar espacio de trabajo…**, que hace que Vista olvide el espacio de trabajo y sus pestañas. Tus carpetas y archivos no cambian.
+- **Eliminar**, en la fila **Eliminar espacio de trabajo**, que hace que Vista olvide el espacio de trabajo y sus pestañas. Tus carpetas y archivos no cambian.
 
 Los cambios se aplican al instante, tanto si el espacio de trabajo está abierto como si no.
 

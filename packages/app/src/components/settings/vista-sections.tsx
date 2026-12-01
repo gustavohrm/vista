@@ -21,7 +21,7 @@ import { t, type Locale } from "../../i18n";
 import type { SettingsChanges } from "../../state/settings";
 import { useAppearanceLevels } from "../../theme/appearance";
 import type { ThemeState } from "../../theme/theme-manager";
-import { VistaLogo } from "../brand/vista-logo";
+import { VistaMark } from "../brand/vista-logo";
 import { Tooltip } from "../feedback/tooltip";
 import { GroupHeading, SectionHeading, SettingsGroup, SettingsRow, Switch } from "./settings-parts";
 import { formatReleaseDate, WhatsNewDialog } from "./whats-new-dialog";
@@ -139,8 +139,8 @@ const THEME_CLASS: Record<ThemeId, string> = {
 };
 
 /**
- * A theme as a small window in its own colours, in the scheme now in effect: a title, lines of text,
- * a selection, and the primary action, on the frame within the chrome.
+ * A theme as a flat swatch in its own colours, in the scheme now in effect: a title, lines of text, a
+ * selection, and the primary action, on the theme's frame.
  *
  * @param props - The theme to show, and the contrast level to show it at.
  * @returns Decorative preview element.
@@ -149,17 +149,15 @@ function ThemePreview({ theme, contrast }: { theme: ThemeId; contrast: ContrastL
   return (
     <span
       aria-hidden="true"
-      className={`${THEME_CLASS[theme]} ${contrast === "more" ? "contrast-more" : ""} bg-chrome block rounded-md p-1.5`}
+      className={`${THEME_CLASS[theme]} ${contrast === "more" ? "contrast-more" : ""} ${SWATCH_CLASS} flex-col gap-1.5 p-3`}
     >
-      <span className="bg-frame border-line flex h-14 flex-col gap-1.5 rounded-[5px] border p-2">
-        <span className="bg-text-strong block h-1.5 w-1/2 rounded-full" />
-        <span className="flex gap-1">
-          <span className="bg-text-muted block h-1 w-1/4 rounded-full" />
-          <span className="bg-selection block h-1 w-1/4 rounded-full" />
-        </span>
-        <span className="bg-text-faint block h-1 w-2/3 rounded-full" />
-        <span className="bg-action mt-auto block h-2 w-1/4 self-end rounded-sm" />
+      <span className="bg-text-strong block h-1.5 w-1/2 rounded-full" />
+      <span className="flex gap-1">
+        <span className="bg-text-muted block h-1 w-1/4 rounded-full" />
+        <span className="bg-selection block h-1 w-1/4 rounded-full" />
       </span>
+      <span className="bg-text-faint block h-1 w-2/3 rounded-full" />
+      <span className="bg-action mt-auto block h-2.5 w-1/4 self-end rounded-[3px]" />
     </span>
   );
 }
@@ -173,27 +171,34 @@ function ThemePreview({ theme, contrast }: { theme: ThemeId; contrast: ContrastL
  */
 function MotionPreview({ level }: { level: MotionCard }) {
   return (
-    <span aria-hidden="true" className="bg-chrome block rounded-md p-1.5">
-      <span className="bg-frame border-line flex h-14 items-center rounded-[5px] border px-3">
-        <span className="relative block h-2.5 w-full">
-          <span className="bg-line absolute inset-x-0 top-1/2 block h-px" />
-          <span
-            data-preview={level}
-            className={`vista-motion-mark bg-action absolute top-0 block size-2.5 rounded-full ${level === "all" ? "left-0" : "left-[calc(50%-0.3125rem)]"}`}
-          />
-        </span>
+    <span aria-hidden="true" className={`${SWATCH_CLASS} items-center px-4`}>
+      <span className="relative block h-2.5 w-full">
+        <span className="bg-line absolute inset-x-0 top-1/2 block h-px" />
+        <span
+          data-preview={level}
+          className={`vista-motion-mark bg-action absolute top-0 block size-2.5 rounded-full ${level === "all" ? "left-0" : "left-[calc(50%-0.3125rem)]"}`}
+        />
       </span>
     </span>
   );
 }
 
+/** A preview's surface: the frame it shows, with its own hairline, flat, with no window around it. */
+const SWATCH_CLASS = "bg-frame inset-ring-line flex h-[76px] rounded-[7px] inset-ring";
+
 /**
- * A card in a grid: its preview over its name, with the selected fill and edge once chosen. The name's
- * line is a whole 20px, since 12.5px text at the default 1.5 is 18.75px, which leaves everything below
- * on a fractional pixel, so the same icon renders differently in each group.
+ * A tile in a grid: its swatch over its name. Once chosen, the swatch is ringed and the name strong.
+ * The ring is on a wrapper outside the theme's class, so it is drawn in the page's colours. The name's
+ * line is a whole 20px, so everything below it lands on whole pixels.
  */
-const THEME_CARD_CLASS =
-  "text-text-muted hover:bg-hover hover:text-text has-checked:text-text-strong has-checked:bg-selected has-checked:shadow-[inset_0_0_0_1px_var(--color-line-strong)] has-focus-visible:ring-1 has-focus-visible:ring-[var(--focus-ring)] flex cursor-pointer flex-col gap-1.5 rounded-lg p-1.5 text-[12.5px] leading-5 transition-colors duration-100";
+const TILE_CLASS =
+  "group/tile text-text-muted hover:text-text has-checked:text-text-strong flex cursor-pointer flex-col gap-2 text-[13px] leading-5 font-medium transition-colors duration-100";
+
+const TILE_RING_CLASS =
+  "block rounded-[7px] outline-offset-2 group-has-checked/tile:outline-2 group-has-checked/tile:outline-text-strong group-has-focus-visible/tile:outline-2 group-has-focus-visible/tile:outline-[var(--focus-ring)]";
+
+/** The tiles' grid, the same in every group, so swatches line up from one group to the next. */
+const TILE_GRID_CLASS = "grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3";
 
 /**
  * A choice among preview cards, with a _System_ badge on the card the operating system asks for.
@@ -222,16 +227,11 @@ function PreviewChoice<T extends string>({
   const name = useId();
   const badgeId = useId();
   return (
-    <div
-      role="radiogroup"
-      aria-labelledby={labelId}
-      aria-describedby={descriptionId}
-      className="grid basis-full grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2"
-    >
+    <div role="radiogroup" aria-labelledby={labelId} aria-describedby={descriptionId} className={TILE_GRID_CLASS}>
       {cards.map((card) => {
         const isSystem = card.value === systemValue;
         return (
-          <label key={card.value} className={`${THEME_CARD_CLASS} ${cardClassName}`}>
+          <label key={card.value} className={`${TILE_CLASS} ${cardClassName}`}>
             {/* Click as well as change: choosing the card already selected while Match system is on
                 pins it, and a radio that is already checked fires no change. */}
             <input
@@ -244,15 +244,11 @@ function PreviewChoice<T extends string>({
               aria-describedby={isSystem ? badgeId : undefined}
               className="sr-only"
             />
-            {card.preview}
-            <span className="flex items-center justify-between gap-1 px-0.5">
-              <span className="font-medium">{card.label}</span>
+            <span className={TILE_RING_CLASS}>{card.preview}</span>
+            <span className="flex items-center gap-2">
+              <span>{card.label}</span>
               {isSystem && (
-                <span
-                  id={badgeId}
-                  aria-hidden="true"
-                  className="border-line text-text-muted rounded border px-1 text-[10.5px] leading-4"
-                >
+                <span id={badgeId} aria-hidden="true" className="text-text-faint text-xs font-normal">
                   {t("common.system")}
                 </span>
               )}
@@ -264,9 +260,12 @@ function PreviewChoice<T extends string>({
   );
 }
 
-/** The Match system toggle: a small text button with an icon, in the shell's hover and pressed fills. */
+/**
+ * The Match system toggle: a small filled button with an icon. Its fill is the same whether on or off, so
+ * it reads as a button rather than a checkbox; a check in place of its icon shows that it is on.
+ */
 const MATCH_SYSTEM_CLASS =
-  "text-text-muted hover:bg-hover hover:text-text aria-pressed:bg-selected aria-pressed:text-text-strong inline-flex h-7 flex-none cursor-pointer items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium transition-colors duration-100 outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]";
+  "bg-selected text-text-strong hover:bg-[color-mix(in_oklab,var(--color-selected),var(--color-text)_10%)] inline-flex h-7 flex-none cursor-pointer items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium transition-colors duration-100 outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]";
 
 /**
  * The _System_ choice of a group of preview cards, at the right of the group's name: pressed while
@@ -294,8 +293,14 @@ function MatchSystemToggle({
           aria-describedby={bubbleId}
           className={MATCH_SYSTEM_CLASS}
         >
-          {/* Up a pixel: centred on the text box, the monitor's stand pulls it below the capitals' middle. */}
-          <i className="ic-monitor -translate-y-px text-sm" aria-hidden="true" />
+          {/* A check while on, so the button shows that the system decides even when the card it selects is
+              the one a user could pick. It takes the monitor's place, so the button keeps its width. Up a
+              pixel: centred on the text box, the monitor's stand pulls it below the capitals' middle. */}
+          {isOn ? (
+            <i className="ic-check text-sm" aria-hidden="true" />
+          ) : (
+            <i className="ic-monitor -translate-y-px text-sm" aria-hidden="true" />
+          )}
           {t("settings.appearance.matchSystem")}
         </button>
       )}
@@ -369,10 +374,10 @@ export function AppearanceSection({ theme, settings, onChange }: AppearanceSecti
             role="radiogroup"
             aria-labelledby={id("theme")}
             aria-describedby={id("theme-description")}
-            className="grid basis-full grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2"
+            className={`${TILE_GRID_CLASS} basis-full`}
           >
             {THEMES.map((option) => (
-              <label key={option.id} className={THEME_CARD_CLASS}>
+              <label key={option.id} className={TILE_CLASS}>
                 <input
                   type="radio"
                   name={themeName}
@@ -381,8 +386,10 @@ export function AppearanceSection({ theme, settings, onChange }: AppearanceSecti
                   onChange={() => theme.setTheme(option.id)}
                   className="sr-only"
                 />
-                <ThemePreview theme={option.id} contrast={levels.contrast} />
-                <span className="px-0.5 font-medium">{THEME_NAMES[option.id]()}</span>
+                <span className={TILE_RING_CLASS}>
+                  <ThemePreview theme={option.id} contrast={levels.contrast} />
+                </span>
+                {THEME_NAMES[option.id]()}
               </label>
             ))}
           </div>
@@ -402,7 +409,7 @@ export function AppearanceSection({ theme, settings, onChange }: AppearanceSecti
         {t("settings.appearance.contrast.title")}
       </GroupHeading>
       <SettingsGroup>
-        <div className="px-4 py-3.5">
+        <div className="p-3.5">
           <PreviewChoice
             cards={CONTRAST_CARDS.map((card) => ({
               value: card.value,
@@ -430,7 +437,7 @@ export function AppearanceSection({ theme, settings, onChange }: AppearanceSecti
         {t("settings.appearance.motion.title")}
       </GroupHeading>
       <SettingsGroup>
-        <div className="px-4 py-3.5">
+        <div className="p-3.5">
           <PreviewChoice
             cards={MOTION_CARDS.map((card) => ({
               value: card.value,
@@ -594,6 +601,8 @@ interface AboutSectionProps extends SettingsSectionProps {
   locale: Locale;
   /** The running version's changelog entry, when the changelog publishes one. */
   entry?: ChangelogEntry;
+  /** The newer version the last check found, if any. */
+  update?: AboutUpdate;
   onCheckForUpdates?: () => Promise<void>;
   /**
    * Opens a link through the host, where a link does not open by itself. Without it, a link opens in a new
@@ -633,9 +642,9 @@ function ExternalLink({
           void onOpenLink(href);
         }
       }}
-      className="border-line hover:bg-hover group/link flex min-w-0 items-center gap-3 rounded-[10px] border px-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+      className="settings-surface group/link flex min-w-0 items-center gap-3 py-2.5 pr-3.5 pl-2.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
     >
-      <span className="bg-hover text-text-strong flex size-8 flex-none items-center justify-center rounded-lg text-base">
+      <span className="bg-selected text-text-strong flex size-8 flex-none items-center justify-center rounded-lg text-base">
         {icon}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
@@ -650,8 +659,20 @@ function ExternalLink({
   );
 }
 
+/** The newer version a check found, with what About needs to show it and install it. */
+export interface AboutUpdate {
+  version: string;
+  /** The day it was released, as `YYYY-MM-DD`, when the release source gives one. */
+  date?: string;
+  /** What it changes, in the interface language when the release translated it. */
+  notes?: string;
+  /** Asks to install it, as the update offer does. */
+  onInstall: () => void;
+}
+
 /**
- * The version and what it changed, links to the project's pages, and the updater where the host has one.
+ * The running version and its changes, the updater where the host has one, with a newer version first
+ * when a check found one, and links to the project's pages.
  *
  * @param props - AboutSection properties.
  * @returns Section content.
@@ -661,6 +682,7 @@ export function AboutSection({
   version,
   locale,
   entry,
+  update,
   onCheckForUpdates,
   onOpenLink,
   settings,
@@ -669,6 +691,7 @@ export function AboutSection({
   const [isChecking, setIsChecking] = useState(false);
   const [isWhatsNewShown, setIsWhatsNewShown] = useState(false);
   const checkAtStartupId = useId();
+  const updatesId = useId();
   // The site keeps English at its root and each other language under its own prefix, as /pt-BR/docs/.
   const site = locale === "en" ? SITE : `${SITE}/${locale}`;
 
@@ -684,33 +707,123 @@ export function AboutSection({
     }
   };
 
+  // A newer version is not in the running build, so its changes open on the site.
+  const openUpdateChangelog = (newVersion: string) => {
+    const url = `${site}/docs/changelog/${newVersion}/`;
+    if (onOpenLink) {
+      void onOpenLink(url);
+    } else {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  };
+
   return (
     <>
-      <SectionHeading title={t("settings.about.title")} />
-      <div className="flex flex-col items-center gap-1 pt-2 pb-8 text-center">
-        <VistaLogo className="text-text-strong mb-3 h-11 w-auto" />
-        <p className="text-text-strong text-[15px] leading-6 font-medium">{t("settings.about.version", { version })}</p>
-        <p className="text-text-muted text-xs leading-4">
-          {entry?.date
-            ? t("settings.about.releasedAndRunning", {
-                date: formatReleaseDate(entry.date),
-                platform,
-              })
-            : t("settings.about.running", { platform })}
-        </p>
-        {onCheckForUpdates && (
-          <button
-            type="button"
-            onClick={() => void checkForUpdates()}
-            disabled={isChecking}
-            aria-busy={isChecking || undefined}
-            className="btn sm mt-3"
-          >
-            {isChecking ? t("settings.about.checking") : t("settings.about.checkForUpdates")}
-          </button>
-        )}
+      {/* The app's name and version are the page's title, on the same left edge as every other page's. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <span className="settings-surface flex size-13 flex-none items-center justify-center">
+          <VistaMark className="text-text-strong h-5 w-auto" />
+        </span>
+        <div className="min-w-48 flex-1">
+          <h2 className="text-text-strong text-[22px] leading-7 font-semibold tracking-[-0.015em]">
+            {t("settings.about.heading", { version })}
+          </h2>
+          {/* The release date is in the changelog, one click away, so the title keeps to where it runs. */}
+          <p className="text-text-muted text-[13px] leading-5">{t("settings.about.running", { platform })}</p>
+        </div>
+        <div className="flex flex-none items-center gap-2">
+          {entry && (
+            <Tooltip text={t("settings.about.changelog")} position="bottom" className="flex flex-none">
+              {(bubbleId) => (
+                <button
+                  type="button"
+                  onClick={() => setIsWhatsNewShown(true)}
+                  aria-label={t("settings.about.changelogFor", { version })}
+                  aria-describedby={bubbleId}
+                  className="btn sm icon"
+                >
+                  <i className="ic-scroll-text" aria-hidden="true" />
+                </button>
+              )}
+            </Tooltip>
+          )}
+          {onCheckForUpdates && (
+            <button
+              type="button"
+              onClick={() => void checkForUpdates()}
+              disabled={isChecking}
+              aria-busy={isChecking || undefined}
+              className="btn sm primary gap-1.5"
+            >
+              {/* The icon class stays a literal, which the icon build rewrites; the turn is on a wrapper,
+                  and the motion setting stops it under Reduced and None, as it does every animation. */}
+              <span aria-hidden="true" className={`flex ${isChecking ? "animate-spin" : ""}`}>
+                <i className="ic-refresh-cw" aria-hidden="true" />
+              </span>
+              {isChecking ? t("settings.about.checking") : t("settings.about.checkForUpdates")}
+            </button>
+          )}
+        </div>
       </div>
-      <nav aria-label={t("settings.about.links.label")} className="mb-8 grid gap-2 sm:grid-cols-2">
+
+      {onCheckForUpdates && (
+        <>
+          <GroupHeading id={updatesId}>{t("settings.about.updates")}</GroupHeading>
+          <SettingsGroup labelledBy={updatesId}>
+            {update && (
+              <div className="flex min-h-12 flex-wrap items-center gap-x-6 gap-y-3 px-3.5 py-3">
+                <div className="min-w-48 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-text-strong text-[13px] leading-5 font-medium">
+                      {t("settings.about.heading", { version: update.version })}
+                    </span>
+                    <span className="bg-highlight-soft text-text-strong inline-flex h-5 items-center rounded-[5px] px-1.5 text-[11.5px] leading-5 font-medium">
+                      {update.date ? formatReleaseDate(update.date) : t("settings.about.update.new")}
+                    </span>
+                  </div>
+                  <span className="text-text-muted mt-0.5 block text-[12.5px] leading-[18px]">
+                    {update.notes ?? t("settings.about.update.available")}
+                  </span>
+                </div>
+                <div className="flex flex-none items-center gap-2">
+                  <Tooltip text={t("settings.about.changelog")} position="bottom" className="flex flex-none">
+                    {(bubbleId) => (
+                      <button
+                        type="button"
+                        onClick={() => openUpdateChangelog(update.version)}
+                        aria-label={t("settings.about.changelogFor", { version: update.version })}
+                        aria-describedby={bubbleId}
+                        className="btn sm icon"
+                      >
+                        <i className="ic-scroll-text" aria-hidden="true" />
+                      </button>
+                    )}
+                  </Tooltip>
+                  <button type="button" onClick={update.onInstall} className="btn sm primary">
+                    {t("settings.about.update.install")}
+                  </button>
+                </div>
+              </div>
+            )}
+            <SettingsRow
+              label={t("settings.about.checkAtStartup.label")}
+              htmlFor={checkAtStartupId}
+              description={t("settings.about.checkAtStartup.description")}
+              descriptionId={`${checkAtStartupId}-description`}
+            >
+              <Switch
+                id={checkAtStartupId}
+                checked={settings.updates.checkAtStartup}
+                onChange={(checked) => onChange({ updates: { checkAtStartup: checked } })}
+                describedBy={`${checkAtStartupId}-description`}
+              />
+            </SettingsRow>
+          </SettingsGroup>
+        </>
+      )}
+
+      <GroupHeading id={`${updatesId}-links`}>{t("settings.about.links.label")}</GroupHeading>
+      <nav aria-labelledby={`${updatesId}-links`} className="grid gap-2 sm:grid-cols-2">
         <ExternalLink
           href={`${site}/docs/`}
           icon={<i className="ic-book-open" aria-hidden="true" />}
@@ -742,36 +855,14 @@ export function AboutSection({
           onOpenLink={onOpenLink}
         />
       </nav>
-      {(entry || onCheckForUpdates) && (
-        <SettingsGroup>
-          {entry && (
-            <SettingsRow
-              label={t("settings.about.whatsNew")}
-              description={entry.description || t("settings.about.whatsNewDescription", { version })}
-            >
-              <button type="button" onClick={() => setIsWhatsNewShown(true)} className="btn sm">
-                {t("settings.about.showChanges")}
-              </button>
-            </SettingsRow>
-          )}
-          {onCheckForUpdates && (
-            <SettingsRow
-              label={t("settings.about.checkAtStartup.label")}
-              htmlFor={checkAtStartupId}
-              description={t("settings.about.checkAtStartup.description")}
-              descriptionId={`${checkAtStartupId}-description`}
-            >
-              <Switch
-                id={checkAtStartupId}
-                checked={settings.updates.checkAtStartup}
-                onChange={(checked) => onChange({ updates: { checkAtStartup: checked } })}
-                describedBy={`${checkAtStartupId}-description`}
-              />
-            </SettingsRow>
-          )}
-        </SettingsGroup>
+      {entry && isWhatsNewShown && (
+        <WhatsNewDialog
+          entry={entry}
+          onClose={() => setIsWhatsNewShown(false)}
+          allVersionsHref={`${site}/docs/changelog/`}
+          onOpenLink={onOpenLink}
+        />
       )}
-      {entry && isWhatsNewShown && <WhatsNewDialog entry={entry} onClose={() => setIsWhatsNewShown(false)} />}
     </>
   );
 }
