@@ -56,6 +56,7 @@ export function ShortcutsSection({ commands, platform, stored, onChange }: Short
   const idPrefix = useId();
   const toast = useToast();
   const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const [recordingId, setRecordingId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [conflict, setConflict] = useState<Conflict | null>(null);
@@ -172,21 +173,42 @@ export function ShortcutsSection({ commands, platform, stored, onChange }: Short
           )
         }
       />
-      <input
-        type="search"
-        aria-label={t("settings.shortcuts.search")}
-        placeholder={t("settings.shortcuts.search")}
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        onKeyDown={(event) => {
-          // Escape clears the search first; Settings closes on the next one, as with the workspace search.
-          if (event.key === "Escape" && query !== "") {
-            event.preventDefault();
-            setQuery("");
-          }
-        }}
-        className="ipt mb-6 w-full text-[13px] [&::-webkit-search-cancel-button]:hidden"
-      />
+      {/* A search field by its look: the magnifier inside it, and a clear button once it holds text. */}
+      <div className="relative mb-6">
+        <i
+          className="ic-search text-text-faint pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sm"
+          aria-hidden="true"
+        />
+        <input
+          ref={searchRef}
+          type="search"
+          aria-label={t("settings.shortcuts.search")}
+          placeholder={t("settings.shortcuts.search")}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            // Escape clears the search first; Settings closes on the next one, as with the workspace search.
+            if (event.key === "Escape" && query !== "") {
+              event.preventDefault();
+              setQuery("");
+            }
+          }}
+          className="ipt w-full rounded-full pr-8 pl-8 text-[13px] [&::-webkit-search-cancel-button]:hidden"
+        />
+        {query !== "" && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              searchRef.current?.focus();
+            }}
+            aria-label={t("settings.shortcuts.clearSearch")}
+            className="icon-button absolute top-1/2 right-1.5 size-6 -translate-y-1/2 rounded-full text-[13px]"
+          >
+            <i className="ic-x" aria-hidden="true" />
+          </button>
+        )}
+      </div>
       {categories.length === 0 && (
         <p className="text-text-muted mt-6 text-[13px] leading-5">
           {t("settings.shortcuts.noResults", { query: query.trim() })}
@@ -305,32 +327,64 @@ function ShortcutRow({
     <li className={`group/row px-4 py-2 ${border}`}>
       <div className="flex min-h-7 items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div className="text-text flex items-center gap-1.5 leading-5">
-            {isChanged && (
-              <span
-                className="bg-action size-1.5 flex-none rounded-full"
-                aria-label={t("settings.shortcuts.changed")}
-              />
-            )}
-            {command.label}
-          </div>
+          <div className="text-text leading-5">{command.label}</div>
           {description && (
             <div id={descriptionId} className="text-text-muted text-[12px] leading-[18px]">
               {description}
             </div>
           )}
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-1">
+        {/* Add Shortcut and Reset to Default sit before the keys, so the keys end every row at the same
+            edge and no row keeps an empty space for buttons it does not show. */}
+        <div className="flex flex-none items-center gap-0.5">
+          {isChanged && !isRecording && (
+            <Tooltip text={t("settings.shortcuts.resetOne")} position="bottom" className="flex flex-none">
+              {(bubbleId) => (
+                <button
+                  type="button"
+                  onClick={onReset}
+                  aria-label={t("settings.shortcuts.resetFor", {
+                    command: command.label,
+                  })}
+                  aria-describedby={bubbleId}
+                  className={`icon-button size-6 text-[15px] ${REVEAL_ON_ROW_CLASS}`}
+                >
+                  <i className="ic-rotate-ccw" aria-hidden="true" />
+                </button>
+              )}
+            </Tooltip>
+          )}
+          {rebindable && !isRecording && (
+            <Tooltip text={t("settings.shortcuts.add")} position="bottom" className="flex flex-none">
+              {(bubbleId) => (
+                <button
+                  ref={addRef}
+                  type="button"
+                  onClick={onStartRecording}
+                  aria-label={t("settings.shortcuts.addFor", {
+                    command: command.label,
+                  })}
+                  aria-describedby={bubbleId}
+                  className={`icon-button size-6 text-[15px] ${REVEAL_ON_ROW_CLASS}`}
+                >
+                  <i className="ic-plus" aria-hidden="true" />
+                </button>
+              )}
+            </Tooltip>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
           {!rebindable && command.shortcutHint && (
-            <kbd className="shortcut-key mr-5">{formatShortcut(command.shortcutHint)}</kbd>
+            <kbd className="shortcut-key">{formatShortcut(command.shortcutHint)}</kbd>
           )}
           {rebindable && keys.length === 0 && !isRecording && (
-            <span className="text-text-faint mr-5">{t("settings.shortcuts.none")}</span>
+            <span className="text-text-faint">{t("settings.shortcuts.none")}</span>
           )}
           {rebindable &&
             keys.map((key) => (
-              <span key={key} className="inline-flex items-center">
+              <span key={key} className="relative inline-flex">
                 <kbd className="shortcut-key">{formatShortcut(key)}</kbd>
+                {/* Remove sits on the cap's corner, so it reads as belonging to that key. */}
                 <button
                   type="button"
                   onClick={() => {
@@ -340,7 +394,7 @@ function ShortcutRow({
                   aria-label={t("settings.shortcuts.remove", {
                     key: formatShortcut(key),
                   })}
-                  className="icon-button size-5 text-[13px] opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
+                  className={`bg-pop border-line-strong text-text-muted hover:text-text-strong absolute -top-1.5 -right-1.5 flex size-4 cursor-pointer items-center justify-center rounded-full border text-[10px] outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] ${REVEAL_ON_ROW_CLASS}`}
                 >
                   <i className="ic-x" aria-hidden="true" />
                 </button>
@@ -362,44 +416,6 @@ function ShortcutRow({
             >
               {t("settings.shortcuts.press")}
             </span>
-          )}
-        </div>
-        {/* Every row keeps room for Add Shortcut and Reset to Default, shown or not, so the keys line up. */}
-        <div className="flex w-[52px] flex-none items-center gap-1">
-          {rebindable && !isRecording && (
-            <Tooltip text={t("settings.shortcuts.add")} position="bottom" className="flex flex-none">
-              {(bubbleId) => (
-                <button
-                  ref={addRef}
-                  type="button"
-                  onClick={onStartRecording}
-                  aria-label={t("settings.shortcuts.addFor", {
-                    command: command.label,
-                  })}
-                  aria-describedby={bubbleId}
-                  className="icon-button size-6 text-[15px] opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
-                >
-                  <i className="ic-plus" aria-hidden="true" />
-                </button>
-              )}
-            </Tooltip>
-          )}
-          {isChanged && !isRecording && (
-            <Tooltip text={t("settings.shortcuts.resetOne")} position="bottom" className="flex flex-none">
-              {(bubbleId) => (
-                <button
-                  type="button"
-                  onClick={onReset}
-                  aria-label={t("settings.shortcuts.resetFor", {
-                    command: command.label,
-                  })}
-                  aria-describedby={bubbleId}
-                  className="icon-button size-6 text-[15px] opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
-                >
-                  <i className="ic-rotate-ccw" aria-hidden="true" />
-                </button>
-              )}
-            </Tooltip>
           )}
         </div>
       </div>
@@ -436,6 +452,10 @@ function ShortcutRow({
     </li>
   );
 }
+
+/** Shown while the pointer rests on the row or focus is in it, and always on a touch screen. */
+const REVEAL_ON_ROW_CLASS =
+  "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100";
 
 /** Says why a key cannot be added to a command, or returns null when it can. */
 function refusalMessage(key: string, command: Command, commands: readonly Command[], platform: string): string | null {
