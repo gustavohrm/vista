@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -91,8 +91,40 @@ describe("WorkspacePage", () => {
     expect(props.onAllowAccess).toHaveBeenCalledOnce();
   });
 
+  // Most reads finish in milliseconds, so the message waits for a slow one rather than flash on every page.
+  it("disables the details while the file is read, and says so only once the read is slow", () => {
+    vi.useFakeTimers();
+    try {
+      const props = renderPage({ lock: "loading" });
+
+      expect(screen.getByRole("textbox", { name: "Name" })).toBeDisabled();
+      expect(screen.queryByText("Reading the workspace's details…")).not.toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(300));
+      expect(screen.getByRole("status")).toHaveTextContent("Reading the workspace's details…");
+
+      fireEvent.click(screen.getByRole("button", { name: "Delete…" }));
+      expect(props.onDelete).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("never shows the reading message for a read that finishes quickly", () => {
+    vi.useFakeTimers();
+    try {
+      const props = renderPage({ lock: "loading" });
+
+      act(() => vi.advanceTimersByTime(100));
+      props.rerender({ lock: null });
+      act(() => vi.advanceTimersByTime(1000));
+
+      expect(screen.queryByText("Reading the workspace's details…")).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each<[WorkspaceLock, string]>([
-    ["loading", "Reading the workspace's details…"],
     ["unavailable", `"notes" isn't found, so the details kept in it can't be changed.`],
     ["unreadable", `"notes" holds workspace details this version of Vista can't read, so they can't be changed here.`],
   ])("disables the details while the file is %s, and still deletes", async (lock, message) => {
