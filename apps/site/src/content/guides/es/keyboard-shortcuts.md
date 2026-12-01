@@ -10,23 +10,32 @@ A cualquier comando de Vista se le pueden asignar teclas, incluidos los muchos q
 
 ## Atajos predeterminados
 
-| Comando                    | Teclas                                                               |
-| -------------------------- | -------------------------------------------------------------------- |
-| Guardar                    | `Ctrl + S`                                                           |
-| Cerrar pestaña             | `Ctrl + W` en la aplicación de escritorio, `Alt + W` en el navegador |
-| Buscar                     | `Ctrl + F`                                                           |
-| Reemplazar                 | `Ctrl + H`                                                           |
-| Buscar en archivos         | `Ctrl + Shift + F`                                                   |
-| Reemplazar en archivos     | `Ctrl + Shift + H`                                                   |
-| Ir al archivo              | `Ctrl + P`                                                           |
-| Ir a la línea              | `Ctrl + G`                                                           |
-| Mostrar todos los comandos | `Ctrl + Shift + P`                                                   |
-| Ajuste de línea            | `Alt + Z`                                                            |
-| Configuración…             | `Ctrl + ,`                                                           |
+| Comando                      | Teclas                                                                                               |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Abrir carpeta…               | `Ctrl + O`                                                                                           |
+| Nuevo archivo                | `Ctrl + N` en la aplicación de escritorio, ninguna en el navegador                                   |
+| Guardar                      | `Ctrl + S`                                                                                           |
+| Cerrar pestaña               | `Ctrl + W` en la aplicación de escritorio, `Alt + W` en el navegador                                 |
+| Cerrar todas las pestañas    | `Ctrl + Shift + W` en la aplicación de escritorio, `Alt + Shift + W` en el navegador                 |
+| Pestaña siguiente            | `Ctrl + Tab`, `Ctrl + PageDown` en la aplicación de escritorio, `Alt + PageDown` en el navegador     |
+| Pestaña anterior             | `Ctrl + Shift + Tab`, `Ctrl + PageUp` en la aplicación de escritorio, `Alt + PageUp` en el navegador |
+| Mover pestaña a la izquierda | `Ctrl + Shift + PageUp` en la aplicación de escritorio, ninguna en el navegador                      |
+| Mover pestaña a la derecha   | `Ctrl + Shift + PageDown` en la aplicación de escritorio, ninguna en el navegador                    |
+| Buscar                       | `Ctrl + F`                                                                                           |
+| Reemplazar                   | `Ctrl + H`                                                                                           |
+| Buscar en archivos           | `Ctrl + Shift + F`                                                                                   |
+| Reemplazar en archivos       | `Ctrl + Shift + H`                                                                                   |
+| Ir al archivo                | `Ctrl + P`                                                                                           |
+| Ir a la línea                | `Ctrl + G`                                                                                           |
+| Mostrar todos los comandos   | `Ctrl + Shift + P`                                                                                   |
+| Explorador                   | `Ctrl + Shift + E`                                                                                   |
+| Texto sin formato            | `Ctrl + /`                                                                                           |
+| Ajuste de línea              | `Alt + Z`                                                                                            |
+| Configuración…               | `Ctrl + ,`                                                                                           |
 
-Cerrar pestaña es distinto en el navegador porque el navegador usa `Ctrl + W` para cerrar su propia pestaña.
+Algunas teclas son distintas en el navegador, porque el navegador las reserva para sí, como `Ctrl + W` para cerrar su propia pestaña y `Ctrl + N` para una ventana nueva. En esos casos, Vista usa `Alt` en su lugar, o no tiene tecla.
 
-Comandos como **Guardar todo**, **Nuevo archivo**, **Pestaña siguiente** y **Modo Vim** no tienen tecla hasta que les asignas una. **Mostrar todos los comandos** muestra cada comando con su tecla actual, así que puedes ejecutar cualquiera de ellos desde el teclado.
+Comandos como **Guardar todo**, **Nueva carpeta** y **Modo Vim** no tienen tecla hasta que les asignas una. **Mostrar todos los comandos** muestra cada comando con su tecla actual, así que puedes ejecutar cualquiera de ellos desde el teclado.
 
 ## Cambia un atajo
 

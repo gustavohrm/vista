@@ -25,15 +25,50 @@ Every command can be given keys, have them removed, or be reset, except the comm
 
 The editor commands are left out because binding their key in the app would take it from every text field: a rebound `Ctrl+C` would stop copying in the find bar, the rename field, and the go-to picker. Remapping the editor's own keymap instead is a different feature, with its own conflicts with vim, and nobody has asked for it.
 
-Commands that have no key today are included. They are most of the commands, and giving one a key, such as `Ctrl + Tab` for Next Tab on the desktop, is the most common reason to want this at all.
+Commands that have no key today are included. They are most of the commands, and giving one a key, such as a key for Save All, is the most common reason to want this at all.
 
 ### Several keys per command
 
-A command has a list of keys, empty or with one or more, and any of them runs it. Someone used to another editor can keep its key beside Vista's, such as `Ctrl + L` and `Ctrl + G` both for Go to Line, without giving up the one the rest of Vista's documentation names. Each default list has the one key the command has today, or none.
+A command has a list of keys, empty or with one or more, and any of them runs it. Someone used to another editor can keep its key beside Vista's, such as `Ctrl + L` and `Ctrl + G` both for Go to Line, without giving up the one the rest of Vista's documentation names. Each default list has the keys [Default keys](#default-keys) gives the command, or none.
 
 The list is ordered, and its first key is the one shown wherever a single key fits, which is the palette, menus, tooltips, the title bar, and the start screen's and the empty frame's hints. Settings shows every key. A key added goes to the end, so the key shown changes only when the user removes the first one, and the next key is shown instead. Reordering keys by dragging was left out: removing and adding again does the same, and the order matters only for what a tooltip shows.
 
 Rejected: one key per command. It cannot keep a familiar key alongside the default, and that case is the one the owner set for 0.0.4. Rejected: showing every key in tooltips and menus, which would widen them for the rare command with three keys.
+
+### Default keys
+
+A command's default keys are the ones other editors and browsers use for it, so a key a user tries first does what they expect. Where the browser keeps that key for itself, the web app uses `Alt` with the same letter, as Close Tab already did with `Alt+W`, or has no default.
+
+| Command           | Desktop                       | Browser        |
+| ----------------- | ----------------------------- | -------------- |
+| Open Folder…      | `Mod+O`                       | `Mod+O`        |
+| New File          | `Mod+N`                       | none           |
+| Save              | `Mod+S`                       | `Mod+S`        |
+| Close Tab         | `Mod+W`                       | `Alt+W`        |
+| Close All Tabs    | `Mod+Shift+W`                 | `Alt+Shift+W`  |
+| Next Tab          | `Mod+Tab`, `Mod+PageDown`     | `Alt+PageDown` |
+| Previous Tab      | `Mod+Shift+Tab`, `Mod+PageUp` | `Alt+PageUp`   |
+| Move Tab Left     | `Mod+Shift+PageUp`            | none           |
+| Move Tab Right    | `Mod+Shift+PageDown`          | none           |
+| Find              | `Mod+F`                       | `Mod+F`        |
+| Replace           | `Mod+H`                       | `Mod+H`        |
+| Find in Files     | `Mod+Shift+F`                 | `Mod+Shift+F`  |
+| Replace in Files  | `Mod+Shift+H`                 | `Mod+Shift+H`  |
+| Show All Commands | `Mod+Shift+P`                 | `Mod+Shift+P`  |
+| Explorer          | `Mod+Shift+E`                 | `Mod+Shift+E`  |
+| Raw Text          | `Mod+/`                       | `Mod+/`        |
+| Word Wrap         | `Alt+Z`                       | `Alt+Z`        |
+| Go to File        | `Mod+P`                       | `Mod+P`        |
+| Go to Line        | `Mod+G`                       | `Mod+G`        |
+| Settings…         | `Mod+,`                       | `Mod+,`        |
+
+- **Explorer** takes `Mod+Shift+E`, VS Code's key for showing it, not `Mod+B`, which is Bold in the rendered Markdown editor.
+- **Raw Text** takes `Mod+/`, Typora's key for its source view. The raw editor's own `Mod+/`, which wraps a line in an HTML comment, yields to it, as every command's key does.
+- **New File** has no key in the browser, since the browser keeps `Ctrl+N` for a new window, and `Alt+N` is `Option+N` on a Mac, which starts the tilde of `ñ`, `ã`, and `õ` on a US keyboard, so it would stop those letters being typed in the web app.
+- **Move Tab Left** and **Move Tab Right** have no key in the browser, since `Ctrl+Shift+PageUp` and `Ctrl+Shift+PageDown` move the browser's own tabs and `Alt` with them has no meaning other apps share.
+- **Save All** has none: `Ctrl+Alt+S` is refused, as [Keys that are refused](#keys-that-are-refused) describes, and `Ctrl+Shift+S` is Save As in other apps.
+
+A default added in a later version never takes a key the user already gave another command, as [Storage](#storage) describes.
 
 Chords such as `Ctrl+K Ctrl+S` are not supported: they need a pending-key state shown somewhere, and Vista has fewer commands than free single keys.
 
