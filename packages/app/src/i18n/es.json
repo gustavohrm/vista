@@ -115,7 +115,7 @@
     },
     "about": {
       "title": "Acerca de",
-      "lead": "Vista edita una carpeta de archivos Markdown, CSV y de texto, como texto sin formato o renderizado.",
+      "version": "Versión {version}",
       "running": "{platform, select, native {Se ejecuta en la aplicación de escritorio.} other {Se ejecuta en el navegador.}}",
       "releasedAndRunning": "Publicado el {date}. {platform, select, native {Se ejecuta en la aplicación de escritorio.} other {Se ejecuta en el navegador.}}",
       "checkForUpdates": "Buscar actualizaciones",
@@ -123,6 +123,17 @@
       "whatsNew": "Novedades",
       "showChanges": "Ver cambios",
       "whatsNewDescription": "Los cambios de Vista {version}.",
+      "links": {
+        "label": "Enlaces",
+        "docs": "Documentación",
+        "docsDescription": "Guías de cada función",
+        "github": "GitHub",
+        "githubDescription": "Código fuente e incidencias",
+        "download": "Descargar",
+        "downloadDescription": "La aplicación de escritorio",
+        "license": "Licencia",
+        "licenseDescription": "Apache 2.0"
+      },
       "checkAtStartup": {
         "label": "Buscar al iniciar",
         "description": "Pregunta a vista.coden.dev si hay una versión más reciente cada vez que Vista se inicia. Buscar actualizaciones funciona de todos modos."
@@ -818,6 +829,7 @@
       "rename": "No se pudo cambiar el nombre de \"{name}\".",
       "delete": "No se pudo eliminar \"{name}\".",
       "reveal": "No se pudo mostrar {name} en el explorador de archivos.",
+      "openLink": "No se pudo abrir el enlace.",
       "copy": "No se pudo copiar al portapapeles."
     },
     "reasons": {

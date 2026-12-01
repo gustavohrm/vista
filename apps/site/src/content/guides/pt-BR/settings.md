@@ -54,7 +54,7 @@ Todos os comandos com suas teclas, que você pode adicionar, remover e restaurar
 
 ## Sobre
 
-O Sobre mostra a versão do Vista, a data de lançamento dela e se ele está rodando no navegador ou no app para desktop. **Novidades** mostra as mudanças desta versão. O [histórico de versões](/pt-BR/docs/changelog/) lista todas as versões.
+O Sobre mostra a versão do Vista, a data de lançamento dela e se ele está rodando no navegador ou no app para desktop. Ele tem links para esta documentação, o código-fonte no GitHub, a página de download e a licença. **Novidades** mostra as mudanças desta versão. O [histórico de versões](/pt-BR/docs/changelog/) lista todas as versões.
 
 ### Atualizações no app para desktop
 

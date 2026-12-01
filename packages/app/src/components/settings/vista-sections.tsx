@@ -17,10 +17,11 @@ import {
   type EditorSettings,
   type Settings,
 } from "../../domain/settings";
-import { t } from "../../i18n";
+import { t, type Locale } from "../../i18n";
 import type { SettingsChanges } from "../../state/settings";
 import { useAppearanceLevels } from "../../theme/appearance";
 import type { ThemeState } from "../../theme/theme-manager";
+import { VistaLogo } from "../brand/vista-logo";
 import { Tooltip } from "../feedback/tooltip";
 import { GroupHeading, SectionHeading, SettingsGroup, SettingsRow, Switch } from "./settings-parts";
 import { formatReleaseDate, WhatsNewDialog } from "./whats-new-dialog";
@@ -589,21 +590,87 @@ export function FilesSection({ settings, onChange }: SettingsSectionProps) {
 interface AboutSectionProps extends SettingsSectionProps {
   platform: string;
   version: string;
+  /** The interface language, so the site's pages open in it. */
+  locale: Locale;
   /** The running version's changelog entry, when the changelog publishes one. */
   entry?: ChangelogEntry;
   onCheckForUpdates?: () => Promise<void>;
+  /**
+   * Opens a link through the host, where a link does not open by itself. Without it, a link opens in a new
+   * browser tab.
+   */
+  onOpenLink?: (url: string) => Promise<void>;
+}
+
+const SITE = "https://vista.coden.dev";
+const REPOSITORY = "https://github.com/gustavohrm/vista";
+
+/**
+ * A link that leaves the app: in a new browser tab, or through the host where links don't open by
+ * themselves, such as the desktop app.
+ */
+function ExternalLink({
+  href,
+  icon,
+  label,
+  description,
+  onOpenLink,
+}: {
+  href: string;
+  icon: ReactNode;
+  label: string;
+  description: string;
+  onOpenLink?: (url: string) => Promise<void>;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(event) => {
+        if (onOpenLink) {
+          event.preventDefault();
+          void onOpenLink(href);
+        }
+      }}
+      className="border-line hover:bg-hover group/link flex min-w-0 items-center gap-3 rounded-[10px] border px-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+    >
+      <span className="bg-hover text-text-strong flex size-8 flex-none items-center justify-center rounded-lg text-base">
+        {icon}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-text-strong truncate text-[13px] leading-5 font-medium">{label}</span>
+        <span className="text-text-muted truncate text-xs leading-4">{description}</span>
+      </span>
+      <i
+        className="ic-arrow-up-right text-text-faint group-hover/link:text-text flex-none text-sm"
+        aria-hidden="true"
+      />
+    </a>
+  );
 }
 
 /**
- * The version and what it changed, and the updater where the host has one.
+ * The version and what it changed, links to the project's pages, and the updater where the host has one.
  *
  * @param props - AboutSection properties.
  * @returns Section content.
  */
-export function AboutSection({ platform, version, entry, onCheckForUpdates, settings, onChange }: AboutSectionProps) {
+export function AboutSection({
+  platform,
+  version,
+  locale,
+  entry,
+  onCheckForUpdates,
+  onOpenLink,
+  settings,
+  onChange,
+}: AboutSectionProps) {
   const [isChecking, setIsChecking] = useState(false);
   const [isWhatsNewShown, setIsWhatsNewShown] = useState(false);
   const checkAtStartupId = useId();
+  // The site keeps English at its root and each other language under its own prefix, as /pt-BR/docs/.
+  const site = locale === "en" ? SITE : `${SITE}/${locale}`;
 
   const checkForUpdates = async () => {
     if (!onCheckForUpdates) {
@@ -619,57 +686,91 @@ export function AboutSection({ platform, version, entry, onCheckForUpdates, sett
 
   return (
     <>
-      <SectionHeading title={t("settings.about.title")} lead={t("settings.about.lead")} />
-      <SettingsGroup>
-        <SettingsRow
-          label={`Vista ${version}`}
-          description={
-            entry?.date
-              ? t("settings.about.releasedAndRunning", {
-                  date: formatReleaseDate(entry.date),
-                  platform,
-                })
-              : t("settings.about.running", { platform })
-          }
-        >
-          {onCheckForUpdates && (
-            <button
-              type="button"
-              onClick={() => void checkForUpdates()}
-              disabled={isChecking}
-              aria-busy={isChecking || undefined}
-              className="btn sm"
-            >
-              {isChecking ? t("settings.about.checking") : t("settings.about.checkForUpdates")}
-            </button>
-          )}
-        </SettingsRow>
-        {entry && (
-          <SettingsRow
-            label={t("settings.about.whatsNew")}
-            description={entry.description || t("settings.about.whatsNewDescription", { version })}
-          >
-            <button type="button" onClick={() => setIsWhatsNewShown(true)} className="btn sm">
-              {t("settings.about.showChanges")}
-            </button>
-          </SettingsRow>
-        )}
+      <SectionHeading title={t("settings.about.title")} />
+      <div className="flex flex-col items-center gap-1 pt-2 pb-8 text-center">
+        <VistaLogo className="text-text-strong mb-3 h-11 w-auto" />
+        <p className="text-text-strong text-[15px] leading-6 font-medium">{t("settings.about.version", { version })}</p>
+        <p className="text-text-muted text-xs leading-4">
+          {entry?.date
+            ? t("settings.about.releasedAndRunning", {
+                date: formatReleaseDate(entry.date),
+                platform,
+              })
+            : t("settings.about.running", { platform })}
+        </p>
         {onCheckForUpdates && (
-          <SettingsRow
-            label={t("settings.about.checkAtStartup.label")}
-            htmlFor={checkAtStartupId}
-            description={t("settings.about.checkAtStartup.description")}
-            descriptionId={`${checkAtStartupId}-description`}
+          <button
+            type="button"
+            onClick={() => void checkForUpdates()}
+            disabled={isChecking}
+            aria-busy={isChecking || undefined}
+            className="btn sm mt-3"
           >
-            <Switch
-              id={checkAtStartupId}
-              checked={settings.updates.checkAtStartup}
-              onChange={(checked) => onChange({ updates: { checkAtStartup: checked } })}
-              describedBy={`${checkAtStartupId}-description`}
-            />
-          </SettingsRow>
+            {isChecking ? t("settings.about.checking") : t("settings.about.checkForUpdates")}
+          </button>
         )}
-      </SettingsGroup>
+      </div>
+      <nav aria-label={t("settings.about.links.label")} className="mb-8 grid gap-2 sm:grid-cols-2">
+        <ExternalLink
+          href={`${site}/docs/`}
+          icon={<i className="ic-book-open" aria-hidden="true" />}
+          label={t("settings.about.links.docs")}
+          description={t("settings.about.links.docsDescription")}
+          onOpenLink={onOpenLink}
+        />
+        <ExternalLink
+          href={REPOSITORY}
+          // In the text's colour rather than GitHub's near-black, which a dark theme would hide; GitHub's
+          // guidelines allow the mark in one colour.
+          icon={<i className="ic-simple-icons-github [--ic-color:currentColor]" aria-hidden="true" />}
+          label={t("settings.about.links.github")}
+          description={t("settings.about.links.githubDescription")}
+          onOpenLink={onOpenLink}
+        />
+        <ExternalLink
+          href={`${site}/download/`}
+          icon={<i className="ic-download" aria-hidden="true" />}
+          label={t("settings.about.links.download")}
+          description={t("settings.about.links.downloadDescription")}
+          onOpenLink={onOpenLink}
+        />
+        <ExternalLink
+          href={`${REPOSITORY}/blob/main/LICENSE`}
+          icon={<i className="ic-scale" aria-hidden="true" />}
+          label={t("settings.about.links.license")}
+          description={t("settings.about.links.licenseDescription")}
+          onOpenLink={onOpenLink}
+        />
+      </nav>
+      {(entry || onCheckForUpdates) && (
+        <SettingsGroup>
+          {entry && (
+            <SettingsRow
+              label={t("settings.about.whatsNew")}
+              description={entry.description || t("settings.about.whatsNewDescription", { version })}
+            >
+              <button type="button" onClick={() => setIsWhatsNewShown(true)} className="btn sm">
+                {t("settings.about.showChanges")}
+              </button>
+            </SettingsRow>
+          )}
+          {onCheckForUpdates && (
+            <SettingsRow
+              label={t("settings.about.checkAtStartup.label")}
+              htmlFor={checkAtStartupId}
+              description={t("settings.about.checkAtStartup.description")}
+              descriptionId={`${checkAtStartupId}-description`}
+            >
+              <Switch
+                id={checkAtStartupId}
+                checked={settings.updates.checkAtStartup}
+                onChange={(checked) => onChange({ updates: { checkAtStartup: checked } })}
+                describedBy={`${checkAtStartupId}-description`}
+              />
+            </SettingsRow>
+          )}
+        </SettingsGroup>
+      )}
       {entry && isWhatsNewShown && <WhatsNewDialog entry={entry} onClose={() => setIsWhatsNewShown(false)} />}
     </>
   );

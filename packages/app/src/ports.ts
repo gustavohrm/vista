@@ -355,4 +355,12 @@ export interface AppAdapter {
   window?: WindowCapability;
   /** Updates for an installed app. The web app has none: a reload loads the current version. */
   updater?: UpdaterCapability;
+  /**
+   * Opens a web address in the system's browser, or a `mailto:` address in its mail app, for hosts where
+   * a link does not open by itself. The web app has none: a link opens in a new browser tab there.
+   *
+   * @param url - An absolute `http:`, `https:`, or `mailto:` address.
+   * @throws If the address has another scheme, or nothing on the system can open it.
+   */
+  openUrl?(url: string): Promise<void>;
 }

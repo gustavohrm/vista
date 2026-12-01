@@ -123,7 +123,7 @@ const en = {
     },
     about: {
       title: "About",
-      lead: "Vista edits a folder of Markdown, CSV, and text files, as raw text or rendered.",
+      version: "Version {version}",
       running: "{platform, select, native {Running in the desktop app.} other {Running in the browser.}}",
       releasedAndRunning:
         "Released {date}. {platform, select, native {Running in the desktop app.} other {Running in the browser.}}",
@@ -132,6 +132,17 @@ const en = {
       whatsNew: "What's New",
       showChanges: "Show Changes",
       whatsNewDescription: "The changes in Vista {version}.",
+      links: {
+        label: "Links",
+        docs: "Docs",
+        docsDescription: "Guides for every feature",
+        github: "GitHub",
+        githubDescription: "Source code and issues",
+        download: "Download",
+        downloadDescription: "The desktop app",
+        license: "License",
+        licenseDescription: "Apache 2.0",
+      },
       checkAtStartup: {
         label: "Check at startup",
         description:
@@ -822,6 +833,7 @@ const en = {
       rename: 'Couldn\'t rename "{name}".',
       delete: 'Couldn\'t delete "{name}".',
       reveal: "Couldn't show {name} in the file manager.",
+      openLink: "Couldn't open the link.",
       copy: "Couldn't copy to the clipboard.",
     },
     reasons: {

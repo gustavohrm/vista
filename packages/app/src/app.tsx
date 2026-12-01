@@ -2575,6 +2575,22 @@ function AppShell({ adapter }: AppProps) {
     [adapter.platform, copyText, readyFolder],
   );
 
+  // A link opens in a new tab in the browser; the desktop app has to ask the system to open it.
+  const openLink = useMemo(() => {
+    const { openUrl } = adapter;
+    if (!openUrl) {
+      return undefined;
+    }
+    return async (url: string) => {
+      try {
+        await openUrl(url);
+      } catch (err) {
+        console.error("Failed to open the link:", err);
+        toast.show({ kind: "error", text: failureText(t("failures.operations.openLink"), err) });
+      }
+    };
+  }, [adapter, toast]);
+
   const revealEntry = useMemo(() => {
     const { reveal } = adapter.workspace;
     if (!reveal) {
@@ -3450,7 +3466,9 @@ function AppShell({ adapter }: AppProps) {
                   <AboutSection
                     platform={adapter.platform}
                     version={APP_VERSION}
+                    locale={locale}
                     entry={changelogEntryFor(APP_VERSION, locale)}
+                    onOpenLink={openLink}
                     onCheckForUpdates={adapter.updater ? () => checkForUpdates({ isRequested: true }) : undefined}
                     settings={settings}
                     onChange={updateSettings}

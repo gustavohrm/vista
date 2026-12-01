@@ -115,7 +115,7 @@
     },
     "about": {
       "title": "Sobre",
-      "lead": "O Vista edita uma pasta de arquivos Markdown, CSV e de texto, como texto bruto ou renderizado.",
+      "version": "Versão {version}",
       "running": "{platform, select, native {Executando no aplicativo para desktop.} other {Executando no navegador.}}",
       "releasedAndRunning": "Lançado em {date}. {platform, select, native {Executando no aplicativo para desktop.} other {Executando no navegador.}}",
       "checkForUpdates": "Verificar atualizações",
@@ -123,6 +123,17 @@
       "whatsNew": "Novidades",
       "showChanges": "Ver mudanças",
       "whatsNewDescription": "As mudanças do Vista {version}.",
+      "links": {
+        "label": "Links",
+        "docs": "Documentação",
+        "docsDescription": "Guias de cada recurso",
+        "github": "GitHub",
+        "githubDescription": "Código-fonte e issues",
+        "download": "Baixar",
+        "downloadDescription": "O app para desktop",
+        "license": "Licença",
+        "licenseDescription": "Apache 2.0"
+      },
       "checkAtStartup": {
         "label": "Verificar ao iniciar",
         "description": "Pergunta a vista.coden.dev se há uma versão mais nova sempre que o Vista inicia. Verificar atualizações funciona de qualquer forma."
@@ -818,6 +829,7 @@
       "rename": "Não foi possível renomear \"{name}\".",
       "delete": "Não foi possível excluir \"{name}\".",
       "reveal": "Não foi possível mostrar {name} no gerenciador de arquivos.",
+      "openLink": "Não foi possível abrir o link.",
       "copy": "Não foi possível copiar para a área de transferência."
     },
     "reasons": {

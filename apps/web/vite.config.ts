@@ -2,6 +2,7 @@ import { cpSync, existsSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import lucide from "@codenhub/icons/data/lucide";
+import simpleIcons from "@codenhub/icons/data/simple-icons";
 import viteIcons from "@codenhub/icons/vite";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -10,7 +11,8 @@ import { defineConfig, type Plugin } from "vite";
 const iconsPlugin = viteIcons({
   mode: "svg",
   defaultPrefix: "lucide",
-  families: [lucide],
+  // simple-icons only for brand marks, such as the GitHub logo in About.
+  families: [lucide, simpleIcons],
 });
 
 const DIST = fileURLToPath(new URL("./dist", import.meta.url));
