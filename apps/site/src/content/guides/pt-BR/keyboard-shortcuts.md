@@ -10,23 +10,32 @@ Todo comando do Vista pode receber teclas, inclusive os muitos que não têm nen
 
 ## Atalhos padrão
 
-| Comando                   | Teclas                                                 |
-| ------------------------- | ------------------------------------------------------ |
-| Salvar                    | `Ctrl + S`                                             |
-| Fechar aba                | `Ctrl + W` no app para desktop, `Alt + W` no navegador |
-| Localizar                 | `Ctrl + F`                                             |
-| Substituir                | `Ctrl + H`                                             |
-| Pesquisar nos arquivos    | `Ctrl + Shift + F`                                     |
-| Substituir nos arquivos   | `Ctrl + Shift + H`                                     |
-| Ir para arquivo           | `Ctrl + P`                                             |
-| Ir para linha             | `Ctrl + G`                                             |
-| Mostrar todos os comandos | `Ctrl + Shift + P`                                     |
-| Quebra de linha           | `Alt + Z`                                              |
-| Configurações…            | `Ctrl + ,`                                             |
+| Comando                   | Teclas                                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------- |
+| Abrir pasta…              | `Ctrl + O`                                                                             |
+| Novo arquivo              | `Ctrl + N` no app para desktop, `Alt + N` no navegador                                 |
+| Salvar                    | `Ctrl + S`                                                                             |
+| Fechar aba                | `Ctrl + W` no app para desktop, `Alt + W` no navegador                                 |
+| Fechar todas as abas      | `Ctrl + Shift + W` no app para desktop, `Alt + Shift + W` no navegador                 |
+| Próxima aba               | `Ctrl + Tab`, `Ctrl + PageDown` no app para desktop, `Alt + PageDown` no navegador     |
+| Aba anterior              | `Ctrl + Shift + Tab`, `Ctrl + PageUp` no app para desktop, `Alt + PageUp` no navegador |
+| Mover aba para a esquerda | `Ctrl + Shift + PageUp` no app para desktop, nenhuma no navegador                      |
+| Mover aba para a direita  | `Ctrl + Shift + PageDown` no app para desktop, nenhuma no navegador                    |
+| Localizar                 | `Ctrl + F`                                                                             |
+| Substituir                | `Ctrl + H`                                                                             |
+| Pesquisar nos arquivos    | `Ctrl + Shift + F`                                                                     |
+| Substituir nos arquivos   | `Ctrl + Shift + H`                                                                     |
+| Ir para arquivo           | `Ctrl + P`                                                                             |
+| Ir para linha             | `Ctrl + G`                                                                             |
+| Mostrar todos os comandos | `Ctrl + Shift + P`                                                                     |
+| Explorador                | `Ctrl + Shift + E`                                                                     |
+| Texto bruto               | `Ctrl + /`                                                                             |
+| Quebra de linha           | `Alt + Z`                                                                              |
+| Configurações…            | `Ctrl + ,`                                                                             |
 
-Fechar aba é diferente no navegador porque o navegador usa `Ctrl + W` para fechar a própria aba.
+Algumas teclas são diferentes no navegador, porque o navegador as reserva para si, como `Ctrl + W` para fechar a própria aba e `Ctrl + N` para uma nova janela. Nesses casos, o Vista usa `Alt` no lugar, ou não tem tecla.
 
-Comandos como **Salvar tudo**, **Novo arquivo**, **Próxima aba** e **Modo Vim** não têm tecla até você dar uma a eles. **Mostrar todos os comandos** lista cada comando com a tecla atual, então você pode executar qualquer um deles pelo teclado.
+Comandos como **Salvar tudo**, **Nova pasta** e **Modo Vim** não têm tecla até você dar uma a eles. **Mostrar todos os comandos** lista cada comando com a tecla atual, então você pode executar qualquer um deles pelo teclado.
 
 ## Alterar um atalho
 
