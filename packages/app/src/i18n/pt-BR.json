@@ -88,7 +88,7 @@
       "search": "Pesquisar comandos ou teclas",
       "noResults": "Nenhum comando ou tecla corresponde a “{query}”.",
       "none": "Nenhum",
-      "changed": "Alterado",
+      "clearSearch": "Limpar pesquisa",
       "default": "Padrão: {key}",
       "defaultNone": "Padrão: nenhum",
       "editorKey": "O editor cuida desta tecla.",

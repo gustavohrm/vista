@@ -10,23 +10,32 @@ Every command in Vista can be given keys, including the many that have none by d
 
 ## Default shortcuts
 
-| Command           | Keys                                                    |
-| ----------------- | ------------------------------------------------------- |
-| Save              | `Ctrl + S`                                              |
-| Close Tab         | `Ctrl + W` in the desktop app, `Alt + W` in the browser |
-| Find              | `Ctrl + F`                                              |
-| Replace           | `Ctrl + H`                                              |
-| Find in Files     | `Ctrl + Shift + F`                                      |
-| Replace in Files  | `Ctrl + Shift + H`                                      |
-| Go to File        | `Ctrl + P`                                              |
-| Go to Line        | `Ctrl + G`                                              |
-| Show All Commands | `Ctrl + Shift + P`                                      |
-| Word Wrap         | `Alt + Z`                                               |
-| Settings…         | `Ctrl + ,`                                              |
+| Command           | Keys                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| Open Folder…      | `Ctrl + O`                                                                              |
+| New File          | `Ctrl + N` in the desktop app, none in the browser                                      |
+| Save              | `Ctrl + S`                                                                              |
+| Close Tab         | `Ctrl + W` in the desktop app, `Alt + W` in the browser                                 |
+| Close All Tabs    | `Ctrl + Shift + W` in the desktop app, `Alt + Shift + W` in the browser                 |
+| Next Tab          | `Ctrl + Tab`, `Ctrl + PageDown` in the desktop app, `Alt + PageDown` in the browser     |
+| Previous Tab      | `Ctrl + Shift + Tab`, `Ctrl + PageUp` in the desktop app, `Alt + PageUp` in the browser |
+| Move Tab Left     | `Ctrl + Shift + PageUp` in the desktop app, none in the browser                         |
+| Move Tab Right    | `Ctrl + Shift + PageDown` in the desktop app, none in the browser                       |
+| Find              | `Ctrl + F`                                                                              |
+| Replace           | `Ctrl + H`                                                                              |
+| Find in Files     | `Ctrl + Shift + F`                                                                      |
+| Replace in Files  | `Ctrl + Shift + H`                                                                      |
+| Go to File        | `Ctrl + P`                                                                              |
+| Go to Line        | `Ctrl + G`                                                                              |
+| Show All Commands | `Ctrl + Shift + P`                                                                      |
+| Explorer          | `Ctrl + Shift + E`                                                                      |
+| Raw Text          | `Ctrl + /`                                                                              |
+| Word Wrap         | `Alt + Z`                                                                               |
+| Settings…         | `Ctrl + ,`                                                                              |
 
-Close Tab differs in the browser because the browser uses `Ctrl + W` to close its own tab.
+A few keys differ in the browser, because the browser keeps them for itself, such as `Ctrl + W` to close its own tab and `Ctrl + N` for a new window. Where it does, Vista uses `Alt` instead, or has no key.
 
-Commands such as **Save All**, **New File**, **Next Tab**, and **Vim Mode** have no key until you give them one. **Show All Commands** lists every command with its current key, so you can run any of them from the keyboard.
+Commands such as **Save All**, **New Folder**, and **Vim Mode** have no key until you give them one. **Show All Commands** lists every command with its current key, so you can run any of them from the keyboard.
 
 ## Change a shortcut
 

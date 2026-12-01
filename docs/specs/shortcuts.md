@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-11-26
+last_updated: 2026-12-01
 scope: Customizable keyboard shortcuts, which commands can be given keys, how a key is added, removed, and reset in Settings, which keys are refused, how a key already in use is handled, and how the choices are stored and shown.
 ---
 
@@ -25,29 +25,64 @@ Every command can be given keys, have them removed, or be reset, except the comm
 
 The editor commands are left out because binding their key in the app would take it from every text field: a rebound `Ctrl+C` would stop copying in the find bar, the rename field, and the go-to picker. Remapping the editor's own keymap instead is a different feature, with its own conflicts with vim, and nobody has asked for it.
 
-Commands that have no key today are included. They are most of the commands, and giving one a key, such as `Ctrl + Tab` for Next Tab on the desktop, is the most common reason to want this at all.
+Commands that have no key today are included. They are most of the commands, and giving one a key, such as a key for Save All, is the most common reason to want this at all.
 
 ### Several keys per command
 
-A command has a list of keys, empty or with one or more, and any of them runs it. Someone used to another editor can keep its key beside Vista's, such as `Ctrl + L` and `Ctrl + G` both for Go to Line, without giving up the one the rest of Vista's documentation names. Each default list has the one key the command has today, or none.
+A command has a list of keys, empty or with one or more, and any of them runs it. Someone used to another editor can keep its key beside Vista's, such as `Ctrl + L` and `Ctrl + G` both for Go to Line, without giving up the one the rest of Vista's documentation names. Each default list has the keys [Default keys](#default-keys) gives the command, or none.
 
 The list is ordered, and its first key is the one shown wherever a single key fits, which is the palette, menus, tooltips, the title bar, and the start screen's and the empty frame's hints. Settings shows every key. A key added goes to the end, so the key shown changes only when the user removes the first one, and the next key is shown instead. Reordering keys by dragging was left out: removing and adding again does the same, and the order matters only for what a tooltip shows.
 
 Rejected: one key per command. It cannot keep a familiar key alongside the default, and that case is the one the owner set for 0.0.4. Rejected: showing every key in tooltips and menus, which would widen them for the rare command with three keys.
 
+### Default keys
+
+A command's default keys are the ones other editors and browsers use for it, so a key a user tries first does what they expect. Where the browser keeps that key for itself, the web app uses `Alt` with the same letter, as Close Tab already did with `Alt+W`, or has no default.
+
+| Command           | Desktop                       | Browser        |
+| ----------------- | ----------------------------- | -------------- |
+| Open Folder…      | `Mod+O`                       | `Mod+O`        |
+| New File          | `Mod+N`                       | none           |
+| Save              | `Mod+S`                       | `Mod+S`        |
+| Close Tab         | `Mod+W`                       | `Alt+W`        |
+| Close All Tabs    | `Mod+Shift+W`                 | `Alt+Shift+W`  |
+| Next Tab          | `Mod+Tab`, `Mod+PageDown`     | `Alt+PageDown` |
+| Previous Tab      | `Mod+Shift+Tab`, `Mod+PageUp` | `Alt+PageUp`   |
+| Move Tab Left     | `Mod+Shift+PageUp`            | none           |
+| Move Tab Right    | `Mod+Shift+PageDown`          | none           |
+| Find              | `Mod+F`                       | `Mod+F`        |
+| Replace           | `Mod+H`                       | `Mod+H`        |
+| Find in Files     | `Mod+Shift+F`                 | `Mod+Shift+F`  |
+| Replace in Files  | `Mod+Shift+H`                 | `Mod+Shift+H`  |
+| Show All Commands | `Mod+Shift+P`                 | `Mod+Shift+P`  |
+| Explorer          | `Mod+Shift+E`                 | `Mod+Shift+E`  |
+| Raw Text          | `Mod+/`                       | `Mod+/`        |
+| Word Wrap         | `Alt+Z`                       | `Alt+Z`        |
+| Go to File        | `Mod+P`                       | `Mod+P`        |
+| Go to Line        | `Mod+G`                       | `Mod+G`        |
+| Settings…         | `Mod+,`                       | `Mod+,`        |
+
+- **Explorer** takes `Mod+Shift+E`, VS Code's key for showing it, not `Mod+B`, which is Bold in the rendered Markdown editor.
+- **Raw Text** takes `Mod+/`, Typora's key for its source view. The raw editor's own `Mod+/`, which wraps a line in an HTML comment, yields to it, as every command's key does.
+- **New File** has no key in the browser, since the browser keeps `Ctrl+N` for a new window, and `Alt+N` is `Option+N` on a Mac, which starts the tilde of `ñ`, `ã`, and `õ` on a US keyboard, so it would stop those letters being typed in the web app.
+- **Move Tab Left** and **Move Tab Right** have no key in the browser, since `Ctrl+Shift+PageUp` and `Ctrl+Shift+PageDown` move the browser's own tabs and `Alt` with them has no meaning other apps share.
+- **Save All** has none: `Ctrl+Alt+S` is refused, as [Keys that are refused](#keys-that-are-refused) describes, and `Ctrl+Shift+S` is Save As in other apps.
+
+A default added in a later version never takes a key the user already gave another command, as [Storage](#storage) describes.
+
 Chords such as `Ctrl+K Ctrl+S` are not supported: they need a pending-key state shown somewhere, and Vista has fewer commands than free single keys.
 
 ## In Settings
 
-Settings → Keyboard Shortcuts lists every command by category, including those with no key, so a command without one is found where the user looks for it, as the [core philosophy](workspaces.md#core-philosophy) requires of a list in Settings. A search field at the top filters the list by command name or by key, since the list grows from about twenty rows to about fifty, and a question such as "what does `Ctrl + L` do?" can't be answered by reading names. Escape in the search field clears its text first, and only an Escape on an empty search closes Settings, so clearing a search doesn't also leave the section.
+Settings → Keyboard Shortcuts lists every command by category, including those with no key, so a command without one is found where the user looks for it, as the [core philosophy](workspaces.md#core-philosophy) requires of a list in Settings. A search field at the top, drawn as one with a magnifier inside it and a clear button once it holds text, filters the list by command name or by key, since the list grows from about twenty rows to about fifty, and a question such as "what does `Ctrl + L` do?" can't be answered by reading names. Escape in the search field clears its text first, and only an Escape on an empty search closes Settings, so clearing a search doesn't also leave the section.
 
-Each row shows the command's name and its keys in order, each as a key cap, or `None` in a fainter colour. A row whose list differs from the default has a dot before its keys and the description `Default: {key}`, or `Default: none`.
+Each row shows the command's name on the left and its keys in order at the right end, each as a key cap, or `None` in a fainter colour, so every row's keys end at the same edge. A row whose list differs from the default has the description `Default: {key}`, or `Default: none`, under its name. That is the one sign of a change: a dot before the keys was dropped, since it said the same thing as the description less clearly. The row's buttons sit just before its keys rather than after them, so no row keeps an empty space at its right end for buttons it shows only on hover.
 
-- **Adding a key.** The **Add Shortcut** button at the row's right end, shown as the pointer rests on the row or the keyboard reaches it, and always on a touch screen, which has no pointer to rest, adds a cell that says `Press a shortcut…`. The first allowed key pressed is added at once, applies everywhere, and is saved. Escape, a click elsewhere, or focus leaving the cell cancels without a change. Escape cannot be recorded, since it is how recording ends; Tab and Shift+Tab are not recorded either, since they move focus, so the keyboard never traps the user in the cell.
+- **Adding a key.** The **Add Shortcut** button, just before the keys, shown as the pointer rests on the row or the keyboard reaches it, and always on a touch screen, which has no pointer to rest, adds a cell that says `Press a shortcut…`. The first allowed key pressed is added at once, applies everywhere, and is saved. Escape, a click elsewhere, or focus leaving the cell cancels without a change. Escape cannot be recorded, since it is how recording ends; Tab and Shift+Tab are not recorded either, since they move focus, so the keyboard never traps the user in the cell.
 - **A refused key.** A key [Keys that are refused](#keys-that-are-refused) names keeps the cell recording and shows why below it, as in `Ctrl + Z is Undo in the editor.` A key the command already has is refused with `Go to Line already has Ctrl + L.`
 - **A key already in use.** A key another command has shows `Ctrl + G is used by Go to Line.` below the cell, with **Replace** and **Cancel**. Replace adds the key to this command and removes it from Go to Line, which keeps its other keys; its row shows the change. Cancel keeps recording. Moving the key at once, with an **Undo** in a toast, was rejected, since a command the user wasn't looking at would lose a key; refusing the key until the user removes it elsewhere was rejected as tedious.
-- **Removing a key.** Each key cap has a **Remove** button with the close icon, named `Remove Ctrl + G` for screen readers, shown as the pointer rests on the row or the keyboard reaches the cap, and always on a touch screen.
-- **Resetting.** A changed row has a **Reset to Default** button, with the rotate icon, beside Add Shortcut, shown as Add Shortcut is, and always on a touch screen. A row menu holding the one item was dropped as an extra step. When a default key has since gone to another command, resetting asks as adding does, `Ctrl + G is used by Go to File.`, with **Replace** and **Cancel**: Replace restores the whole default and removes the key from Go to File, and Cancel changes nothing. Resetting without asking would either leave the command short of its default or take a key from another command the user wasn't looking at. The section's header has **Reset All Shortcuts**, which asks `Reset all shortcuts to their defaults?` through the app's confirmation, since it can undo many choices at once; it needs no other question, because the defaults never share a key.
+- **Removing a key.** Each key cap has a **Remove** button, a small close badge on the cap's top right corner, so it reads as belonging to that key and takes no room of its own; it is named `Remove Ctrl + G` for screen readers, and shows as the pointer rests on the row or the keyboard reaches it, and always on a touch screen.
+- **Resetting.** A changed row has a **Reset to Default** button, with the rotate icon, before Add Shortcut, shown as Add Shortcut is, and always on a touch screen. A row menu holding the one item was dropped as an extra step. When a default key has since gone to another command, resetting asks as adding does, `Ctrl + G is used by Go to File.`, with **Replace** and **Cancel**: Replace restores the whole default and removes the key from Go to File, and Cancel changes nothing. Resetting without asking would either leave the command short of its default or take a key from another command the user wasn't looking at. The section's header has **Reset All Shortcuts**, which asks `Reset all shortcuts to their defaults?` through the app's confirmation, since it can undo many choices at once; it needs no other question, because the defaults never share a key.
 
 While a key is being recorded, the window listener runs no command, so pressing `Ctrl + S` to record it does not save.
 

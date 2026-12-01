@@ -2732,12 +2732,15 @@ function AppShell({ adapter }: AppProps) {
   const editorSettings = settings.editor;
 
   const hasReadyFolder = workspace?.folders.some((entry) => entry.status === "ready") ?? false;
+  // The browser keeps some keys for itself, so a few defaults differ by host.
+  const isNative = adapter.platform === "native";
   const defaultCommands = useMemo<Command[]>(
     () => [
       {
         id: "file.openFolder",
         category: "Workspace",
         label: t("commands.file.openFolder"),
+        shortcuts: ["Mod+O"],
         // While a workspace is loading, a folder opened meanwhile could be replaced when that finishes,
         // and a cancelled pick would end the loading early, letting the switcher choose one too.
         isEnabled: !isPromptingForUnsavedChanges && !isLoading,
@@ -2775,6 +2778,9 @@ function AppShell({ adapter }: AppProps) {
         id: "file.newFile",
         category: "File",
         label: t("commands.file.newFile"),
+        // Browsers keep Ctrl+N for a new window, and Alt+N is Option+N on a Mac, which types the
+        // tilde of ñ and ã, so the web host has no default.
+        ...(isNative ? { shortcuts: ["Mod+N"] } : {}),
         isEnabled: !isPromptingForUnsavedChanges && hasReadyFolder,
         run: () => requestNewEntry("file"),
       },
@@ -2855,7 +2861,7 @@ function AppShell({ adapter }: AppProps) {
         category: "Tabs",
         label: t("commands.tabs.close"),
         // Browsers reserve Ctrl+W for closing their own tab, so the web host uses Alt+W.
-        shortcuts: [adapter.platform === "native" ? "Mod+W" : "Alt+W"],
+        shortcuts: [isNative ? "Mod+W" : "Alt+W"],
         isEnabled: !isPromptingForUnsavedChanges && documentInView !== null,
         run: closeActiveDocument,
       },
@@ -2863,6 +2869,7 @@ function AppShell({ adapter }: AppProps) {
         id: "tabs.closeAll",
         category: "Tabs",
         label: t("commands.tabs.closeAll"),
+        shortcuts: [isNative ? "Mod+Shift+W" : "Alt+Shift+W"],
         isEnabled: !isPromptingForUnsavedChanges && documentInView !== null,
         run: closeAllDocuments,
       },
@@ -2994,6 +3001,8 @@ function AppShell({ adapter }: AppProps) {
         id: "view.explorer",
         category: "View",
         label: t("commands.view.explorer"),
+        // Not Ctrl+B, which is Bold in the rendered Markdown editor.
+        shortcuts: ["Mod+Shift+E"],
         isChecked: isExplorerShown,
         isEnabled: canToggleExplorer,
         run: () => setIsSidebarOpen((previous) => !previous),
@@ -3010,6 +3019,7 @@ function AppShell({ adapter }: AppProps) {
         id: "view.rawText",
         category: "View",
         label: t("commands.view.rawText"),
+        shortcuts: ["Mod+/"],
         isChecked: isRawShown,
         isEnabled: canToggleView,
         run: () => handleViewModeChange(isRawShown ? "enriched" : "raw"),
@@ -3063,6 +3073,8 @@ function AppShell({ adapter }: AppProps) {
         id: "tabs.next",
         category: "Tabs",
         label: t("commands.tabs.next"),
+        // Browsers keep Ctrl+Tab and Ctrl+PageDown for their own tabs.
+        shortcuts: isNative ? ["Mod+Tab", "Mod+PageDown"] : ["Alt+PageDown"],
         isEnabled: !isPromptingForUnsavedChanges && documentsState.documents.length > 1,
         run: () => activateNeighborTab(1),
       },
@@ -3070,6 +3082,7 @@ function AppShell({ adapter }: AppProps) {
         id: "tabs.previous",
         category: "Tabs",
         label: t("commands.tabs.previous"),
+        shortcuts: isNative ? ["Mod+Shift+Tab", "Mod+PageUp"] : ["Alt+PageUp"],
         isEnabled: !isPromptingForUnsavedChanges && documentsState.documents.length > 1,
         run: () => activateNeighborTab(-1),
       },
@@ -3077,6 +3090,8 @@ function AppShell({ adapter }: AppProps) {
         id: "tabs.moveLeft",
         category: "Tabs",
         label: t("commands.tabs.moveLeft"),
+        // The browser moves its own tabs with these, so the web host has no default.
+        ...(isNative ? { shortcuts: ["Mod+Shift+PageUp"] } : {}),
         isEnabled: !isPromptingForUnsavedChanges && documentsState.documents.length > 1,
         run: () => moveActiveTab(-1),
       },
@@ -3084,6 +3099,7 @@ function AppShell({ adapter }: AppProps) {
         id: "tabs.moveRight",
         category: "Tabs",
         label: t("commands.tabs.moveRight"),
+        ...(isNative ? { shortcuts: ["Mod+Shift+PageDown"] } : {}),
         isEnabled: !isPromptingForUnsavedChanges && documentsState.documents.length > 1,
         run: () => moveActiveTab(1),
       },
@@ -3108,7 +3124,7 @@ function AppShell({ adapter }: AppProps) {
       activeDocument,
       documentInView,
       openSettings,
-      adapter.platform,
+      isNative,
       canToggleView,
       closeActiveDocument,
       closeAllDocuments,

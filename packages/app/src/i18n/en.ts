@@ -96,7 +96,7 @@ const en = {
       search: "Search commands or keys",
       noResults: "No command or key matches “{query}”.",
       none: "None",
-      changed: "Changed",
+      clearSearch: "Clear search",
       default: "Default: {key}",
       defaultNone: "Default: none",
       editorKey: "The editor handles this key.",

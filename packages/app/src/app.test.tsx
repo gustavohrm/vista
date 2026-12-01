@@ -802,6 +802,64 @@ describe("App", () => {
     expect(shownPath("My Notes / guide.md")).toBeInTheDocument();
   });
 
+  it.each([
+    ["Escape", "{Escape}"],
+    ["Enter", "{Enter}"],
+  ])("leaves a file as it was when %s ends a rename with the name unchanged", async (_, key) => {
+    const user = userEvent.setup();
+    const mockWorkspace = createMockWorkspaceCapability();
+    const adapter: AppAdapter = { platform: "web", workspace: mockWorkspace };
+    render(<App adapter={adapter} />);
+
+    await openFolderFromWelcome(user);
+    const explorer = screen.getByRole("navigation", { name: "File Explorer" });
+    fireEvent.contextMenu(within(explorer).getByText("readme.md"));
+    await user.click(screen.getByRole("menuitem", { name: "Rename" }));
+    await user.keyboard(key);
+
+    expect(screen.queryByRole("textbox", { name: "Entry name" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(mockWorkspace.move).not.toHaveBeenCalled();
+    expect(within(explorer).getByText("readme.md")).toBeInTheDocument();
+  });
+
+  it("renames a file selected in the explorer with F2", async () => {
+    const user = userEvent.setup();
+    const mockWorkspace = createMockWorkspaceCapability();
+    const adapter: AppAdapter = { platform: "web", workspace: mockWorkspace };
+    render(<App adapter={adapter} />);
+
+    await openFolderFromWelcome(user);
+    const explorer = screen.getByRole("navigation", { name: "File Explorer" });
+    within(explorer).getByRole("button", { name: "readme.md" }).focus();
+    await user.keyboard("{F2}");
+    const input = screen.getByRole("textbox", { name: "Entry name" });
+    expect(input).toHaveValue("readme.md");
+    await user.clear(input);
+    await user.type(input, "guide.md{Enter}");
+
+    expect(mockWorkspace.move).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "workspace-1" }),
+      "readme.md",
+      "guide.md",
+    );
+  });
+
+  it("asks before deleting a file selected in the explorer with Delete", async () => {
+    const user = userEvent.setup();
+    const mockWorkspace = createMockWorkspaceCapability();
+    const adapter: AppAdapter = { platform: "web", workspace: mockWorkspace };
+    render(<App adapter={adapter} />);
+
+    await openFolderFromWelcome(user);
+    const explorer = screen.getByRole("navigation", { name: "File Explorer" });
+    within(explorer).getByRole("button", { name: "readme.md" }).focus();
+    await user.keyboard("{Delete}");
+
+    expect(await screen.findByRole("dialog", { name: 'Delete "readme.md"?' })).toBeInTheDocument();
+    expect(mockWorkspace.remove).not.toHaveBeenCalled();
+  });
+
   it("asks for confirmation before deleting a file and deletes it when confirmed", async () => {
     const user = userEvent.setup();
     const mockWorkspace = createMockWorkspaceCapability();
@@ -4399,7 +4457,7 @@ describe("App", () => {
 
       await user.keyboard("{Control>}{Shift>}p{/Shift}{/Control}");
       expect(screen.getByRole("combobox", { name: "Run a command" })).toHaveValue(">");
-      expect(screen.getByRole("option", { name: "Workspace: Open Folder…" })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("option", { name: /^Workspace: Open Folder…/ })).toHaveAttribute("aria-selected", "true");
       await user.keyboard("about{Enter}");
 
       const settings = await screen.findByRole("region", { name: "Settings" });
@@ -5065,7 +5123,7 @@ describe("App", () => {
       render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
       const page = await openShortcuts(user);
 
-      await user.click(within(page).getByRole("button", { name: "Add Shortcut to Next Tab" }));
+      await user.click(within(page).getByRole("button", { name: "Add Shortcut to Save All" }));
 
       expect(
         within(page).getByText("The browser keeps Ctrl + N, Ctrl + T, Ctrl + W, and Ctrl + Tab for itself."),
@@ -5079,17 +5137,17 @@ describe("App", () => {
       await openFolderFromWelcome(user);
       const page = await openShortcuts(user);
 
-      await user.click(within(page).getByRole("button", { name: "Add Shortcut to Next Tab" }));
+      await user.click(within(page).getByRole("button", { name: "Add Shortcut to Save All" }));
       await user.keyboard("{Control>}l{/Control}");
       expect(within(page).getByRole("alert")).toHaveTextContent("Ctrl + L is used by Go to Line.");
       expect(screen.queryByRole("combobox", { name: "Go to file, or :line:column" })).not.toBeInTheDocument();
 
       await user.click(within(page).getByRole("button", { name: "Replace" }));
 
-      expect(shortcutRow(page, "Next Tab")).toHaveTextContent("Ctrl + L");
+      expect(shortcutRow(page, "Save All")).toHaveTextContent("Ctrl + L");
       expect(shortcutRow(page, "Go to Line")).toHaveTextContent("Ctrl + G");
       expect(shortcutRow(page, "Go to Line")).not.toHaveTextContent("Ctrl + L");
-      expect(storedShortcuts()).toEqual({ "tabs.next": ["Mod+L"] });
+      expect(storedShortcuts()).toEqual({ "file.saveAll": ["Mod+L"] });
     });
 
     it("does not run the command whose key is pressed while recording", async () => {
@@ -5098,7 +5156,7 @@ describe("App", () => {
       await openFolderFromWelcome(user);
       const page = await openShortcuts(user);
 
-      await user.click(within(page).getByRole("button", { name: "Add Shortcut to Next Tab" }));
+      await user.click(within(page).getByRole("button", { name: "Add Shortcut to Save All" }));
       await user.keyboard("{Control>}{Shift>}p{/Shift}{/Control}");
 
       expect(within(page).getByRole("alert")).toHaveTextContent("Ctrl + Shift + P is used by Show All Commands.");
@@ -5107,18 +5165,18 @@ describe("App", () => {
 
     it("removes a key, and resets a command after asking for a default key another command took", async () => {
       const user = userEvent.setup();
-      storeSettings({ shortcuts: { "tabs.next": ["Mod+P"] } });
+      storeSettings({ shortcuts: { "file.saveAll": ["Mod+P"] } });
       render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
       const page = await openShortcuts(user);
       expect(shortcutRow(page, "Go to File")).toHaveTextContent("None");
 
       await user.click(within(page).getByRole("button", { name: "Reset Go to File to Default" }));
-      expect(within(page).getByRole("alert")).toHaveTextContent("Ctrl + P is used by Next Tab.");
+      expect(within(page).getByRole("alert")).toHaveTextContent("Ctrl + P is used by Save All.");
       await user.click(within(page).getByRole("button", { name: "Replace" }));
 
       expect(shortcutRow(page, "Go to File")).toHaveTextContent("Ctrl + P");
-      expect(shortcutRow(page, "Next Tab")).toHaveTextContent("None");
-      // Next Tab has no key by default, so its empty list is not stored.
+      expect(shortcutRow(page, "Save All")).toHaveTextContent("None");
+      // Save All has no key by default, so its empty list is not stored.
       expect(storedShortcuts()).toEqual({});
 
       await user.click(within(shortcutRow(page, "Go to File")).getByRole("button", { name: "Remove Ctrl + P" }));
@@ -5130,9 +5188,27 @@ describe("App", () => {
       expect(screen.queryByRole("region", { name: "Settings" })).not.toBeInTheDocument();
     });
 
+    it.each([
+      ["native", "Ctrl + N", "Ctrl + Tab", "Ctrl + Shift + PageDown"],
+      ["web", "None", "Alt + PageDown", "None"],
+    ] as const)(
+      "gives the %s host the keys other apps use, where it can have them",
+      async (platform, newFile, nextTab, moveRight) => {
+        const user = userEvent.setup();
+        render(<App adapter={{ platform, workspace: createMockWorkspaceCapability() }} />);
+        const page = await openShortcuts(user);
+
+        expect(shortcutRow(page, "Open Folder…")).toHaveTextContent("Ctrl + O");
+        expect(shortcutRow(page, "New File")).toHaveTextContent(newFile);
+        expect(shortcutRow(page, "Next Tab")).toHaveTextContent(nextTab);
+        expect(shortcutRow(page, "Move Tab Right")).toHaveTextContent(moveRight);
+        expect(shortcutRow(page, "Explorer")).toHaveTextContent("Ctrl + Shift + E");
+      },
+    );
+
     it("resets every shortcut after confirming", async () => {
       const user = userEvent.setup();
-      storeSettings({ shortcuts: { "tabs.next": ["Mod+P"], "goto.line": [] } });
+      storeSettings({ shortcuts: { "file.saveAll": ["Mod+P"], "goto.line": [] } });
       render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
       const page = await openShortcuts(user);
 
