@@ -195,7 +195,7 @@
         "rose": "Rosa"
       },
       "folders": "Carpetas",
-      "addFolder": "Agregar carpeta al espacio de trabajo",
+      "addFolder": "Añadir carpeta al espacio de trabajo",
       "folderStatus": {
         "needsAccess": "Necesita acceso",
         "notFound": "No encontrada"
@@ -429,7 +429,7 @@
   },
   "sidebar": {
     "label": "Explorador de archivos",
-    "addFolder": "Agregar carpeta al espacio de trabajo",
+    "addFolder": "Añadir carpeta al espacio de trabajo",
     "collapseAll": "Contraer todo",
     "fileActions": "Acciones del archivo",
     "removeFolder": "Quitar carpeta del espacio de trabajo",
@@ -695,8 +695,8 @@
     "row": "Fila",
     "column": "Columna {column, number}",
     "columnName": "Nombre de la columna {column, number}",
-    "addColumn": "Agregar columna",
-    "addRow": "Agregar fila",
+    "addColumn": "Añadir columna",
+    "addRow": "Añadir fila",
     "moveRow": "Mover fila {row, number}",
     "moveRowHint": "Arrastra para mover la fila, o pulsa Shift + Up o Shift + Down",
     "cell": "{column}, fila {row, number}"

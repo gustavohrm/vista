@@ -32,8 +32,8 @@ Las imágenes de un documento se muestran en su lugar. Una ruta relativa se lee 
 
 La tabla trata la primera fila como los nombres de las columnas. Los editas como cualquier otra celda.
 
-- **Agregar columna**, el signo más al final de la cabecera, añade una columna al final.
-- **Agregar fila**, debajo de la tabla, añade una fila al final.
+- **Añadir columna**, el signo más al final de la cabecera, añade una columna al final.
+- **Añadir fila**, debajo de la tabla, añade una fila al final.
 - Para mover una fila, arrastra su número, o pon el foco en el número y pulsa `Shift + Up` o `Shift + Down`.
 
 Al guardar se conservan el separador del archivo, como `;` o un tabulador, y sus saltos de línea.
