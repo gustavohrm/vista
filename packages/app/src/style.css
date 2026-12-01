@@ -641,9 +641,11 @@ dialog[data-toast-instance] .toast-dialog-btn-cancel:hover {
    is set, so the two never stack. In the base layer, so a utility such as `[scrollbar-width:none]`
    still hides a bar. */
 @layer base {
+  /* 70% holds the thumb at 3:1 or more against the frame, the chrome, and pop-ups in every theme, the
+     ratio a control's boundary needs at Standard contrast (docs/specs/appearance.md#contrast). */
   :root {
-    --scrollbar-thumb: color-mix(in srgb, var(--color-text-muted) 45%, transparent);
-    --scrollbar-thumb-hover: color-mix(in srgb, var(--color-text-muted) 75%, transparent);
+    --scrollbar-thumb: color-mix(in srgb, var(--color-text-muted) 70%, transparent);
+    --scrollbar-thumb-hover: var(--color-text-muted);
   }
 
   @supports (scrollbar-color: auto) {
