@@ -1,5 +1,6 @@
 import type { AppAdapter } from "@vista/app";
 
+import { openUrl } from "./open-url";
 import { createNativeUpdaterAdapter } from "./updater-adapter";
 import { createNativeWindowAdapter } from "./window-adapter";
 import { createNativeWorkspaceAdapter } from "./workspace-adapter";
@@ -18,4 +19,5 @@ export const nativeAdapter: AppAdapter = {
   workspace,
   window: createNativeWindowAdapter(!isMobile, import.meta.env.TAURI_ENV_PLATFORM === "windows"),
   ...(isMobile ? {} : { updater: createNativeUpdaterAdapter() }),
+  openUrl,
 };

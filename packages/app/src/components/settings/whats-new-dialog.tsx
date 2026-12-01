@@ -106,9 +106,9 @@ export function WhatsNewDialog({ entry, onClose }: WhatsNewDialogProps) {
       onCancel={handleCancel}
       onMouseDown={handleBackdropPress}
       onClick={handleBackdropClick}
-      className="card soft floating flush w-[min(30rem,calc(100vw-2rem))] [--ui-radius-surface:12px]"
+      className="card soft floating flush w-[min(40rem,calc(100vw-2rem))] [--ui-radius-surface:12px]"
     >
-      <div className="flex max-h-[min(36rem,calc(100vh-4rem))] flex-col gap-4 p-5">
+      <div className="flex max-h-[min(44rem,calc(100vh-4rem))] flex-col gap-4 p-6">
         <div className="flex items-start gap-2">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h2 id={titleId} className="text-text-strong text-[15px] leading-snug font-semibold">

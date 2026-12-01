@@ -54,7 +54,7 @@ Todos los comandos con sus teclas, que puedes añadir, quitar y restablecer. [At
 
 ## Acerca de
 
-Acerca de muestra la versión de Vista, su fecha de publicación y si se está ejecutando en el navegador o en la aplicación de escritorio. **Novedades** muestra los cambios de esta versión. El [registro de cambios](/es/docs/changelog/) muestra todas las versiones.
+Acerca de muestra la versión de Vista, su fecha de publicación y si se está ejecutando en el navegador o en la aplicación de escritorio. Enlaza a esta documentación, al código fuente en GitHub, a la página de descarga y a la licencia. **Novedades** muestra los cambios de esta versión. El [registro de cambios](/es/docs/changelog/) muestra todas las versiones.
 
 ### Actualizaciones en la aplicación de escritorio
 

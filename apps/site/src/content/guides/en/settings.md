@@ -54,7 +54,7 @@ Every command with its keys, which you can add, remove, and reset. [Keyboard sho
 
 ## About
 
-About shows Vista's version, its release date, and whether it is running in the browser or the desktop app. **What's New** shows the changes in this version. The [changelog](/docs/changelog/) lists every version.
+About shows Vista's version, its release date, and whether it is running in the browser or the desktop app. It links to these docs, the source code on GitHub, the download page, and the license. **What's New** shows the changes in this version. The [changelog](/docs/changelog/) lists every version.
 
 ### Updates in the desktop app
 

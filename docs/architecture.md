@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-11-30
+last_updated: 2026-12-01
 scope: Boundaries between shared app code, platform hosts, and workspace packages.
 ---
 
@@ -10,7 +10,7 @@ Vista separates shared product code from platform hosts:
 
 - `packages/app` is the home for shared React UI, features, state, domain behavior, and platform capability contracts. It provides the application shell, workspace file explorer, document viewers/editors, and platform contracts.
 - `apps/web` boots the shared app at the browser boundary using the File System Access API for local workspace access and is deployed as a Cloudflare Worker that also serves the desktop releases.
-- `apps/native` boots the shared app at the Tauri boundary, using Tauri plugins (`@tauri-apps/plugin-dialog` and `@tauri-apps/plugin-fs`) for local filesystem access, plus `tauri-plugin-persisted-scope` so the granted folder scope survives restarts, `tauri-plugin-opener`, limited to revealing an entry in the file manager, and, on desktop, `tauri-plugin-updater` and `tauri-plugin-process` to update and restart the installed app. Its single Tauri project targets desktop, Android, and iOS.
+- `apps/native` boots the shared app at the Tauri boundary, using Tauri plugins (`@tauri-apps/plugin-dialog` and `@tauri-apps/plugin-fs`) for local filesystem access, plus `tauri-plugin-persisted-scope` so the granted folder scope survives restarts, `tauri-plugin-opener`, limited to revealing an entry in the file manager and opening web and mail links, and, on desktop, `tauri-plugin-updater` and `tauri-plugin-process` to update and restart the installed app. Its single Tauri project targets desktop, Android, and iOS.
 
 Platform hosts MUST keep browser- or Tauri-specific implementations outside `packages/app`. Shared code MUST consume platform capabilities through narrow contracts. Add more workspace packages only when code has a proven independent responsibility or consumer.
 

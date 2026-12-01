@@ -1,4 +1,5 @@
 import lucide from "@codenhub/icons/data/lucide";
+import simpleIcons from "@codenhub/icons/data/simple-icons";
 import viteIcons from "@codenhub/icons/vite";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -11,7 +12,8 @@ export default defineConfig(({ mode }) => {
   const iconsPlugin = viteIcons({
     mode: "svg",
     defaultPrefix: "lucide",
-    families: [lucide],
+    // simple-icons only for brand marks, such as the GitHub logo in About.
+    families: [lucide, simpleIcons],
   });
 
   return {

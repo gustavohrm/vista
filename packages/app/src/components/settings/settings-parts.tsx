@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
 /**
- * A section's title and the one sentence that says where its settings apply.
+ * A section's title and the one sentence that says where its settings apply. About has no sentence, since it
+ * holds no settings to place.
  *
  * @param props - The title, the sentence, and an optional icon before the title and action after it.
  * @returns The section's heading block.
@@ -13,7 +14,7 @@ export function SectionHeading({
   action,
 }: {
   title: string;
-  lead: string;
+  lead?: string;
   /** Shown before the title, such as a workspace's tile. */
   icon?: ReactNode;
   /** An action at the heading's right end, such as a button that adds to the section. */
@@ -23,7 +24,9 @@ export function SectionHeading({
     <>
       {/* As tall as its action, so the page doesn't move when one appears; on a narrow screen, the action
           wraps below a title that doesn't fit beside it, rather than cutting the title short. */}
-      <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+      <div
+        className={`flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-2 ${lead === undefined ? "mb-7" : ""}`}
+      >
         <div className="flex min-w-0 flex-[1_1_auto] items-center gap-3">
           {icon}
           <h2 className="text-text-strong min-w-0 text-[22px] leading-7 font-semibold tracking-[-0.015em] break-words">
@@ -32,7 +35,7 @@ export function SectionHeading({
         </div>
         {action}
       </div>
-      <p className="text-text-muted mt-1 mb-7 text-[13px] leading-5">{lead}</p>
+      {lead !== undefined && <p className="text-text-muted mt-1 mb-7 text-[13px] leading-5">{lead}</p>}
     </>
   );
 }

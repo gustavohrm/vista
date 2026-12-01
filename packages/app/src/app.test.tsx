@@ -1454,7 +1454,7 @@ describe("App", () => {
 
       const dialog = await settingsDialog();
       expect(within(dialog).getByRole("button", { name: "About" })).toHaveAttribute("aria-current", "page");
-      expect(within(dialog).getByText(`Vista ${APP_VERSION}`)).toBeInTheDocument();
+      expect(within(dialog).getByText(`Version ${APP_VERSION}`)).toBeInTheDocument();
       await user.click(within(dialog).getByRole("button", { name: "Check for Updates" }));
       expect(await findToast("Vista is up to date.")).toBeInTheDocument();
       expect(updater.check).toHaveBeenCalledTimes(1);
@@ -1541,9 +1541,56 @@ describe("App", () => {
       const dialog = await settingsDialog();
       await user.click(within(dialog).getByRole("button", { name: "About" }));
 
-      expect(within(dialog).getByText(`Vista ${APP_VERSION}`)).toBeInTheDocument();
+      expect(within(dialog).getByText(`Version ${APP_VERSION}`)).toBeInTheDocument();
       expect(within(dialog).queryByRole("button", { name: "Check for Updates" })).not.toBeInTheDocument();
       expect(within(dialog).queryByRole("switch", { name: "Check at startup" })).not.toBeInTheDocument();
+    });
+
+    it("links to the docs, the source, the download page, and the license, in the interface language", async () => {
+      const user = userEvent.setup();
+      render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
+      await screen.findByRole("button", { name: "Open Folder…" });
+      await user.keyboard("{Control>},{/Control}");
+      const settings = await settingsDialog();
+      await user.click(within(settings).getByRole("button", { name: "About" }));
+      const links = within(settings).getByRole("navigation", { name: "Links" });
+
+      // In the browser, a plain link opens in a new tab.
+      expect(within(links).getByRole("link", { name: /^Docs/ })).toHaveAttribute(
+        "href",
+        "https://vista.coden.dev/docs/",
+      );
+      expect(within(links).getByRole("link", { name: /^Docs/ })).toHaveAttribute("target", "_blank");
+      expect(within(links).getByRole("link", { name: /^GitHub/ })).toHaveAttribute(
+        "href",
+        "https://github.com/gustavohrm/vista",
+      );
+      expect(within(links).getByRole("link", { name: /^License/ })).toHaveAttribute(
+        "href",
+        "https://github.com/gustavohrm/vista/blob/main/LICENSE",
+      );
+
+      await act(() => i18n.setLocale("pt-BR"));
+      expect(within(links).getByRole("link", { name: /^Baixar/ })).toHaveAttribute(
+        "href",
+        "https://vista.coden.dev/pt-BR/download/",
+      );
+    });
+
+    it("opens a link through the host where it has a way to, and says when it fails", async () => {
+      const user = userEvent.setup();
+      const openUrl = vi.fn(() => Promise.reject(new Error("No browser")));
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      render(<App adapter={{ platform: "native", workspace: createMockWorkspaceCapability(), openUrl }} />);
+      await screen.findByRole("button", { name: "Open Folder…" });
+      await user.keyboard("{Control>},{/Control}");
+      const settings = await settingsDialog();
+      await user.click(within(settings).getByRole("button", { name: "About" }));
+
+      await user.click(within(settings).getByRole("link", { name: /^Docs/ }));
+
+      expect(openUrl).toHaveBeenCalledWith("https://vista.coden.dev/docs/");
+      expect(await screen.findByText(/Couldn't open the link\./)).toBeInTheDocument();
     });
   });
 

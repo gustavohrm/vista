@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default Vista permissions",
+  "description": "Default Vista permissions, and opening web and mail links with the system's apps",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -15,6 +15,10 @@
     "fs:allow-exists",
     "fs:allow-mkdir",
     "fs:allow-remove",
-    "fs:allow-rename"
+    "fs:allow-rename",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://*" }, { "url": "http://*" }, { "url": "mailto:*" }]
+    }
   ]
 }
