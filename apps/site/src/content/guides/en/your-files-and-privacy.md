@@ -13,7 +13,7 @@ Vista works on folders you already have. It has no account, no database of its o
 Vista reads only the folders you pick, and everything inside them.
 
 - **In Chrome and Edge**, the browser asks you to allow access to each folder. Vista first asks to view the folder, and asks to edit files the first time you save.
-- **In the desktop app**, picking a folder in the system's picker gives Vista access to it. The app keeps that access for the folders you picked, so it can reopen them after a restart, and has no access to anything else on your computer.
+- **In the desktop app**, picking a folder in the system's picker gives Vista access to it. The app keeps that access for the folders you picked, so it can reopen them after a restart, and has no access to anything else on your computer besides the folder where it keeps its own settings.
 - **In other browsers**, you hand Vista a copy of the folder's files, which it holds in the page until you close it.
 
 Vista reads a file to show it, and reads every Markdown, CSV, and plain text file in the workspace to search them. What search learns is kept in memory only and is gone when Vista closes.
@@ -27,12 +27,13 @@ Vista changes your files only when you ask it to:
 - **Saving** writes the file you save. Nothing is saved automatically.
 - **Replace All** in search writes each file it changes, after you confirm.
 - **New File**, **New Folder**, **Rename**, and **Delete** in the explorer do what they say. Deleting is permanent; nothing goes to your system's trash.
+- **Workspace details** kept in the folder are written to `.vista/workspace.json` in the workspace's first folder. Vista rewrites that file whenever you change the workspace, such as its name or its folders. [Workspaces](/docs/workspaces/) describes this choice.
 
-Before writing over a file, Vista checks whether another program changed it since Vista read it, and asks you first if it did.
+Before writing over any other file, Vista checks whether another program changed it since Vista read it, and asks you first if it did.
 
 ### How a save writes a file
 
-A save replaces the file only once the new version is complete, so a crash or a full disk leaves the old version intact.
+A save replaces the file only once the new version is complete, so a crash or a full disk leaves the old version intact. The one exception is a file that is a symbolic link, in the desktop app: Vista writes through the link into the file it points to, in place, so a crash or a full disk while saving can leave that file incomplete.
 
 - **The desktop app** writes the new version to a temporary file beside the original, named after it with `.vista-save-` and a code added, then puts it in the original's place. The temporary file is removed if that fails. Because the saved file is a new file, on Windows, permissions set on that one file, rather than on its folder, are not kept.
 - **Chrome and Edge** write the new version through the browser, which puts it in place when the write finishes.
@@ -69,6 +70,6 @@ The desktop app makes no other network requests.
 
 Vista has no format of its own. A Markdown note is a `.md` file, a table is a `.csv` file, and a text file is a `.txt` file, in the folders where you keep them. Any other program can open, edit, sync, or back them up while Vista is open or after you stop using it. When another program changes a file you have open, Vista picks up the change, as [Files and views](/docs/files-and-views/) describes.
 
-The explorer hides some folders, such as `.git` and `node_modules`, to keep the tree readable. Vista doesn't change or remove them.
+The explorer hides some folders, such as `.git` and `node_modules`, to keep the tree readable. Vista doesn't change them, but deleting a folder deletes everything in it, these hidden folders included.
 
-One thing to know when editing Markdown in the rich text view: saving can rewrite some formatting without changing its meaning, such as list markers written as `-` becoming `*`. The raw view keeps your characters exactly as you type them.
+One thing to know when editing Markdown in the rich text view: saving can rewrite some formatting without changing its meaning, such as list markers written as `-` becoming `*`. The raw view keeps your characters exactly as you type them. A note that starts with frontmatter, fields between `---` lines, is an exception: saving it from the rich text view breaks those fields, so edit it in the raw view.

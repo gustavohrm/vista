@@ -13,7 +13,7 @@ O Vista trabalha em pastas que você já tem. Ele não tem conta, nem banco de d
 O Vista lê só as pastas que você escolhe, e tudo o que há dentro delas.
 
 - **No Chrome e no Edge**, o navegador pede que você permita o acesso a cada pasta. O Vista primeiro pede para ver a pasta, e pede para editar arquivos na primeira vez que você salva.
-- **No app para desktop**, escolher uma pasta no seletor do sistema dá ao Vista acesso a ela. O app mantém esse acesso para as pastas que você escolheu, para poder reabri-las depois de reiniciar, e não tem acesso a mais nada no seu computador.
+- **No app para desktop**, escolher uma pasta no seletor do sistema dá ao Vista acesso a ela. O app mantém esse acesso para as pastas que você escolheu, para poder reabri-las depois de reiniciar, e não tem acesso a mais nada no seu computador além da pasta onde guarda as próprias configurações.
 - **Em outros navegadores**, você entrega ao Vista uma cópia dos arquivos da pasta, que ele mantém na página até você fechá-la.
 
 O Vista lê um arquivo para mostrá-lo, e lê todos os arquivos Markdown, CSV e de texto simples do espaço de trabalho para pesquisá-los. O que a pesquisa aprende fica só na memória e some quando o Vista fecha.
@@ -27,12 +27,13 @@ O Vista só altera seus arquivos quando você pede:
 - **Salvar** grava o arquivo que você salva. Nada é salvo automaticamente.
 - **Substituir tudo**, na pesquisa, grava cada arquivo que altera, depois que você confirma.
 - **Novo arquivo**, **Nova pasta**, **Renomear** e **Excluir**, no explorador, fazem o que dizem. A exclusão é permanente; nada vai para a lixeira do sistema.
+- **Os detalhes de um espaço de trabalho** guardados na pasta são gravados em `.vista/workspace.json`, na primeira pasta do espaço de trabalho. O Vista regrava esse arquivo sempre que você muda o espaço de trabalho, como o nome ou as pastas dele. [Espaços de trabalho](/pt-BR/docs/workspaces/) descreve essa opção.
 
-Antes de gravar sobre um arquivo, o Vista verifica se outro programa o alterou depois que o Vista o leu, e, se sim, pergunta antes.
+Antes de gravar sobre qualquer outro arquivo, o Vista verifica se outro programa o alterou depois que o Vista o leu, e, se sim, pergunta antes.
 
 ### Como um salvamento grava um arquivo
 
-Um salvamento só substitui o arquivo quando a nova versão está completa, então uma falha ou um disco cheio deixa a versão antiga intacta.
+Um salvamento só substitui o arquivo quando a nova versão está completa, então uma falha ou um disco cheio deixa a versão antiga intacta. A única exceção é um arquivo que é um link simbólico, no app para desktop: o Vista grava pelo link no arquivo para o qual ele aponta, no próprio lugar, então uma falha ou um disco cheio durante o salvamento pode deixar esse arquivo incompleto.
 
 - **O app para desktop** grava a nova versão em um arquivo temporário ao lado do original, com o nome dele acrescido de `.vista-save-` e um código, e depois o põe no lugar do original. O arquivo temporário é removido se isso falhar. Como o arquivo salvo é um arquivo novo, no Windows, as permissões definidas nesse arquivo específico, e não na pasta dele, não são mantidas.
 - **O Chrome e o Edge** gravam a nova versão por meio do navegador, que a põe no lugar quando a gravação termina.
@@ -69,6 +70,6 @@ O app para desktop não faz nenhuma outra requisição de rede.
 
 O Vista não tem formato próprio. Uma nota Markdown é um arquivo `.md`, uma tabela é um arquivo `.csv` e um arquivo de texto é um arquivo `.txt`, nas pastas onde você os guarda. Qualquer outro programa pode abri-los, editá-los, sincronizá-los ou fazer backup deles enquanto o Vista está aberto ou depois que você parar de usá-lo. Quando outro programa altera um arquivo que você tem aberto, o Vista detecta a mudança, como descreve [Arquivos e visualizações](/pt-BR/docs/files-and-views/).
 
-O explorador oculta algumas pastas, como `.git` e `node_modules`, para manter a árvore legível. O Vista não as altera nem as remove.
+O explorador oculta algumas pastas, como `.git` e `node_modules`, para manter a árvore legível. O Vista não as altera, mas excluir uma pasta exclui tudo o que há nela, incluindo essas pastas ocultas.
 
-Um detalhe ao editar Markdown na visualização de texto formatado: salvar pode reescrever parte da formatação sem mudar o significado, como marcadores de lista escritos como `-` que viram `*`. A visualização de texto bruto mantém seus caracteres exatamente como você os digita.
+Um detalhe ao editar Markdown na visualização de texto formatado: salvar pode reescrever parte da formatação sem mudar o significado, como marcadores de lista escritos como `-` que viram `*`. A visualização de texto bruto mantém seus caracteres exatamente como você os digita. Uma nota que começa com frontmatter, campos entre linhas `---`, é uma exceção: salvá-la no texto formatado quebra esses campos, então edite-a na visualização de texto bruto.

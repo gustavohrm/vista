@@ -6,7 +6,7 @@ order: 1
 
 # Get started
 
-Vista opens a folder you already have and shows what is in it. Markdown files show as formatted documents, CSV files as tables, and plain text as text. Your files stay where they are, and Vista changes one only when you save it.
+Vista opens a folder you already have and shows what is in it. Markdown files show as formatted documents, CSV files as tables, and plain text as text. Your files stay where they are, and Vista changes them only when you ask, such as when you save or confirm **Replace All** in search.
 
 ## Choose where to run Vista
 
@@ -56,7 +56,7 @@ On a narrow window, the explorer becomes a panel over the document. Open it from
 
 Vista saves only when you ask. Press `Ctrl + S`, or choose **Save** in the command list, to write the active tab to its file. **Save All** saves every tab with changes.
 
-Nothing is saved in the background. If you close a tab, switch workspaces, or close the window while a tab has unsaved changes, Vista asks first, with **Save**, **Don't Save**, and **Cancel**.
+Nothing is saved in the background. If you close a tab or switch workspaces while a tab has unsaved changes, Vista asks first, with **Save**, **Don't Save**, and **Cancel**. The desktop app asks the same way when you close its window. In the browser, closing the tab or window shows the browser's own warning instead, which can only leave or stay, so save first.
 
 If another program changed the file since Vista read it, saving asks before overwriting it.
 
