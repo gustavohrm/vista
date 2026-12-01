@@ -23,7 +23,7 @@ Apariencia tiene cuatro opciones.
 - **Contraste**: **Estándar** o **Más**. **Más** refuerza el texto tenue, las líneas y los bordes.
 - **Movimiento**: **Todo**, **Reducido** o **Ninguno**. **Reducido** mantiene los fundidos y quita los movimientos como deslizar y crecer. **Ninguno** quita todas las animaciones.
 
-Contraste y Movimiento tienen cada uno un botón **Seguir el sistema**, activado de forma predeterminada, que sigue el ajuste de tu sistema operativo. Elegir una tarjeta lo desactiva. El modo de alto contraste de tu sistema siempre se aplica, diga lo que diga Contraste.
+Contraste y Movimiento tienen cada uno un botón **Seguir el sistema**, activado de forma predeterminada, que sigue el ajuste de tu sistema operativo. Muestra una marca de verificación mientras está activado. Elegir una tarjeta lo desactiva. El modo de alto contraste de tu sistema siempre se aplica, diga lo que diga Contraste.
 
 ## Idioma
 

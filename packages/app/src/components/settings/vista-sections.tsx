@@ -261,8 +261,8 @@ function PreviewChoice<T extends string>({
 }
 
 /**
- * The Match system toggle: a small filled button with an icon. It looks the same whether on or off, so
- * it reads as a button rather than a checkbox; the System badge on a card shows what the system asks for.
+ * The Match system toggle: a small filled button with an icon. Its fill is the same whether on or off, so
+ * it reads as a button rather than a checkbox; a check in place of its icon shows that it is on.
  */
 const MATCH_SYSTEM_CLASS =
   "bg-selected text-text-strong hover:bg-[color-mix(in_oklab,var(--color-selected),var(--color-text)_10%)] inline-flex h-7 flex-none cursor-pointer items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium transition-colors duration-100 outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]";
@@ -293,8 +293,14 @@ function MatchSystemToggle({
           aria-describedby={bubbleId}
           className={MATCH_SYSTEM_CLASS}
         >
-          {/* Up a pixel: centred on the text box, the monitor's stand pulls it below the capitals' middle. */}
-          <i className="ic-monitor -translate-y-px text-sm" aria-hidden="true" />
+          {/* A check while on, so the button shows that the system decides even when the card it selects is
+              the one a user could pick. It takes the monitor's place, so the button keeps its width. Up a
+              pixel: centred on the text box, the monitor's stand pulls it below the capitals' middle. */}
+          {isOn ? (
+            <i className="ic-check text-sm" aria-hidden="true" />
+          ) : (
+            <i className="ic-monitor -translate-y-px text-sm" aria-hidden="true" />
+          )}
           {t("settings.appearance.matchSystem")}
         </button>
       )}

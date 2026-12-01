@@ -23,7 +23,7 @@ Appearance has four choices.
 - **Contrast**: **Standard** or **More**. **More** makes faint text, lines, and borders stronger.
 - **Motion**: **All**, **Reduced**, or **None**. **Reduced** keeps fades and removes movement such as sliding and growing. **None** removes every animation.
 
-Contrast and Motion each have a **Match system** button, on by default, that follows your operating system's setting. Choosing a card turns it off. Your system's high-contrast mode always applies, whatever Contrast says.
+Contrast and Motion each have a **Match system** button, on by default, that follows your operating system's setting. It shows a check while it is on. Choosing a card turns it off. Your system's high-contrast mode always applies, whatever Contrast says.
 
 ## Language
 
