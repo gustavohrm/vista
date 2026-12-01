@@ -849,10 +849,13 @@ body,
   font-size: 13px;
 }
 
+/* Square corners: an editable cell never sits at the table's corner, which the row number and the
+   add-column cell hold, so a rounded focus edge only broke the grid's lines. */
 .csv-table .data-table .ipt {
   height: 2rem;
   min-height: 2rem;
   padding-block: 0;
+  border-radius: 0;
 }
 
 /* Find matches in rendered views. Text matches are painted with the CSS Custom Highlight API, so
