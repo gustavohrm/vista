@@ -54,7 +54,7 @@ Every command with its keys, which you can add, remove, and reset. [Keyboard sho
 
 ## About
 
-About shows Vista's version, its release date, and whether it is running in the browser or the desktop app. It links to these docs, the source code on GitHub, the download page, and the license. **What's New** shows the changes in this version. The [changelog](/docs/changelog/) lists every version.
+About shows Vista's version and whether it is running in the browser or the desktop app. It links to these docs, the source code on GitHub, the download page, and the license. **Changelog** shows the changes in this version. The [changelog](/docs/changelog/) lists every version.
 
 ### Updates in the desktop app
 
@@ -63,7 +63,7 @@ The desktop app has two update controls in About:
 - **Check for Updates** asks vista.coden.dev for a newer version now, and says what it found.
 - **Check at startup**, off by default, asks each time Vista starts. Until you turn it on, Vista doesn't check for updates on its own.
 
-When a check at startup finds a new version, a small **Update to** notice appears at the right end of the title bar. It doesn't interrupt your work. Choose it, or **Check for Updates**, to see the offer, then **Install and Restart** or **Later**. Vista asks about unsaved changes before it restarts. The notice's close button hides it until a newer version comes out.
+When a check at startup finds a new version, a small **Update to** notice appears at the right end of the title bar. It doesn't interrupt your work. The new version is also listed first under **Updates** in About, with its release date, a **Changelog** button for its changes, and **Install**. Choose the notice, **Install**, or **Check for Updates** to see the offer, then **Install and Restart** or **Later**. Vista asks about unsaved changes before it restarts. The notice's close button hides it until a newer version comes out.
 
 A new version installs only when you accept it, and only if its signature matches the one Vista expects.
 

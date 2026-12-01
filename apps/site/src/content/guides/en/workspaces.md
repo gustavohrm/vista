@@ -60,7 +60,7 @@ A workspace's page holds:
 - **Icon** and **Colour**. The last colour swatch opens your system's colour picker.
 - **Folders**, where you can add or remove folders.
 - **Where its details are kept**, described below.
-- **Delete Workspace…**, which makes Vista forget the workspace and its tabs. Your folders and files are not changed.
+- **Delete**, on the **Delete workspace** row, which makes Vista forget the workspace and its tabs. Your folders and files are not changed.
 
 Changes apply at once, whether or not the workspace is open.
 

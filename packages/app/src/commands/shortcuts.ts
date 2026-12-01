@@ -112,9 +112,6 @@ const BROWSER_KEYS = new Set(
   ),
 );
 
-/** The keys the browser keeps, for telling the user before they press one. */
-export const BROWSER_KEPT_SHORTCUTS = ["Mod+N", "Mod+T", "Mod+W", "Mod+Tab"] as const;
-
 /**
  * Says whether a key can be given to a command, and if not, why.
  *

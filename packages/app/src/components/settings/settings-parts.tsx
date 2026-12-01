@@ -41,11 +41,12 @@ export function SectionHeading({
 }
 
 /**
- * A heading for a group inside a section.
+ * The name of a group inside a section: a small label on the page's left edge, right above the group,
+ * with the group's own control, if it has one, at its right end.
  *
  * @param props - The heading's id, for the group it names; whether it opens the section, right under
  *   the lead, which already sets the space above it; its text; and an optional action for the group,
- *   such as an icon button that adds to it, at the row's right end.
+ *   such as a toggle, at the row's right end.
  * @returns Heading element.
  */
 export function GroupHeading({
@@ -59,37 +60,26 @@ export function GroupHeading({
   action?: ReactNode;
   children: ReactNode;
 }) {
-  const spacing = `mb-2.5 ${isFirst ? "" : "mt-8"}`;
-  const heading = (
-    <h3 id={id} className={`text-text-strong text-[13px] leading-5 font-semibold ${action ? "" : spacing}`}>
-      {children}
-    </h3>
-  );
-  if (!action) {
-    return heading;
-  }
-  // The action's box overhangs the row, so the heading's text keeps the same place as without one.
+  // As tall as an action, with or without one, so every group starts at the same distance below its label.
   return (
-    <div className={`flex h-5 items-center justify-between ${spacing}`}>
-      {heading}
+    <div className={`mb-1.5 flex min-h-7 items-center justify-between gap-3 ${isFirst ? "" : "mt-7"}`}>
+      <h3 id={id} className="text-text-muted text-xs leading-5 font-medium">
+        {children}
+      </h3>
       {action}
     </div>
   );
 }
 
 /**
- * Related rows in one hairline box, with a hairline between rows.
+ * Related rows on one filled surface, with a line between rows inset to their text, as `style.css` sets.
  *
  * @param props - The rows, and an optional label for the group.
  * @returns Group element.
  */
 export function SettingsGroup({ labelledBy, children }: { labelledBy?: string; children: ReactNode }) {
   return (
-    <div
-      role={labelledBy ? "group" : undefined}
-      aria-labelledby={labelledBy}
-      className="border-line rounded-[10px] border"
-    >
+    <div role={labelledBy ? "group" : undefined} aria-labelledby={labelledBy} className="settings-group">
       {children}
     </div>
   );
@@ -119,7 +109,7 @@ interface SettingsRowProps {
 export function SettingsRow({ label, description, htmlFor, labelId, descriptionId, children }: SettingsRowProps) {
   const labelClass = "text-text-strong block text-[13px] leading-5 font-medium";
   return (
-    <div className="border-line flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3.5 [&+&]:border-t">
+    <div className="flex min-h-12 flex-wrap items-center gap-x-6 gap-y-3 px-3.5 py-3">
       <div className="min-w-48 flex-1">
         {htmlFor ? (
           <label htmlFor={htmlFor} id={labelId} className={labelClass}>

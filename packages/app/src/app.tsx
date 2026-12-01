@@ -593,6 +593,12 @@ function AppShell({ adapter }: AppProps) {
   /** A newer version the startup check found, shown as a quiet notice until installed or dismissed. */
   const [noticedUpdate, setNoticedUpdate] = useState<AvailableUpdate | null>(null);
 
+  /**
+   * The newer version the last check found, at startup or from About, which About shows first under
+   * Updates. Unlike the notice, dismissing doesn't hide it: About is where the user goes to look.
+   */
+  const [foundUpdate, setFoundUpdate] = useState<AvailableUpdate | null>(null);
+
   // Set while an update downloads and installs, so the notice and About can't start a second one.
   const isInstallingRef = useRef(false);
 
@@ -678,6 +684,7 @@ function AppShell({ adapter }: AppProps) {
       if (isCancelled()) {
         return;
       }
+      setFoundUpdate(update);
       if (!update) {
         if (isRequested) {
           toast.show({ kind: "info", text: t("app.update.upToDate") });
@@ -3470,6 +3477,16 @@ function AppShell({ adapter }: AppProps) {
                     entry={changelogEntryFor(APP_VERSION, locale)}
                     onOpenLink={openLink}
                     onCheckForUpdates={adapter.updater ? () => checkForUpdates({ isRequested: true }) : undefined}
+                    update={
+                      foundUpdate
+                        ? {
+                            version: foundUpdate.version,
+                            date: foundUpdate.date,
+                            notes: notesFor(foundUpdate),
+                            onInstall: () => void offerUpdate(foundUpdate),
+                          }
+                        : undefined
+                    }
                     settings={settings}
                     onChange={updateSettings}
                   />

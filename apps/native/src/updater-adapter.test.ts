@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readNotesByLocale } from "./updater-adapter";
+import { readNotesByLocale, readReleaseDate } from "./updater-adapter";
 
 describe("readNotesByLocale", () => {
   it("keeps each locale's summary, trimmed", () => {
@@ -21,4 +21,17 @@ describe("readNotesByLocale", () => {
   it.each([undefined, null, "notes", ["a"], {}])("gives nothing for a manifest without summaries: %j", (value) => {
     expect(readNotesByLocale(value)).toBeUndefined();
   });
+});
+
+describe("readReleaseDate", () => {
+  it("keeps the day of the manifest's publication time", () => {
+    expect(readReleaseDate("2026-11-25T18:04:31.120Z")).toBe("2026-11-25");
+  });
+
+  it.each([undefined, null, 3, "", "soon", "2026-13-40T00:00:00Z"])(
+    "gives nothing for a date it cannot read: %j",
+    (value) => {
+      expect(readReleaseDate(value)).toBeUndefined();
+    },
+  );
 });

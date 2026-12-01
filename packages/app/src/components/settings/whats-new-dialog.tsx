@@ -46,6 +46,10 @@ interface WhatsNewDialogProps {
   entry: ChangelogEntry;
   /** Closes the dialog. Escape, a click on the backdrop, and the close button all call it. */
   onClose: () => void;
+  /** The page listing every version, linked below the entry when given. */
+  allVersionsHref?: string;
+  /** Opens a link through the host; without it, a link opens in a new browser tab. */
+  onOpenLink?: (url: string) => Promise<void>;
 }
 
 /**
@@ -56,7 +60,7 @@ interface WhatsNewDialogProps {
  * @param props - WhatsNewDialog properties.
  * @returns Modal dialog element.
  */
-export function WhatsNewDialog({ entry, onClose }: WhatsNewDialogProps) {
+export function WhatsNewDialog({ entry, onClose, allVersionsHref, onOpenLink }: WhatsNewDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
@@ -159,6 +163,23 @@ export function WhatsNewDialog({ entry, onClose }: WhatsNewDialogProps) {
             </section>
           ))}
         </div>
+        {allVersionsHref && (
+          <a
+            href={allVersionsHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(event) => {
+              if (onOpenLink) {
+                event.preventDefault();
+                void onOpenLink(allVersionsHref);
+              }
+            }}
+            className="text-text-muted hover:text-text-strong inline-flex items-center gap-1 self-start rounded-sm text-[13px] leading-5 font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+          >
+            {t("whatsNew.allVersions")}
+            <i className="ic-arrow-up-right text-xs" aria-hidden="true" />
+          </a>
+        )}
       </div>
     </dialog>
   );

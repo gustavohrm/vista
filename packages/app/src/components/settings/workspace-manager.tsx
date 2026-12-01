@@ -286,10 +286,7 @@ export function WorkspacePage({
         <SettingsGroup labelledBy={`${idPrefix}-folders`}>
           <ul>
             {folders.map((folder) => (
-              <li
-                key={folder.id}
-                className="border-line flex h-11 items-center gap-2.5 px-4 text-[13px] [&+&]:border-t"
-              >
+              <li key={folder.id} className="flex h-11 items-center gap-2.5 px-3.5 text-[13px]">
                 <i className="ic-folder text-text-faint flex-none" aria-hidden="true" />
                 <span className="text-text-strong min-w-0 flex-1 truncate">{folder.name}</span>
                 {FOLDER_STATUS_TEXT[folder.status] && (
@@ -328,7 +325,7 @@ export function WorkspacePage({
             <div
               role="radiogroup"
               aria-labelledby={`${idPrefix}-storage`}
-              className="flex flex-col gap-2.5 px-4 py-3.5"
+              className="flex flex-col gap-2.5 px-3.5 py-3"
             >
               <StorageChoice
                 name={`${idPrefix}-storage`}

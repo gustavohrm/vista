@@ -97,6 +97,21 @@ export function VistaLogo({ className, hasEntrance = true }: { className?: strin
 }
 
 /**
+ * The mark alone and still, the V with its bar, for a small tile such as About's.
+ *
+ * @param props - The class that sets its size.
+ * @returns Decorative mark element.
+ */
+export function VistaMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 79.24 64.388" aria-hidden="true" className={className ? `vista-logo ${className}` : "vista-logo"}>
+      <path className="vista-logo-ink" d={MARK_V} />
+      <path className="vista-logo-bar" d={MARK_BAR} />
+    </svg>
+  );
+}
+
+/**
  * The mark with light rising into its opening until it is the bar, holding, and fading, for a wait
  * that fills an area. It announces `label` as a status, and stays invisible for its first 300 ms, so
  * a short wait shows nothing.

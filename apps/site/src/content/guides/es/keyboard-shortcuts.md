@@ -56,13 +56,13 @@ Si la tecla pertenece a otro comando, Vista dice cuál, como en `Ctrl + G lo usa
 
 ### Quita una tecla
 
-Deja el puntero sobre la fila y elige el botón de cerrar de la tecla que quieres quitar. Un comando puede quedarse sin ninguna tecla.
+Deja el puntero sobre la tecla que quieres quitar y elige la ✕ que aparece en su lugar. Un comando puede quedarse sin ninguna tecla.
 
 ### Restablece
 
 Un comando cambiado muestra un punto y su valor predeterminado, como en `Predeterminado: Ctrl + G`. **Restablecer predeterminado**, junto a **Añadir atajo**, lo restaura. Si otro comando ha tomado mientras tanto una de sus teclas predeterminadas, Vista pregunta antes de recuperarla.
 
-**Restablecer todos los atajos**, en la parte superior de la sección, restaura todos los comandos después de que lo confirmes.
+**Restablecer todo**, en el grupo **Restablecer** al final de la sección, restaura todos los comandos después de que lo confirmes.
 
 ## Teclas que Vista rechaza
 

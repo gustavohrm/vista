@@ -95,16 +95,18 @@
       "add": "Añadir atajo",
       "addFor": "Añadir atajo a {command}",
       "press": "Pulsa un atajo…",
+      "recording": "Se guarda en cuanto lo pulsas. Esc cancela.",
       "recordFor": "Pulsa un atajo para {command}",
       "remove": "Quitar {key}",
       "resetOne": "Restablecer predeterminado",
       "resetFor": "Restablecer {command} al predeterminado",
       "resetAll": "Restablecer todos los atajos",
+      "resetAllDescription": "Cada comando vuelve a sus teclas predeterminadas, y se quitan las teclas que añadiste.",
+      "resetAllAction": "Restablecer todo",
       "resetAllConfirm": "¿Restablecer todos los atajos a sus valores predeterminados?",
       "reset": "Restablecer",
       "inUse": "{key} lo usa {command}.",
       "replace": "Reemplazar",
-      "browserKeeps": "El navegador reserva {keys} para sí mismo.",
       "refused": {
         "already": "{command} ya tiene {key}.",
         "noModifier": "{key} necesita Ctrl o Alt, o impediría escribir un carácter.",
@@ -115,14 +117,18 @@
     },
     "about": {
       "title": "Acerca de",
-      "version": "Versión {version}",
+      "heading": "Vista {version}",
       "running": "{platform, select, native {Se ejecuta en la aplicación de escritorio.} other {Se ejecuta en el navegador.}}",
-      "releasedAndRunning": "Publicado el {date}. {platform, select, native {Se ejecuta en la aplicación de escritorio.} other {Se ejecuta en el navegador.}}",
       "checkForUpdates": "Buscar actualizaciones",
       "checking": "Buscando…",
-      "whatsNew": "Novedades",
-      "showChanges": "Ver cambios",
-      "whatsNewDescription": "Los cambios de Vista {version}.",
+      "changelog": "Registro de cambios",
+      "changelogFor": "Registro de cambios de Vista {version}",
+      "updates": "Actualizaciones",
+      "update": {
+        "new": "Nueva",
+        "available": "Hay una versión más reciente lista para instalar.",
+        "install": "Instalar"
+      },
       "links": {
         "label": "Enlaces",
         "docs": "Documentación",
@@ -214,7 +220,7 @@
       "delete": {
         "label": "Eliminar espacio de trabajo",
         "description": "Vista olvida este espacio de trabajo y sus pestañas. Tus carpetas y archivos no cambian.",
-        "button": "Eliminar…"
+        "button": "Eliminar"
       }
     }
   },
@@ -798,7 +804,8 @@
   },
   "whatsNew": {
     "title": "Novedades de Vista {version}",
-    "released": "Publicado el {date}"
+    "released": "Publicado el {date}",
+    "allVersions": "Todas las versiones"
   },
   "changelog": {
     "sections": {

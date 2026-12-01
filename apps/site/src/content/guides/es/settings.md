@@ -54,7 +54,7 @@ Todos los comandos con sus teclas, que puedes añadir, quitar y restablecer. [At
 
 ## Acerca de
 
-Acerca de muestra la versión de Vista, su fecha de publicación y si se está ejecutando en el navegador o en la aplicación de escritorio. Enlaza a esta documentación, al código fuente en GitHub, a la página de descarga y a la licencia. **Novedades** muestra los cambios de esta versión. El [registro de cambios](/es/docs/changelog/) muestra todas las versiones.
+Acerca de muestra la versión de Vista y si se está ejecutando en el navegador o en la aplicación de escritorio. Enlaza a esta documentación, al código fuente en GitHub, a la página de descarga y a la licencia. **Registro de cambios** muestra los cambios de esta versión. El [registro de cambios](/es/docs/changelog/) muestra todas las versiones.
 
 ### Actualizaciones en la aplicación de escritorio
 
@@ -63,7 +63,7 @@ La aplicación de escritorio tiene dos controles de actualización en Acerca de:
 - **Buscar actualizaciones** pregunta a vista.coden.dev si hay una versión más reciente en ese momento, y dice qué encontró.
 - **Buscar al iniciar**, desactivado de forma predeterminada, pregunta cada vez que Vista se inicia. Hasta que lo activas, Vista no busca actualizaciones por su cuenta.
 
-Cuando una búsqueda al iniciar encuentra una versión nueva, aparece un pequeño aviso **Actualizar a** al final derecho de la barra de título. No interrumpe tu trabajo. Elígelo, o elige **Buscar actualizaciones**, para ver la oferta, y luego **Instalar y reiniciar** o **Más tarde**. Vista pregunta por los cambios sin guardar antes de reiniciarse. El botón de cerrar del aviso lo oculta hasta que sale una versión más reciente.
+Cuando una búsqueda al iniciar encuentra una versión nueva, aparece un pequeño aviso **Actualizar a** al final derecho de la barra de título. No interrumpe tu trabajo. La versión nueva también aparece primero en **Actualizaciones** en Acerca de, con su fecha de publicación, un botón **Registro de cambios** con sus cambios e **Instalar**. Elige el aviso, **Instalar** o **Buscar actualizaciones** para ver la oferta, y luego **Instalar y reiniciar** o **Más tarde**. Vista pregunta por los cambios sin guardar antes de reiniciarse. El botón de cerrar del aviso lo oculta hasta que sale una versión más reciente.
 
 Una versión nueva solo se instala cuando la aceptas, y solo si su firma coincide con la que Vista espera.
 

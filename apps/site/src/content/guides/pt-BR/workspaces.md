@@ -60,7 +60,7 @@ A página de um espaço de trabalho tem:
 - **Ícone** e **Cor**. A última amostra de cor abre o seletor de cores do seu sistema.
 - **Pastas**, onde você pode adicionar ou remover pastas.
 - **Onde os detalhes ficam guardados**, descrito abaixo.
-- **Excluir espaço de trabalho…**, que faz o Vista esquecer o espaço de trabalho e as abas dele. Suas pastas e arquivos não são alterados.
+- **Excluir**, na linha **Excluir espaço de trabalho**, que faz o Vista esquecer o espaço de trabalho e as abas dele. Suas pastas e arquivos não são alterados.
 
 As alterações valem na hora, com o espaço de trabalho aberto ou não.
 

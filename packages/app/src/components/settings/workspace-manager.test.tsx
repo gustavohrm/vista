@@ -102,7 +102,7 @@ describe("WorkspacePage", () => {
       act(() => vi.advanceTimersByTime(300));
       expect(screen.getByRole("status")).toHaveTextContent("Reading the workspace's details…");
 
-      fireEvent.click(screen.getByRole("button", { name: "Delete…" }));
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
       expect(props.onDelete).toHaveBeenCalledOnce();
     } finally {
       vi.useRealTimers();
@@ -136,7 +136,7 @@ describe("WorkspacePage", () => {
     expect(screen.getByRole("button", { name: "Add Folder to Workspace" })).toBeDisabled();
     expect(screen.queryByRole("radio", { name: "On this device" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Delete…" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
     expect(props.onDelete).toHaveBeenCalledOnce();
   });
 
