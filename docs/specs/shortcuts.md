@@ -42,7 +42,7 @@ A command's default keys are the ones other editors and browsers use for it, so 
 | Command           | Desktop                       | Browser        |
 | ----------------- | ----------------------------- | -------------- |
 | Open Folder…      | `Mod+O`                       | `Mod+O`        |
-| New File          | `Mod+N`                       | `Alt+N`        |
+| New File          | `Mod+N`                       | none           |
 | Save              | `Mod+S`                       | `Mod+S`        |
 | Close Tab         | `Mod+W`                       | `Alt+W`        |
 | Close All Tabs    | `Mod+Shift+W`                 | `Alt+Shift+W`  |
@@ -64,6 +64,7 @@ A command's default keys are the ones other editors and browsers use for it, so 
 
 - **Explorer** takes `Mod+Shift+E`, VS Code's key for showing it, not `Mod+B`, which is Bold in the rendered Markdown editor.
 - **Raw Text** takes `Mod+/`, Typora's key for its source view. The raw editor's own `Mod+/`, which wraps a line in an HTML comment, yields to it, as every command's key does.
+- **New File** has no key in the browser, since the browser keeps `Ctrl+N` for a new window, and `Alt+N` is `Option+N` on a Mac, which starts the tilde of `ñ`, `ã`, and `õ` on a US keyboard, so it would stop those letters being typed in the web app.
 - **Move Tab Left** and **Move Tab Right** have no key in the browser, since `Ctrl+Shift+PageUp` and `Ctrl+Shift+PageDown` move the browser's own tabs and `Alt` with them has no meaning other apps share.
 - **Save All** has none: `Ctrl+Alt+S` is refused, as [Keys that are refused](#keys-that-are-refused) describes, and `Ctrl+Shift+S` is Save As in other apps.
 

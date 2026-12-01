@@ -13,7 +13,7 @@ A cualquier comando de Vista se le pueden asignar teclas, incluidos los muchos q
 | Comando                      | Teclas                                                                                               |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Abrir carpeta…               | `Ctrl + O`                                                                                           |
-| Nuevo archivo                | `Ctrl + N` en la aplicación de escritorio, `Alt + N` en el navegador                                 |
+| Nuevo archivo                | `Ctrl + N` en la aplicación de escritorio, ninguna en el navegador                                   |
 | Guardar                      | `Ctrl + S`                                                                                           |
 | Cerrar pestaña               | `Ctrl + W` en la aplicación de escritorio, `Alt + W` en el navegador                                 |
 | Cerrar todas las pestañas    | `Ctrl + Shift + W` en la aplicación de escritorio, `Alt + Shift + W` en el navegador                 |

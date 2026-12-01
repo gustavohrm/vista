@@ -2762,8 +2762,9 @@ function AppShell({ adapter }: AppProps) {
         id: "file.newFile",
         category: "File",
         label: t("commands.file.newFile"),
-        // Browsers keep Ctrl+N for a new window, so the web host uses Alt+N, as Close Tab uses Alt+W.
-        shortcuts: [isNative ? "Mod+N" : "Alt+N"],
+        // Browsers keep Ctrl+N for a new window, and Alt+N is Option+N on a Mac, which types the
+        // tilde of ñ and ã, so the web host has no default.
+        ...(isNative ? { shortcuts: ["Mod+N"] } : {}),
         isEnabled: !isPromptingForUnsavedChanges && hasReadyFolder,
         run: () => requestNewEntry("file"),
       },

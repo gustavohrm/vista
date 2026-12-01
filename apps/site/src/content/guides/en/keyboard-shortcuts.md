@@ -13,7 +13,7 @@ Every command in Vista can be given keys, including the many that have none by d
 | Command           | Keys                                                                                    |
 | ----------------- | --------------------------------------------------------------------------------------- |
 | Open Folder…      | `Ctrl + O`                                                                              |
-| New File          | `Ctrl + N` in the desktop app, `Alt + N` in the browser                                 |
+| New File          | `Ctrl + N` in the desktop app, none in the browser                                      |
 | Save              | `Ctrl + S`                                                                              |
 | Close Tab         | `Ctrl + W` in the desktop app, `Alt + W` in the browser                                 |
 | Close All Tabs    | `Ctrl + Shift + W` in the desktop app, `Alt + Shift + W` in the browser                 |

@@ -13,7 +13,7 @@ Todo comando do Vista pode receber teclas, inclusive os muitos que não têm nen
 | Comando                   | Teclas                                                                                 |
 | ------------------------- | -------------------------------------------------------------------------------------- |
 | Abrir pasta…              | `Ctrl + O`                                                                             |
-| Novo arquivo              | `Ctrl + N` no app para desktop, `Alt + N` no navegador                                 |
+| Novo arquivo              | `Ctrl + N` no app para desktop, nenhuma no navegador                                   |
 | Salvar                    | `Ctrl + S`                                                                             |
 | Fechar aba                | `Ctrl + W` no app para desktop, `Alt + W` no navegador                                 |
 | Fechar todas as abas      | `Ctrl + Shift + W` no app para desktop, `Alt + Shift + W` no navegador                 |

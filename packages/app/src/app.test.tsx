@@ -5085,7 +5085,7 @@ describe("App", () => {
 
     it.each([
       ["native", "Ctrl + N", "Ctrl + Tab", "Ctrl + Shift + PageDown"],
-      ["web", "Alt + N", "Alt + PageDown", "None"],
+      ["web", "None", "Alt + PageDown", "None"],
     ] as const)(
       "gives the %s host the keys other apps use, where it can have them",
       async (platform, newFile, nextTab, moveRight) => {
