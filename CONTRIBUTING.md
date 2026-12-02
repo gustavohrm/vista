@@ -185,7 +185,7 @@ Releasing is a maintainer action, and it is separate from merging. Merging chang
 
 Vista is an end-user application, not a set of published npm packages. A release is a tag named `v` followed by the version, such as `v0.0.1`.
 
-- **Web App**: the web app (`apps/web`) is a Cloudflare Worker, deployed by the release workflow when a version tag is pushed, as [CI](docs/ci.md#releases) describes. `pnpm deploy:web` builds the web host and runs `wrangler deploy`; `pnpm --filter=@vista/web deploy:check` runs the same build with `--dry-run`.
+- **Web App**: the web app (`apps/web`) is a Cloudflare Worker, deployed by the release workflow when a version tag is pushed, as [CI](docs/ci.md#releases) describes. `pnpm deploy:web` builds the public site (`apps/site`) and the web host and runs `wrangler deploy`, so the landing page and docs at `/` and `/docs/` ship with the app; `pnpm --filter=@vista/web deploy:check` runs the same build with `--dry-run`.
 - **Desktop and Mobile App**: The native app (`apps/native`) produces desktop installers and mobile packages via Tauri (`build:desktop`, `build:android`, `build:ios`). The release workflow builds, signs for the updater, and publishes the Windows and Linux installers, as [CI](docs/ci.md#releases) describes. Mobile packages are built by hand and not released. App-store distribution and operating-system code signing are not set up.
 
 Pushing a release tag, deploying, and publishing a release are outward-facing actions. An agent asks first and never does any of them on its own initiative.
