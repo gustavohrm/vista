@@ -284,10 +284,15 @@ export function MarkdownEditor({ content, onChange, onReady, loadImage, showFron
   const frontMatterRef = useRef(note?.block ?? "");
 
   useEffect(() => {
-    const root = rootRef.current;
-    if (!root) {
+    const host = rootRef.current;
+    if (!host) {
       return;
     }
+    // Each editor gets its own element, removed as soon as the editor goes: creating and destroying
+    // an editor both take a moment, so an editor being replaced, such as on a tab switch or by
+    // StrictMode's second mount, would otherwise show beside the new one until it is gone.
+    const root = document.createElement("div");
+    host.append(root);
 
     const imageLoader = createImageLoader(() => loadImageRef.current);
     const editor = Editor.make()
@@ -325,6 +330,7 @@ export function MarkdownEditor({ content, onChange, onReady, loadImage, showFron
 
     return () => {
       isMounted = false;
+      root.remove();
       imageLoader.dispose();
       const destroyEditor = async () => {
         try {
