@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, type KeyboardEvent, type RefObject } from "react";
+import { flushSync } from "react-dom";
 
 import { parseCsv, serializeCsv } from "../../domain/csv";
 import { t } from "../../i18n";
 import { useReducedMotion } from "../../theme/appearance";
 import { useReorderDrag } from "../use-reorder-drag";
+import type { RenderedTextEditor } from "./dom-find";
 
 /** Body rows run down the table; each row carries its index among the records. */
 const ROW_DRAG_OPTIONS = { axis: "y", itemAttribute: "data-row-key" } as const;
@@ -13,6 +15,8 @@ interface CsvTableEditorProps {
   content: string;
   /** Callback fired whenever a cell or structure edit changes the CSV text. */
   onChange: (newContent: string) => void;
+  /** Set to the table while it is shown, so the find bar can replace cell values. */
+  textEditorRef?: RefObject<RenderedTextEditor | null>;
 }
 
 /**
@@ -24,7 +28,7 @@ interface CsvTableEditorProps {
  * @param props - CsvTableEditor properties.
  * @returns Tabular CSV editing interface.
  */
-export function CsvTableEditor({ content, onChange }: CsvTableEditorProps) {
+export function CsvTableEditor({ content, onChange, textEditorRef }: CsvTableEditorProps) {
   const document = useMemo(() => parseCsv(content), [content]);
   const { rows } = document;
   const columnCount = useMemo(() => rows.reduce((max, row) => Math.max(max, row.length), 1), [rows]);
@@ -58,6 +62,42 @@ export function CsvTableEditor({ content, onChange }: CsvTableEditorProps) {
   }, [rows, columnCount, write]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+  const latestRef = useRef({ rows, write });
+  latestRef.current = { rows, write };
+
+  // A replace changes the cells it names, header included, as one write. The table shows it before
+  // the find bar looks for matches again, so the next match is found in the new values.
+  useEffect(() => {
+    if (!textEditorRef) {
+      return;
+    }
+    const cellOf = (field: HTMLElement) => field.dataset.cell?.split(":").map(Number);
+    const handle: RenderedTextEditor = {
+      canReplace: (match) => "field" in match && cellOf(match.field) !== undefined,
+      replace: (edits) => {
+        const { rows: current, write: writeRows } = latestRef.current;
+        const nextRows = current.map((row) => [...row]);
+        for (const { match, text } of edits) {
+          const [rowIndex, colIndex] = "field" in match ? (cellOf(match.field) ?? []) : [];
+          const row = rowIndex === undefined ? undefined : nextRows[rowIndex];
+          if (!row || colIndex === undefined) {
+            continue;
+          }
+          while (row.length <= colIndex) {
+            row.push("");
+          }
+          row[colIndex] = text;
+        }
+        flushSync(() => writeRows(nextRows));
+      },
+    };
+    textEditorRef.current = handle;
+    return () => {
+      if (textEditorRef.current === handle) {
+        textEditorRef.current = null;
+      }
+    };
+  }, [textEditorRef]);
   // Set when a row is moved from the keyboard, so its handle takes focus again in its new place.
   const movedRowRef = useRef<number | null>(null);
   const isReducedMotion = useReducedMotion();
@@ -123,6 +163,7 @@ export function CsvTableEditor({ content, onChange }: CsvTableEditorProps) {
                   <input
                     type="text"
                     value={header[colIndex] ?? ""}
+                    data-cell={`0:${colIndex}`}
                     aria-label={t("csv.columnName", { column: colIndex + 1 })}
                     onChange={(event) => handleCellChange(0, colIndex, event.target.value)}
                     className="ipt ghost edgeless inline-field text-text-strong font-semibold"
@@ -183,6 +224,7 @@ export function CsvTableEditor({ content, onChange }: CsvTableEditorProps) {
                       <input
                         type="text"
                         value={row[colIndex] ?? ""}
+                        data-cell={`${rowIndex}:${colIndex}`}
                         aria-label={t("csv.cell", { column: columnName(colIndex), row: rowIndex })}
                         onChange={(event) => handleCellChange(rowIndex, colIndex, event.target.value)}
                         className="ipt ghost edgeless inline-field"

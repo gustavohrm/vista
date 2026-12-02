@@ -4385,7 +4385,7 @@ describe("App", () => {
       expect(editor).toHaveFocus();
     });
 
-    it("finds text in the rendered Markdown view, without replace", async () => {
+    it("finds and replaces text in the rendered Markdown view", async () => {
       const user = userEvent.setup();
       render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
       await openFolderFromWelcome(user);
@@ -4393,11 +4393,19 @@ describe("App", () => {
       await screen.findByRole("heading", { name: "Hello Vista" });
 
       await user.keyboard("{Control>}h{/Control}");
-      await user.keyboard("notes");
-
+      await user.keyboard("vista");
       const findBar = screen.getByLabelText("Find in file");
       expect(within(findBar).getByRole("status")).toHaveTextContent("1 of 1");
-      expect(within(findBar).queryByRole("textbox", { name: "Replace" })).not.toBeInTheDocument();
+      await user.type(within(findBar).getByRole("textbox", { name: "Replace" }), "World");
+      await user.click(within(findBar).getByRole("button", { name: "Replace (Enter)" }));
+
+      expect(screen.getByRole("heading", { name: "Hello World" })).toBeInTheDocument();
+      expect(within(findBar).getByRole("status")).toHaveTextContent("No results");
+      await waitFor(() => expect(getTab("readme.md")).toHaveAccessibleName(/unsaved/i));
+      await user.click(screen.getByRole("button", { name: "Raw" }));
+      const raw = await screen.findByRole("textbox", { name: /Raw text content of readme\.md/i });
+      // The rest is the editor's own Markdown, which may space the paragraph differently.
+      expect(rawEditorText(raw)).toMatch(/^# Hello World\n+This is notes\.\n*$/);
     });
 
     it("finds text in CSV table cells", async () => {
@@ -4413,6 +4421,29 @@ describe("App", () => {
 
       expect(screen.getByDisplayValue("Bob")).toHaveAttribute("data-find-match", "current");
       expect(screen.getByDisplayValue("Alice")).not.toHaveAttribute("data-find-match");
+    });
+
+    it("replaces text in CSV table cells, header included", async () => {
+      const user = userEvent.setup();
+      render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
+      await openFolderFromWelcome(user);
+      await user.click(screen.getByText("data.csv"));
+      await user.click(screen.getByRole("button", { name: "Table" }));
+      await screen.findByDisplayValue("Alice");
+
+      await user.keyboard("{Control>}h{/Control}");
+      await user.keyboard("a");
+      const findBar = screen.getByLabelText("Find in file");
+      await user.type(within(findBar).getByRole("textbox", { name: "Replace" }), "4");
+      await user.click(within(findBar).getByRole("button", { name: "Replace (Enter)" }));
+
+      expect(screen.getByDisplayValue("N4me")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("Age")).toHaveAttribute("data-find-match", "current");
+      await user.click(within(findBar).getByRole("button", { name: "Replace all" }));
+
+      expect(screen.getByDisplayValue("4ge")).toBeInTheDocument();
+      expect(screen.getByDisplayValue("4lice")).toBeInTheDocument();
+      expect(within(findBar).getByRole("status")).toHaveTextContent("No results");
     });
   });
 

@@ -15,7 +15,7 @@ interface FindBarProps {
   targetKey: string;
   /** The document's text; matches are counted again when it changes. */
   content: string;
-  /** Whether the view can replace text. Rendered views only find. */
+  /** Whether the document can be changed: a read-only one only finds. */
   canReplace: boolean;
   mode: FindMode;
   /** Changes each time find is requested again, to move focus back to the find field. */
@@ -27,7 +27,7 @@ const EMPTY_QUERY: FindQuery = { text: "", caseSensitive: false, wholeWord: fals
 
 /**
  * Find and replace bar floating over the editor. It searches through a `FindTarget`, so the same bar
- * serves the raw editor, where CodeMirror finds and replaces, and rendered views, which only find.
+ * serves the raw editor, where CodeMirror finds and replaces, and rendered views, whose editors replace.
  * Enter and Shift+Enter move between matches, and Escape closes the bar.
  *
  * @param props - FindBar properties.
@@ -183,24 +183,19 @@ export function FindBar({ getTarget, targetKey, content, canReplace, mode, focus
               className="ipt min-w-0 flex-1 text-[13px]"
             />
           </div>
-          <button
-            type="button"
-            aria-label={t("findBar.replaceOne")}
+          {/* Under Previous and Next, so the two rows' buttons line up. */}
+          <BarButton
+            label={t("findBar.replaceOne")}
+            icon={<i className="ic-replace" aria-hidden="true" />}
             disabled={!hasMatches}
             onClick={() => run((target) => target.replace(replacement))}
-            className="btn ghost sm ml-0.5 font-normal [--ui-radius:4px]"
-          >
-            {t("findBar.replace")}
-          </button>
-          <button
-            type="button"
-            aria-label={t("findBar.replaceAll")}
+          />
+          <BarButton
+            label={t("findBar.replaceAll")}
+            icon={<i className="ic-replace-all" aria-hidden="true" />}
             disabled={!hasMatches}
             onClick={() => run((target) => target.replaceAll(replacement))}
-            className="btn ghost sm font-normal [--ui-radius:4px]"
-          >
-            {t("findBar.all")}
-          </button>
+          />
         </div>
       )}
     </search>

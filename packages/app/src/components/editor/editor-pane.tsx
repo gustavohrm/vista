@@ -6,7 +6,7 @@ import { t } from "../../i18n";
 import type { OpenDocument } from "../../state/documents";
 import { Menu, type MenuEntry } from "../menu/menu";
 import { CsvTableEditor } from "./csv-table-editor";
-import { createDomFindTarget } from "./dom-find";
+import { createDomFindTarget, type RenderedTextEditor } from "./dom-find";
 import { FindBar, type FindMode } from "./find-bar";
 import type { FindTarget } from "./find-target";
 import { MarkdownEditor } from "./markdown-editor";
@@ -72,7 +72,16 @@ export function EditorPane({
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
   const rawFindTargetRef = useRef<FindTarget>(null);
   const renderedViewRef = useRef<HTMLDivElement>(null);
-  const renderedFindTarget = useMemo(() => createDomFindTarget(() => renderedViewRef.current), []);
+  // The rendered view's editor, set by the Markdown editor or the CSV table while it is shown.
+  const renderedEditorRef = useRef<RenderedTextEditor>(null);
+  const renderedFindTarget = useMemo(
+    () =>
+      createDomFindTarget(
+        () => renderedViewRef.current,
+        () => renderedEditorRef.current,
+      ),
+    [],
+  );
   // The Markdown editor renders its text after mounting; counting each render lets an open find bar search again.
   const [markdownRenders, setMarkdownRenders] = useState(0);
   const enriched = doc?.viewMode === "enriched" ? getViewer(doc.extension).enriched : undefined;
@@ -113,7 +122,7 @@ export function EditorPane({
             getTarget={getFindTarget}
             targetKey={`${doc.key}:${isRawShown ? "raw" : `rendered:${markdownRenders}`}`}
             content={doc.content}
-            canReplace={isRawShown && !doc.isReadOnly}
+            canReplace={!doc.isReadOnly}
             mode={find.mode}
             focusRequest={find.focusRequest}
             onClose={onFindClose}
@@ -146,11 +155,17 @@ export function EditorPane({
                 onReady={() => setMarkdownRenders((count) => count + 1)}
                 loadImage={loadImage}
                 showFrontMatter={showFrontMatter}
+                textEditorRef={renderedEditorRef}
               />
             ) : (
               // One table per tab: a row drag lands its move after the row slides into place, and a table
               // shared between tabs would make that move in whichever tab shows by then.
-              <CsvTableEditor key={doc.key} content={doc.content} onChange={onContentChange} />
+              <CsvTableEditor
+                key={doc.key}
+                content={doc.content}
+                onChange={onContentChange}
+                textEditorRef={renderedEditorRef}
+              />
             )}
           </div>
         )}

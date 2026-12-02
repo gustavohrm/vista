@@ -1,12 +1,13 @@
-import { defaultValueCtx, Editor, editorViewOptionsCtx, nodeViewCtx, rootCtx } from "@milkdown/core";
+import { defaultValueCtx, Editor, editorViewCtx, editorViewOptionsCtx, nodeViewCtx, rootCtx } from "@milkdown/core";
 import { history } from "@milkdown/plugin-history";
 import { listener, listenerCtx } from "@milkdown/plugin-listener";
 import { commonmark } from "@milkdown/preset-commonmark";
 import { gfm } from "@milkdown/preset-gfm";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { splitFrontMatter, type SplitNote } from "../../domain/search/front-matter";
 import { t, useLocale } from "../../i18n";
+import type { DomMatch, RenderedTextEditor } from "./dom-find";
 
 interface MarkdownEditorProps {
   /** Markdown content used to seed the editor when it mounts. */
@@ -26,6 +27,8 @@ interface MarkdownEditorProps {
    * kept out of the editor and written back as it was. Shown by default.
    */
   showFrontMatter?: boolean;
+  /** Set to the editor once it has rendered the document, so the find bar can replace text in it. */
+  textEditorRef?: RefObject<RenderedTextEditor | null>;
 }
 
 /*
@@ -258,6 +261,58 @@ function createImageView(initialNode: ProseNode, loader: ImageLoader): ProseNode
 }
 
 /**
+ * Lets the find bar replace text in the editor. A match is replaced only where the document holds
+ * the text shown, so text the view adds, such as a note's properties or an image's name, is left
+ * alone. Every replacement is one transaction, so one Undo takes it back, and each keeps the
+ * formatting of the text it replaces.
+ *
+ * @param getView - Returns the editor's view.
+ * @returns The editor, as the find bar uses it.
+ */
+function createTextEditor(getView: () => ProseEditorView): RenderedTextEditor {
+  const locate = (view: ProseEditorView, match: DomMatch): { from: number; to: number } | null => {
+    if (!("range" in match) || !view.dom.contains(match.range.startContainer)) {
+      return null;
+    }
+    const { range } = match;
+    try {
+      const from = view.posAtDOM(range.startContainer, range.startOffset);
+      const to = view.posAtDOM(range.endContainer, range.endOffset);
+      return view.state.doc.textBetween(from, to) === range.toString() ? { from, to } : null;
+    } catch {
+      // A node ProseMirror doesn't describe, such as one a node view drew.
+      return null;
+    }
+  };
+  return {
+    canReplace: (match) => locate(getView(), match) !== null,
+    replace: (edits) => {
+      const view = getView();
+      // Every position is read before the document changes; the last goes first, so the others hold.
+      const spans = edits
+        .flatMap(({ match, text }) => {
+          const at = locate(view, match);
+          return at ? [{ ...at, text }] : [];
+        })
+        .sort((a, b) => b.from - a.from);
+      if (spans.length === 0) {
+        return;
+      }
+      const { tr } = view.state;
+      for (const { from, to, text } of spans) {
+        // An empty replacement deletes only the match's text; `insertText` would delete the whole range's structure.
+        if (text === "") {
+          tr.delete(from, to);
+        } else {
+          tr.insertText(text, from, to);
+        }
+      }
+      view.dispatch(tr.scrollIntoView());
+    },
+  };
+}
+
+/**
  * WYSIWYG Markdown editor backed by Milkdown, rendering and editing formatted content in place.
  *
  * The editor owns its document once mounted: `content` only seeds the initial value, and edits
@@ -268,7 +323,14 @@ function createImageView(initialNode: ProseNode, loader: ImageLoader): ProseNode
  * @param props - MarkdownEditor properties.
  * @returns Editable rendered Markdown surface.
  */
-export function MarkdownEditor({ content, onChange, onReady, loadImage, showFrontMatter = true }: MarkdownEditorProps) {
+export function MarkdownEditor({
+  content,
+  onChange,
+  onReady,
+  loadImage,
+  showFrontMatter = true,
+  textEditorRef,
+}: MarkdownEditorProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -311,10 +373,14 @@ export function MarkdownEditor({ content, onChange, onReady, loadImage, showFron
       .use(listener);
 
     let isMounted = true;
+    const textEditor = createTextEditor(() => editor.action((ctx) => ctx.get(editorViewCtx)));
     const createEditor = async () => {
       try {
         await editor.create();
         if (isMounted) {
+          if (textEditorRef) {
+            textEditorRef.current = textEditor;
+          }
           onReadyRef.current?.();
         }
       } catch (error) {
@@ -325,6 +391,9 @@ export function MarkdownEditor({ content, onChange, onReady, loadImage, showFron
 
     return () => {
       isMounted = false;
+      if (textEditorRef?.current === textEditor) {
+        textEditorRef.current = null;
+      }
       imageLoader.dispose();
       const destroyEditor = async () => {
         try {
@@ -338,6 +407,7 @@ export function MarkdownEditor({ content, onChange, onReady, loadImage, showFron
     };
     // Intentionally runs once per mount: `content` only seeds the initial document, and the
     // parent remounts this component (via `key`) when a different document should be shown.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the ref object is the parent's, stable for the editor's life
   }, []);
 
   // The editor writes these names into its DOM itself, so a language change rewrites them there.

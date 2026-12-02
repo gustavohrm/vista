@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-12-01
+last_updated: 2026-12-02
 scope: Workspaces of one or more local folders, the application shell, file tree representation, document view modes, and persistence across hosts.
 ---
 
@@ -234,8 +234,10 @@ The Files section holds **Largest file to open (MB)**, the size limit [Opening a
 
 `Ctrl+F` opens the find bar over the editor, and `Ctrl+H` opens it with the replace row. The Find button in the tabs row opens it too. Typing searches as you go, and the bar shows the position, such as `3 of 12`, or `No results`, or `Invalid regex`. Enter and Shift+Enter move to the next and previous match, wrapping around, and Escape closes the bar and returns focus to the document. Match case, whole word, and regular expression toggles start off each time and are not remembered.
 
+- **Replace buttons.** The replace row's two actions are icon buttons with tooltips, **Replace (Enter)** and **Replace all**, matching the bar's other actions. They are disabled while nothing matches, and the row is hidden for a read-only file.
 - **Raw view.** The bar drives CodeMirror's search, so matches are highlighted in the text and the current one is selected. Replace changes the current match and moves to the next one; Replace all changes every match as one undoable edit. The search follows the active tab, so switching tabs with the bar open searches the new tab.
-- **Rendered views.** Find works, but replace is hidden, since the rendered text is not the file's text. In the Markdown view, matches are highlighted in place with the CSS Custom Highlight API, which leaves the editor's DOM untouched; browsers without it still count and scroll to matches but do not highlight them. A match must lie within one run of text, so a phrase that crosses formatting, such as `**bold** text`, is not found. In the CSV table, the cells whose value matches are marked, and the current one scrolls into view.
+- **Rendered views.** In the Markdown view, matches are highlighted in place with the CSS Custom Highlight API, which leaves the editor's DOM untouched; browsers without it still count and scroll to matches but do not highlight them. A match must lie within one run of text, so a phrase that crosses formatting, such as `**bold** text`, is not found. In the CSV table, the cells whose value matches are marked, and the current one scrolls into view.
+- **Replacing in rendered views.** Replace changes the shown text through the editor, as typing there would, so the file's Markdown or CSV is rewritten to match and the tab becomes unsaved. In the Markdown view, a replacement keeps the formatting around the match, such as bold, and Replace all is one undoable change. A note's [properties](#front-matter) are shown but are not the note's text, so their matches are found but passed over by Replace and Replace all. In the CSV table, a cell counts as one match however often its value matches, and replacing it changes every match in that cell, header cells included; Replace all is one change to the table. Hiding replace in these views was the earlier choice, on the ground that the shown text is not the file's text; it was reversed because the editor makes the change, so the file stays consistent with what is shown.
 
 ### Start screen
 
@@ -317,7 +319,7 @@ A command chosen in the palette or a menu runs after focus is back where it was,
 
 This is how native menus behave. Highlighting the first item on every open, and keeping the last hovered item lit after the pointer left, were rejected because they show a pointer user a choice they had not made.
 
-Right-clicking opens a menu built the same way. The explorer's menu is described in [File and folder management](#file-and-folder-management), and the tab menu in [Tabs](#tabs). In the editors it offers Cut, Copy, Paste, Select All, and Find, plus Replace and Go to Line in the raw view. Shift+right-click keeps the browser's own menu, for spelling suggestions.
+Right-clicking opens a menu built the same way. The explorer's menu is described in [File and folder management](#file-and-folder-management), and the tab menu in [Tabs](#tabs). In the editors it offers Cut, Copy, Paste, Select All, and Find, and Replace, plus Go to Line in the raw view. Shift+right-click keeps the browser's own menu, for spelling suggestions.
 
 ### Tabs
 
