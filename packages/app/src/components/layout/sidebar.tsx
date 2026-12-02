@@ -906,6 +906,9 @@ function TreeNode({ node, siblings, level, tree }: TreeNodeProps) {
   const rowPaddingLeft = level * TREE_INDENT_PX + TREE_ROW_INSET_PX;
 
   const isRenaming = tree.renamingPath === node.path;
+  // A double-click renames, as in a desktop file manager; its first click has already opened the
+  // file or toggled the folder.
+  const handleRowDoubleClick = () => tree.onStartRename(node.path);
   // F2 renames and Delete deletes the focused row, as in a desktop file manager.
   const handleRowKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
@@ -960,7 +963,13 @@ function TreeNode({ node, siblings, level, tree }: TreeNodeProps) {
             <button
               type="button"
               aria-expanded={!isCollapsed}
-              onClick={() => tree.onToggleCollapse(node.path)}
+              onClick={(event) => {
+                // A double-click's second click would fold the folder back, so only its first one toggles.
+                if (event.detail < 2) {
+                  tree.onToggleCollapse(node.path);
+                }
+              }}
+              onDoubleClick={handleRowDoubleClick}
               onKeyDown={handleRowKeyDown}
               onContextMenu={(event) => {
                 event.preventDefault();
@@ -1025,6 +1034,7 @@ function TreeNode({ node, siblings, level, tree }: TreeNodeProps) {
     <button
       type="button"
       onClick={() => tree.onSelectFile(node.path)}
+      onDoubleClick={handleRowDoubleClick}
       onKeyDown={handleRowKeyDown}
       onContextMenu={(event) => {
         event.preventDefault();
