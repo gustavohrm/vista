@@ -1,12 +1,12 @@
 ---
-status: APPROVED
-last_updated: 2026-11-30
+status: IMPLEMENTED
+last_updated: 2026-12-02
 scope: Workspace search, the view behind the left rail's Search button, the readers that make each format searchable, the in-memory index, the query language and its filters, the results and how they are sorted, opened, and shown in the explorer, replace across files, the limits, and the stages it ships in.
 ---
 
 # Workspace search
 
-This document adds searching across the open workspace: inside file contents and inside what a format stores about a file, such as a Markdown note's title and tags, in one or several folders, with results that can be sorted, opened together, and browsed in the explorer. It is designed so that each format Vista opens later, such as JSON, PDF, or images, becomes searchable by adding to it, not by changing it. Sections marked **Current behavior** are facts from the code. Sections marked **Direction** are the approved design, which is not built yet.
+This document adds searching across the open workspace: inside file contents and inside what a format stores about a file, such as a Markdown note's title and tags, in one or several folders, with results that can be sorted, opened together, and browsed in the explorer. It is designed so that each format Vista opens later, such as JSON, PDF, or images, becomes searchable by adding to it, not by changing it. Sections marked **Current behavior** are facts from the code. Sections marked **Direction** are the design: its first stage, for 0.0.4, is built, as [Stages](#stages) describes, and the later stages listed there are not.
 
 ## Current behavior
 

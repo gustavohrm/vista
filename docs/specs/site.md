@@ -1,12 +1,12 @@
 ---
-status: APPROVED
-last_updated: 2026-11-30
+status: IMPLEMENTED
+last_updated: 2026-12-02
 scope: The public site at vista.coden.dev, which holds a landing page at the root, the web app under /app, and the docs under /docs. Covers where each part lives, how the site and the app are built and deployed together, what happens to existing links and installed web apps, and the routes that stay where they are.
 ---
 
 # The site
 
-This document turns `vista.coden.dev` from the web app alone into one site in three parts: a landing page at `/`, the app at `/app/`, and articles, guides, and the full changelog at `/docs/`. It is approved and built: `apps/site` serves the landing page, a download page, the guides, the changelog, and the 404 pages in English, Brazilian Portuguese, and Spanish, with the language redirect.
+This document turns `vista.coden.dev` from the web app alone into one site in three parts: a landing page at `/`, the app at `/app/`, and articles, guides, and the full changelog at `/docs/`. It is built: `apps/site` serves the landing page, a download page, the guides, the changelog, and the 404 pages in English, Brazilian Portuguese, and Spanish, with the language redirect.
 
 ## Current behavior
 
