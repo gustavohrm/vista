@@ -89,6 +89,14 @@ const en = {
         description: "Larger files are not opened, so the editor stays responsive.",
         invalid: "Enter a whole number from {min, number} to {max, number}. The limit stays at {current, number} MB.",
       },
+      frontMatter: {
+        label: "Front matter in rich text",
+        description:
+          "The block of fields at the top of a Markdown note. Rich text never changes it; edit it in the raw view.",
+        properties: "Properties",
+        hidden: "Hidden",
+        raw: "Open raw",
+      },
     },
     shortcuts: {
       title: "Keyboard Shortcuts",
@@ -693,6 +701,7 @@ const en = {
     markNotDone: "Mark task as not done",
     image: "image",
     imageNotShown: "Image not shown: {name}",
+    properties: "Properties",
   },
   csv: {
     row: "Row",

@@ -57,7 +57,32 @@ describe("parseSettings", () => {
   it("reads the stored file size limit", () => {
     const stored = JSON.stringify({ version: 1, files: { maxOpenSizeMb: 50 } });
 
-    expect(parseSettings(stored)).toEqual({ ...DEFAULT_SETTINGS, files: { maxOpenSizeMb: 50 } });
+    expect(parseSettings(stored)).toEqual({
+      ...DEFAULT_SETTINGS,
+      files: { ...DEFAULT_SETTINGS.files, maxOpenSizeMb: 50 },
+    });
+  });
+
+  it.each(["properties", "hidden", "raw"])("reads the stored front matter display %s", (frontMatter) => {
+    const stored = JSON.stringify({ version: 1, files: { frontMatter } });
+
+    expect(parseSettings(stored).files).toEqual({ ...DEFAULT_SETTINGS.files, frontMatter });
+  });
+
+  it("shows front matter as properties when nothing or something unknown is stored", () => {
+    expect(DEFAULT_SETTINGS.files.frontMatter).toBe("properties");
+    expect(parseSettings(JSON.stringify({ version: 1, files: { frontMatter: "table" } })).files.frontMatter).toBe(
+      "properties",
+    );
+  });
+
+  it("keeps a valid front matter display when the size limit is damaged", () => {
+    const stored = JSON.stringify({ version: 1, files: { maxOpenSizeMb: "big", frontMatter: "raw" } });
+
+    expect(parseSettings(stored).files).toEqual({
+      maxOpenSizeMb: DEFAULT_SETTINGS.files.maxOpenSizeMb,
+      frontMatter: "raw",
+    });
   });
 
   it("reads the stored update setting", () => {

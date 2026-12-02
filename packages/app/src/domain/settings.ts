@@ -8,10 +8,19 @@ export interface EditorSettings {
   wordWrap: boolean;
 }
 
-/** Limits on the files Vista opens. */
+/**
+ * How a Markdown note's front matter shows: as read-only properties above the rich text, hidden from
+ * it, or by opening the note in the raw view. Rich text never rewrites it in any of them.
+ */
+export type FrontMatterDisplay = "properties" | "hidden" | "raw";
+
+export const FRONT_MATTER_DISPLAYS: readonly FrontMatterDisplay[] = ["properties", "hidden", "raw"];
+
+/** Limits on the files Vista opens, and how it shows them. */
 export interface FileSettings {
   /** Largest file Vista opens, in megabytes (1 MB = 1,048,576 bytes). A whole number in range. */
   maxOpenSizeMb: number;
+  frontMatter: FrontMatterDisplay;
 }
 
 /** When the desktop app asks for a newer version. */
@@ -62,7 +71,7 @@ export const MIN_OPEN_SIZE_MB = 1;
 export const MAX_OPEN_SIZE_MB_LIMIT = 512;
 
 /** Far above a note or a spreadsheet export, and below where the editors stop responding. */
-export const DEFAULT_FILE_SETTINGS: FileSettings = { maxOpenSizeMb: 10 };
+export const DEFAULT_FILE_SETTINGS: FileSettings = { maxOpenSizeMb: 10, frontMatter: "properties" };
 
 export const DEFAULT_UPDATE_SETTINGS: UpdateSettings = { checkAtStartup: false, dismissedVersion: null };
 
@@ -139,10 +148,14 @@ function parseEditorSettings(value: unknown): EditorSettings {
 }
 
 function parseFileSettings(value: unknown): FileSettings {
-  if (!isRecord(value) || !isValidOpenSizeMb(value.maxOpenSizeMb)) {
+  if (!isRecord(value)) {
     return DEFAULT_FILE_SETTINGS;
   }
-  return { maxOpenSizeMb: value.maxOpenSizeMb };
+  const { maxOpenSizeMb, frontMatter } = value;
+  return {
+    maxOpenSizeMb: isValidOpenSizeMb(maxOpenSizeMb) ? maxOpenSizeMb : DEFAULT_FILE_SETTINGS.maxOpenSizeMb,
+    frontMatter: FRONT_MATTER_DISPLAYS.find((display) => display === frontMatter) ?? DEFAULT_FILE_SETTINGS.frontMatter,
+  };
 }
 
 function parseUpdateSettings(value: unknown): UpdateSettings {

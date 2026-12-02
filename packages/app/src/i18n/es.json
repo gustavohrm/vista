@@ -80,6 +80,13 @@
         "label": "Archivo más grande que se abre (MB)",
         "description": "Los archivos más grandes no se abren, para que el editor siga respondiendo con fluidez.",
         "invalid": "Escribe un número entero de {min, number} a {max, number}. El límite sigue en {current, number} MB."
+      },
+      "frontMatter": {
+        "label": "Metadatos en texto enriquecido",
+        "description": "El bloque de campos al principio de una nota Markdown (front matter). El texto enriquecido nunca lo cambia; edítalo en la vista sin formato.",
+        "properties": "Propiedades",
+        "hidden": "Ocultos",
+        "raw": "Abrir sin formato"
       }
     },
     "shortcuts": {
@@ -195,7 +202,7 @@
         "rose": "Rosa"
       },
       "folders": "Carpetas",
-      "addFolder": "Agregar carpeta al espacio de trabajo",
+      "addFolder": "Añadir carpeta al espacio de trabajo",
       "folderStatus": {
         "needsAccess": "Necesita acceso",
         "notFound": "No encontrada"
@@ -429,7 +436,7 @@
   },
   "sidebar": {
     "label": "Explorador de archivos",
-    "addFolder": "Agregar carpeta al espacio de trabajo",
+    "addFolder": "Añadir carpeta al espacio de trabajo",
     "collapseAll": "Contraer todo",
     "fileActions": "Acciones del archivo",
     "removeFolder": "Quitar carpeta del espacio de trabajo",
@@ -689,14 +696,15 @@
     "markDone": "Marcar tarea como hecha",
     "markNotDone": "Marcar tarea como no hecha",
     "image": "imagen",
-    "imageNotShown": "Imagen no mostrada: {name}"
+    "imageNotShown": "Imagen no mostrada: {name}",
+    "properties": "Propiedades"
   },
   "csv": {
     "row": "Fila",
     "column": "Columna {column, number}",
     "columnName": "Nombre de la columna {column, number}",
-    "addColumn": "Agregar columna",
-    "addRow": "Agregar fila",
+    "addColumn": "Añadir columna",
+    "addRow": "Añadir fila",
     "moveRow": "Mover fila {row, number}",
     "moveRowHint": "Arrastra para mover la fila, o pulsa Shift + Up o Shift + Down",
     "cell": "{column}, fila {row, number}"

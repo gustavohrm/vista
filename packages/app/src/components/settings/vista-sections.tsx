@@ -15,6 +15,7 @@ import {
   MAX_OPEN_SIZE_MB_LIMIT,
   MIN_OPEN_SIZE_MB,
   type EditorSettings,
+  type FrontMatterDisplay,
   type Settings,
 } from "../../domain/settings";
 import { t, type Locale } from "../../i18n";
@@ -65,6 +66,12 @@ const MOTION_CARDS: readonly { value: MotionCard; label: () => string }[] = [
   { value: "all", label: () => t("settings.appearance.motion.all") },
   { value: "reduced", label: () => t("settings.appearance.motion.reduced") },
   { value: "none", label: () => t("settings.appearance.motion.none") },
+];
+
+const FRONT_MATTER_OPTIONS: readonly { value: FrontMatterDisplay; label: () => string }[] = [
+  { value: "properties", label: () => t("settings.files.frontMatter.properties") },
+  { value: "hidden", label: () => t("settings.files.frontMatter.hidden") },
+  { value: "raw", label: () => t("settings.files.frontMatter.raw") },
 ];
 
 /** Each theme's name in the interface language. */
@@ -536,7 +543,7 @@ export function EditorSection({
 }
 
 /**
- * The size limit for opening a file.
+ * The size limit for opening a file, and how a Markdown note's front matter shows.
  *
  * @param props - The settings and the way to change them.
  * @returns Section content.
@@ -544,6 +551,8 @@ export function EditorSection({
 export function FilesSection({ settings, onChange }: SettingsSectionProps) {
   const sizeId = useId();
   const sizeHintId = useId();
+  const frontMatterId = useId();
+  const frontMatterHintId = useId();
   const [sizeDraft, setSizeDraft] = useState(String(settings.files.maxOpenSizeMb));
   const isSizeValid = sizeDraft.trim() !== "" && isValidOpenSizeMb(Number(sizeDraft.trim()));
 
@@ -587,6 +596,20 @@ export function FilesSection({ settings, onChange }: SettingsSectionProps) {
               }
             }}
             className="ipt w-24 [appearance:textfield] text-[13px] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          />
+        </SettingsRow>
+        <SettingsRow
+          label={t("settings.files.frontMatter.label")}
+          labelId={frontMatterId}
+          description={t("settings.files.frontMatter.description")}
+          descriptionId={frontMatterHintId}
+        >
+          <SegmentedChoice
+            options={FRONT_MATTER_OPTIONS.map((option) => ({ value: option.value, label: option.label() }))}
+            value={settings.files.frontMatter}
+            onChange={(frontMatter) => onChange({ files: { frontMatter } })}
+            labelId={frontMatterId}
+            descriptionId={frontMatterHintId}
           />
         </SettingsRow>
       </SettingsGroup>

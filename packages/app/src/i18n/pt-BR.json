@@ -80,6 +80,13 @@
         "label": "Maior arquivo a abrir (MB)",
         "description": "Arquivos maiores não são abertos, para que o editor continue ágil.",
         "invalid": "Digite um número inteiro de {min, number} a {max, number}. O limite continua em {current, number} MB."
+      },
+      "frontMatter": {
+        "label": "Metadados no texto formatado",
+        "description": "O bloco de campos no início de uma nota Markdown (front matter). O texto formatado nunca o altera; edite-o na visualização bruta.",
+        "properties": "Propriedades",
+        "hidden": "Ocultos",
+        "raw": "Abrir bruto"
       }
     },
     "shortcuts": {
@@ -689,7 +696,8 @@
     "markDone": "Marcar tarefa como concluída",
     "markNotDone": "Marcar tarefa como não concluída",
     "image": "imagem",
-    "imageNotShown": "Imagem não exibida: {name}"
+    "imageNotShown": "Imagem não exibida: {name}",
+    "properties": "Propriedades"
   },
   "csv": {
     "row": "Linha",

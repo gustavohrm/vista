@@ -1,7 +1,6 @@
 // The folder the screenshots open, in each language: the same files the landing page shows as raw text beside
 // the rendered note, so the two always match. `apps/web/tests/screenshots/` writes them into a folder for the
 // app, and `pnpm --filter=@vista/web screenshots` retakes the shots after a change here or in the app.
-// The notes have no frontmatter until gustavohrm/vista#103 is fixed: rich text shows it as text.
 import type { SiteLocale } from "../i18n/locales";
 
 export interface DemoFolder {

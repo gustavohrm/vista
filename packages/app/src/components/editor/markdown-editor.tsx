@@ -3,8 +3,9 @@ import { history } from "@milkdown/plugin-history";
 import { listener, listenerCtx } from "@milkdown/plugin-listener";
 import { commonmark } from "@milkdown/preset-commonmark";
 import { gfm } from "@milkdown/preset-gfm";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { splitFrontMatter, type SplitNote } from "../../domain/search/front-matter";
 import { t, useLocale } from "../../i18n";
 
 interface MarkdownEditorProps {
@@ -20,6 +21,11 @@ interface MarkdownEditorProps {
    * it, images show their placeholder.
    */
   loadImage?: (src: string) => Promise<string | Blob | null>;
+  /**
+   * Whether a front matter the note starts with shows, read-only, above the text. Shown or not, it is
+   * kept out of the editor and written back as it was. Shown by default.
+   */
+  showFrontMatter?: boolean;
 }
 
 /*
@@ -262,7 +268,7 @@ function createImageView(initialNode: ProseNode, loader: ImageLoader): ProseNode
  * @param props - MarkdownEditor properties.
  * @returns Editable rendered Markdown surface.
  */
-export function MarkdownEditor({ content, onChange, onReady, loadImage }: MarkdownEditorProps) {
+export function MarkdownEditor({ content, onChange, onReady, loadImage, showFrontMatter = true }: MarkdownEditorProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -271,7 +277,11 @@ export function MarkdownEditor({ content, onChange, onReady, loadImage }: Markdo
   const loadImageRef = useRef(loadImage);
   loadImageRef.current = loadImage;
   // The editor is seeded once, on mount, so the effect below reads the content from the first render.
-  const initialContentRef = useRef(content);
+  // The commonmark parser would read front matter as a rule and a heading, and write it back as
+  // them, so the editor gets only the text after it, and every change is joined to it unchanged.
+  const [note] = useState(() => splitFrontMatter(content));
+  const initialContentRef = useRef(note ? note.body : content);
+  const frontMatterRef = useRef(note?.block ?? "");
 
   useEffect(() => {
     const root = rootRef.current;
@@ -292,7 +302,7 @@ export function MarkdownEditor({ content, onChange, onReady, loadImage }: Markdo
         const imageView: NodeViewEntry = ["image", (node) => createImageView(node, imageLoader)];
         ctx.update(nodeViewCtx, (views) => [...views, listItemView, imageView]);
         ctx.get(listenerCtx).markdownUpdated((_ctx, markdown) => {
-          onChangeRef.current(markdown);
+          onChangeRef.current(frontMatterRef.current + markdown);
         });
       })
       .use(commonmark)
@@ -348,7 +358,41 @@ export function MarkdownEditor({ content, onChange, onReady, loadImage }: Markdo
     }
   }, [locale]);
 
-  return <div ref={rootRef} className="markdown-editor h-full w-full overflow-y-auto px-8 pt-14 pb-8" />;
+  return (
+    <div className="markdown-editor h-full w-full overflow-y-auto px-8 pt-14 pb-8">
+      {note && showFrontMatter && <FrontMatterProperties note={note} />}
+      <div ref={rootRef} />
+    </div>
+  );
+}
+
+/**
+ * A note's front matter as read-only properties above its text: each key and its values, or the
+ * front matter as written when it isn't flat. It is edited in the raw view.
+ *
+ * @param props - The note's front matter.
+ * @returns Properties element.
+ */
+function FrontMatterProperties({ note }: { note: SplitNote }) {
+  return (
+    <section
+      aria-label={t("markdown.properties")}
+      className="border-line mx-auto mb-8 max-w-[700px] border-b pb-4 text-[13px] leading-5"
+    >
+      {note.entries ? (
+        <dl className="grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-6 gap-y-1">
+          {note.entries.map((entry) => (
+            <div key={entry.key} className="contents">
+              <dt className="text-text-muted truncate">{entry.key}</dt>
+              <dd className="text-text break-words">{entry.values.map((value) => value.text).join(", ")}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <pre className="text-text-muted font-mono break-words whitespace-pre-wrap">{note.source}</pre>
+      )}
+    </section>
+  );
 }
 
 function labelTaskCheckbox(checkbox: HTMLInputElement): void {

@@ -19,7 +19,7 @@ Para crear un segundo espacio de trabajo a partir de una carpeta que ya tiene un
 
 ## Añade más carpetas
 
-Un espacio de trabajo puede contener varias carpetas, como una carpeta `notes` y una carpeta `projects` guardadas en lugares distintos. Para añadir una, elige **Agregar carpeta al espacio de trabajo** en la cabecera del explorador y selecciona la carpeta. Cada carpeta aparece como su propia fila de primer nivel en el explorador.
+Un espacio de trabajo puede contener varias carpetas, como una carpeta `notes` y una carpeta `projects` guardadas en lugares distintos. Para añadir una, elige **Añadir carpeta al espacio de trabajo** en la cabecera del explorador y selecciona la carpeta. Cada carpeta aparece como su propia fila de primer nivel en el explorador.
 
 Hay algunas reglas:
 

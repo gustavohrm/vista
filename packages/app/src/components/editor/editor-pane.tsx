@@ -44,6 +44,8 @@ interface EditorPaneProps {
   contextMenuItems: readonly MenuEntry[];
   /** Loads an image a Markdown document links to; see `MarkdownEditor`. */
   loadImage?: (src: string) => Promise<string | Blob | null>;
+  /** Whether a Markdown note's front matter shows above its rich text; see `MarkdownEditor`. */
+  showFrontMatter?: boolean;
   /** Shown in place of an editor while no tab is open. */
   emptyState?: ReactNode;
 }
@@ -64,6 +66,7 @@ export function EditorPane({
   onJumpApplied,
   contextMenuItems,
   loadImage,
+  showFrontMatter,
   emptyState,
 }: EditorPaneProps) {
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
@@ -142,6 +145,7 @@ export function EditorPane({
                 onChange={onContentChange}
                 onReady={() => setMarkdownRenders((count) => count + 1)}
                 loadImage={loadImage}
+                showFrontMatter={showFrontMatter}
               />
             ) : (
               // One table per tab: a row drag lands its move after the row slides into place, and a table
