@@ -160,209 +160,213 @@
   --focus-ring: color-mix(in oklab, var(--color-primary) 64%, transparent);
 }
 
-/* Midnight: deep indigo grounds and lines, with magenta as the primary colour and cyan as the
-   selection and the find matches. */
+/* Midnight: a deep night, with near-black indigo grounds in dark and periwinkle grounds in light, a
+   vivid magenta as the primary colour, the hover and selected fills, the link underline, and the quote
+   bar, and an electric cyan as the selection, the find matches, and the dark headings. */
 .theme-midnight {
-  --color-chrome: light-dark(#eeeef8, #0b0a1f);
-  --color-frame: light-dark(#fcfcff, #13112b);
-  --color-line: light-dark(#e0dff0, #221f42);
-  --color-line-strong: light-dark(#c9c7e2, #302c57);
-  --color-hover: light-dark(rgb(30 20 90 / 5%), rgb(190 180 255 / 6.5%));
-  --color-selected: light-dark(rgb(30 20 90 / 8.5%), rgb(190 180 255 / 10.5%));
-  --color-text-muted: light-dark(#55527a, #a9a5d1);
-  --color-text-faint: light-dark(#6d6a93, #7a76a6);
-  --color-pop: light-dark(#ffffff, #1a1736);
-  --color-scrim: light-dark(rgb(10 6 40 / 30%), rgb(2 0 12 / 60%));
-  --color-selection: light-dark(#a5f3fc, #22d3ee);
-  --color-selection-text: light-dark(#0b0a1f, #051a20);
-  --color-highlight: light-dark(rgb(34 211 238 / 50%), rgb(34 211 238 / 38%));
-  --color-highlight-soft: light-dark(rgb(34 211 238 / 22%), rgb(34 211 238 / 15%));
-  --color-action: light-dark(#a21caf, #e879f9);
-  --color-action-hover: light-dark(#86198f, #f0abfc);
-  --color-action-text: light-dark(#ffffff, #1f0326);
-  --color-background: light-dark(#f6f6fc, #0b0a1f);
-  --color-foreground: light-dark(#ececf7, #13112b);
-  --color-surface: light-dark(#dcdbee, #221f42);
-  --color-border: light-dark(#9693b8, #3d3866);
-  --color-border-hover: light-dark(#56527d, #726da3);
-  --color-control-border: light-dark(#73709a, #7a75a8);
-  --color-text: light-dark(#0d0b24, #ecebfb);
-  --color-text-secondary: light-dark(#3f3b66, #b4b0db);
-  --color-text-strong: light-dark(#070616, #f5f4ff);
-  --color-text-hover: light-dark(#383460, #cfcbf0);
-  --color-text-contrast: light-dark(#f6f6fc, #0b0a1f);
-  --color-primary: light-dark(#a21caf, #e879f9);
-  --color-primary-hover: light-dark(#86198f, #f0abfc);
-  --color-primary-contrast: light-dark(#ffffff, #1f0326);
-  --color-primary-subtle: light-dark(#fae8ff, #3b0f45);
-  --color-primary-strong: light-dark(#701a75, #f5d0fe);
-  --color-tooltip: light-dark(#ffffff, #302c57);
-  --color-tooltip-contrast: light-dark(#0d0b24, #f5f4ff);
+  --color-chrome: light-dark(#d5dfff, #04001c);
+  --color-frame: light-dark(#fbfbfe, #0b012b);
+  --color-line: light-dark(#bfcdfe, #19113f);
+  --color-line-strong: light-dark(#de73bd, #a61b86);
+  --color-hover: light-dark(rgb(167 1 147 / 6.5%), rgb(255 27 206 / 7%));
+  --color-selected: light-dark(rgb(167 1 147 / 11%), rgb(255 27 206 / 11.5%));
+  --color-text-muted: light-dark(#4148b3, #b8b8d1);
+  --color-text-faint: light-dark(#b55b9a, #b25e98);
+  --color-pop: light-dark(#fefefe, #120735);
+  --color-scrim: light-dark(rgb(11 0 80 / 30%), rgb(1 0 13 / 60%));
+  --color-selection: light-dark(#2eebfc, #0becfe);
+  --color-selection-text: light-dark(#0d0833, #030521);
+  --color-highlight: light-dark(rgb(14 232 250 / 72%), rgb(11 236 254 / 50%));
+  --color-highlight-soft: light-dark(rgb(14 232 250 / 32%), rgb(11 236 254 / 22%));
+  --color-action: light-dark(#c7039f, #ff23c7);
+  --color-action-hover: light-dark(#a10181, #ff7ad2);
+  --color-action-text: light-dark(#ffffff, #07011a);
+  --color-background: light-dark(#dfe6fe, #04001c);
+  --color-foreground: light-dark(#cfdaff, #0b012b);
+  --color-surface: light-dark(#bbcafe, #19113f);
+  --color-border: light-dark(#8097f7, #312c5c);
+  --color-border-hover: light-dark(#3a49a8, #7c7ba7);
+  --color-control-border: light-dark(#596ed0, #7c7ba7);
+  --color-text: light-dark(#08003b, #f3f3fe);
+  --color-text-secondary: light-dark(#2f3293, #bebed6);
+  --color-text-strong: light-dark(#060018, #c9f5f7);
+  --color-text-hover: light-dark(#272586, #d5d5e9);
+  --color-text-contrast: light-dark(#dfe6fe, #04001c);
+  --color-primary: light-dark(#c7039f, #ff23c7);
+  --color-primary-hover: light-dark(#a10181, #ff7ad2);
+  --color-primary-contrast: light-dark(#ffffff, #07011a);
+  --color-primary-subtle: light-dark(#fee6f8, #3f0036);
+  --color-primary-strong: light-dark(#7e0064, #ffc2e9);
+  --color-tooltip: light-dark(#fefefe, #262050);
+  --color-tooltip-contrast: light-dark(#08003b, #f6f6fe);
   --focus-ring: var(--color-primary);
 }
 
-/* Ocean: blue-grey grounds and lines, with teal as the primary colour, the selection, and the find
-   matches. */
+/* Ocean: clear tropical water, with sea-blue grounds and lines, deep sea in dark and bright sky in
+   light, a saturated sea blue as the light primary colour and turquoise as the dark one, and turquoise
+   as the selection, the find matches, the headings, the link underline, and the quote bar. */
 .theme-ocean {
-  --color-chrome: light-dark(#ecf1f6, #08111c);
-  --color-frame: light-dark(#fbfdff, #0f1b29);
-  --color-line: light-dark(#dbe4ed, #1c2b3c);
-  --color-line-strong: light-dark(#c3d0dd, #2a3c50);
-  --color-hover: light-dark(rgb(16 42 72 / 5%), rgb(176 208 240 / 6.5%));
-  --color-selected: light-dark(rgb(16 42 72 / 8.5%), rgb(176 208 240 / 10.5%));
-  --color-text-muted: light-dark(#4a5d72, #9cafc3);
-  --color-text-faint: light-dark(#63768b, #6f8499);
-  --color-pop: light-dark(#ffffff, #142334);
-  --color-scrim: light-dark(rgb(4 18 36 / 30%), rgb(0 4 10 / 60%));
-  --color-selection: light-dark(#99f0de, #2dd4bf);
-  --color-selection-text: light-dark(#0a1622, #04201d);
-  --color-highlight: light-dark(rgb(45 212 191 / 55%), rgb(45 212 191 / 40%));
-  --color-highlight-soft: light-dark(rgb(45 212 191 / 24%), rgb(45 212 191 / 16%));
-  --color-action: light-dark(#0f766e, #2dd4bf);
-  --color-action-hover: light-dark(#115e59, #5eead4);
-  --color-action-text: light-dark(#ffffff, #04201d);
-  --color-background: light-dark(#f5f8fb, #08111c);
-  --color-foreground: light-dark(#eaf0f6, #0f1b29);
-  --color-surface: light-dark(#d9e3ed, #1c2b3c);
-  --color-border: light-dark(#8fa2b6, #3a4e64);
-  --color-border-hover: light-dark(#4f647b, #6a8097);
-  --color-control-border: light-dark(#6b7f94, #61778e);
-  --color-text: light-dark(#08121d, #e8f0f8);
-  --color-text-secondary: light-dark(#3a4e64, #a9bccf);
-  --color-text-strong: light-dark(#050d16, #f1f6fb);
-  --color-text-hover: light-dark(#33475d, #c7d6e5);
-  --color-text-contrast: light-dark(#f5f8fb, #08111c);
-  --color-primary: light-dark(#0f766e, #2dd4bf);
-  --color-primary-hover: light-dark(#115e59, #5eead4);
-  --color-primary-contrast: light-dark(#ffffff, #04201d);
-  --color-primary-subtle: light-dark(#ccfbf1, #0b3b3a);
-  --color-primary-strong: light-dark(#134e4a, #99f6e4);
-  --color-tooltip: light-dark(#ffffff, #2a3c50);
-  --color-tooltip-contrast: light-dark(#0a1622, #f1f6fb);
-  /* At full strength: teal at the other themes' 64% falls under 3:1 on the light frame. */
+  --color-chrome: light-dark(#d4f0fe, #001028);
+  --color-frame: light-dark(#fbfdfe, #001b39);
+  --color-line: light-dark(#bfe1f1, #002b55);
+  --color-line-strong: light-dark(#35b9c0, #067272);
+  --color-hover: light-dark(rgb(0 108 151 / 6.5%), rgb(3 181 228 / 7%));
+  --color-selected: light-dark(rgb(0 108 151 / 11%), rgb(3 181 228 / 11.5%));
+  --color-text-muted: light-dark(#155b93, #9cc1d4);
+  --color-text-faint: light-dark(#0a999f, #039a97);
+  --color-pop: light-dark(#fdfeff, #002347);
+  --color-scrim: light-dark(rgb(0 25 36 / 30%), rgb(0 0 18 / 60%));
+  --color-selection: light-dark(#67f1e9, #04e5d9);
+  --color-selection-text: light-dark(#00172d, #00151c);
+  --color-highlight: light-dark(rgb(18 239 227 / 60%), rgb(13 218 206 / 42%));
+  --color-highlight-soft: light-dark(rgb(18 239 227 / 26%), rgb(13 218 206 / 17%));
+  --color-action: light-dark(#0470a5, #02d9d1);
+  --color-action-hover: light-dark(#02578b, #63ede6);
+  --color-action-text: light-dark(#ffffff, #00151c);
+  --color-background: light-dark(#e5f6fe, #001028);
+  --color-foreground: light-dark(#cfedfb, #001b39);
+  --color-surface: light-dark(#bbdeef, #002b55);
+  --color-border: light-dark(#7ca5b8, #11477c);
+  --color-border-hover: light-dark(#315b6e, #5a83b2);
+  --color-control-border: light-dark(#537e92, #5a83b2);
+  --color-text: light-dark(#000f22, #dff4ff);
+  --color-text-secondary: light-dark(#004575, #a4c7d9);
+  --color-text-strong: light-dark(#000e15, #c1fcf7);
+  --color-text-hover: light-dark(#003a65, #c0ddeb);
+  --color-text-contrast: light-dark(#e5f6fe, #001028);
+  --color-primary: light-dark(#0470a5, #02d9d1);
+  --color-primary-hover: light-dark(#02578b, #63ede6);
+  --color-primary-contrast: light-dark(#ffffff, #00151c);
+  --color-primary-subtle: light-dark(#d1f1ff, #00343f);
+  --color-primary-strong: light-dark(#014069, #94f2eb);
+  --color-tooltip: light-dark(#fdfeff, #003b6e);
+  --color-tooltip-contrast: light-dark(#000f22, #eef9fe);
   --focus-ring: var(--color-primary);
 }
 
-/* Forest: warm earth grounds and lines, with green as the primary colour and the selection, and
-   ochre as the find matches. */
+/* Forest: a rainforest, with lush, deep green grounds and lines, a saturated leaf green as the
+   primary colour, the selection, the headings, the link underline, and the quote bar, and a gold of
+   sunlight through the canopy as the find matches. */
 .theme-forest {
-  --color-chrome: light-dark(#f1efe6, #0e120c);
-  --color-frame: light-dark(#fdfcf7, #161c14);
-  --color-line: light-dark(#e4e1d3, #242c20);
-  --color-line-strong: light-dark(#cdc8b4, #333d2d);
-  --color-hover: light-dark(rgb(48 40 16 / 5%), rgb(220 230 200 / 6%));
-  --color-selected: light-dark(rgb(48 40 16 / 8.5%), rgb(220 230 200 / 10%));
-  --color-text-muted: light-dark(#59574a, #a8ad99);
-  --color-text-faint: light-dark(#6f6c5c, #7b8170);
-  --color-pop: light-dark(#ffffff, #1c2319);
-  --color-scrim: light-dark(rgb(20 18 8 / 30%), rgb(0 2 0 / 60%));
-  --color-selection: light-dark(#c6e6b3, #86c06c);
-  --color-selection-text: light-dark(#10180c, #0b1408);
-  --color-highlight: light-dark(rgb(214 158 46 / 45%), rgb(214 158 46 / 35%));
-  --color-highlight-soft: light-dark(rgb(214 158 46 / 20%), rgb(214 158 46 / 14%));
-  --color-action: light-dark(#2f6b2a, #86c06c);
-  --color-action-hover: light-dark(#24541f, #a3d48c);
-  --color-action-text: light-dark(#ffffff, #0b1408);
-  --color-background: light-dark(#f8f6ee, #0e120c);
-  --color-foreground: light-dark(#eeebdf, #161c14);
-  --color-surface: light-dark(#e0dccb, #242c20);
-  --color-border: light-dark(#a29d86, #424d3b);
-  --color-border-hover: light-dark(#5e5a48, #758068);
-  --color-control-border: light-dark(#77735f, #6c7760);
-  --color-text: light-dark(#0a0c06, #ecefe4);
-  --color-text-secondary: light-dark(#45473a, #b3b8a4);
-  --color-text-strong: light-dark(#050602, #f4f6ee);
-  --color-text-hover: light-dark(#3d4033, #d3d8c6);
-  --color-text-contrast: light-dark(#f8f6ee, #0e120c);
-  --color-primary: light-dark(#2f6b2a, #86c06c);
-  --color-primary-hover: light-dark(#24541f, #a3d48c);
-  --color-primary-contrast: light-dark(#ffffff, #0b1408);
-  --color-primary-subtle: light-dark(#e1f0d6, #1f3a18);
-  --color-primary-strong: light-dark(#1f4a1b, #c6e6b3);
-  --color-tooltip: light-dark(#ffffff, #333d2d);
-  --color-tooltip-contrast: light-dark(#15170f, #f4f6ee);
+  --color-chrome: light-dark(#d8f4dd, #001106);
+  --color-frame: light-dark(#f8fff9, #001c0d);
+  --color-line: light-dark(#c4e5ca, #0c2e1d);
+  --color-line-strong: light-dark(#6db979, #296e38);
+  --color-hover: light-dark(rgb(0 120 53 / 6.5%), rgb(107 198 112 / 7%));
+  --color-selected: light-dark(rgb(0 120 53 / 11%), rgb(107 198 112 / 11.5%));
+  --color-text-muted: light-dark(#356447, #adc1a9);
+  --color-text-faint: light-dark(#4e9a5b, #4d9351);
+  --color-pop: light-dark(#fcfffd, #032515);
+  --color-scrim: light-dark(rgb(0 29 7 / 30%), rgb(0 1 0 / 60%));
+  --color-selection: light-dark(#a1e9a3, #61d46a);
+  --color-selection-text: light-dark(#001c0b, #001708);
+  --color-highlight: light-dark(rgb(240 193 42 / 55%), rgb(255 179 72 / 48%));
+  --color-highlight-soft: light-dark(rgb(240 193 42 / 24%), rgb(255 179 72 / 20%));
+  --color-action: light-dark(#037434, #61d46a);
+  --color-action-hover: light-dark(#005a2b, #8be78f);
+  --color-action-text: light-dark(#ffffff, #001708);
+  --color-background: light-dark(#e7f8ea, #001106);
+  --color-foreground: light-dark(#d3f0d8, #001c0d);
+  --color-surface: light-dark(#c0e2c6, #0c2e1d);
+  --color-border: light-dark(#83aa8a, #294937);
+  --color-border-hover: light-dark(#396041, #6c8877);
+  --color-control-border: light-dark(#5a8362, #6c8877);
+  --color-text: light-dark(#001406, #e8f5e5);
+  --color-text-secondary: light-dark(#224d33, #b5c7b0);
+  --color-text-strong: light-dark(#001303, #cff8cf);
+  --color-text-hover: light-dark(#174229, #cdddca);
+  --color-text-contrast: light-dark(#e7f8ea, #001106);
+  --color-primary: light-dark(#037434, #61d46a);
+  --color-primary-hover: light-dark(#005a2b, #8be78f);
+  --color-primary-contrast: light-dark(#ffffff, #001708);
+  --color-primary-subtle: light-dark(#d9f4d9, #093517);
+  --color-primary-strong: light-dark(#00441f, #b5f0b5);
+  --color-tooltip: light-dark(#fcfffd, #1d3d2b);
+  --color-tooltip-contrast: light-dark(#001406, #f1faef);
   --focus-ring: var(--color-primary);
 }
 
-/* Ember: charcoal grounds and lines, with a vivid red-orange as the primary colour, the selection,
-   and the find matches. */
+/* Ember: torchlight in an old stone ruin, with charcoal and weathered stone grounds, lines and
+   muted text with a hint of moss, a fire red-orange as the primary colour, the selection, the link
+   underline, and the quote bar, and an amber of the flame as the find matches. */
 .theme-ember {
-  --color-chrome: light-dark(#f3f2f1, #0c0b0b);
-  --color-frame: light-dark(#fffefd, #171615);
-  --color-line: light-dark(#e7e5e3, #272524);
-  --color-line-strong: light-dark(#d3d0cd, #353230);
-  --color-hover: light-dark(rgb(30 20 15 / 4.5%), rgb(255 240 230 / 5.5%));
-  --color-selected: light-dark(rgb(30 20 15 / 7.5%), rgb(255 240 230 / 9%));
-  --color-text-muted: light-dark(#5e5a57, #a8a29e);
-  --color-text-faint: light-dark(#75706c, #7a7470);
-  --color-pop: light-dark(#ffffff, #1e1c1b);
-  --color-scrim: light-dark(rgb(10 5 0 / 28%), rgb(0 0 0 / 58%));
-  --color-selection: light-dark(#ffc9a8, #ff6a3d);
-  --color-selection-text: light-dark(#1a0a04, #1a0702);
-  --color-highlight: light-dark(rgb(255 106 61 / 40%), rgb(255 106 61 / 32%));
-  --color-highlight-soft: light-dark(rgb(255 106 61 / 18%), rgb(255 106 61 / 13%));
-  --color-action: light-dark(#c2410c, #ff6a3d);
-  --color-action-hover: light-dark(#9a3412, #ff8a63);
-  --color-action-text: light-dark(#ffffff, #1a0702);
-  --color-background: light-dark(#f9f8f7, #0c0b0b);
-  --color-foreground: light-dark(#efeeec, #171615);
-  --color-surface: light-dark(#e1dedb, #272524);
-  --color-border: light-dark(#a39d98, #45413e);
-  --color-border-hover: light-dark(#57524e, #78726e);
-  --color-control-border: light-dark(#77716c, #807a75);
-  --color-text: light-dark(#0f0d0c, #f6f3f1);
-  --color-text-secondary: light-dark(#423e3b, #b0aaa5);
-  --color-text-strong: light-dark(#090807, #fbf9f7);
-  --color-text-hover: light-dark(#3d3936, #d6d1cd);
-  --color-text-contrast: light-dark(#f9f8f7, #0c0b0b);
-  --color-primary: light-dark(#c2410c, #ff6a3d);
-  --color-primary-hover: light-dark(#9a3412, #ff8a63);
-  --color-primary-contrast: light-dark(#ffffff, #1a0702);
-  --color-primary-subtle: light-dark(#ffedd5, #3d1608);
-  --color-primary-strong: light-dark(#7c2d12, #ffc9a8);
-  --color-tooltip: light-dark(#ffffff, #353230);
-  --color-tooltip-contrast: light-dark(#0f0d0c, #fbf9f7);
+  --color-chrome: light-dark(#eaeae1, #090a05);
+  --color-frame: light-dark(#fdfdfa, #12130c);
+  --color-line: light-dark(#d9dacf, #22241c);
+  --color-line-strong: light-dark(#df8352, #9e441d);
+  --color-hover: light-dark(rgb(168 90 40 / 6.5%), rgb(241 148 79 / 7%));
+  --color-selected: light-dark(rgb(168 90 40 / 11%), rgb(241 148 79 / 11.5%));
+  --color-text-muted: light-dark(#575a4a, #babdaa);
+  --color-text-faint: light-dark(#c96736, #b76849);
+  --color-pop: light-dark(#fefefd, #1a1b14);
+  --color-scrim: light-dark(rgb(22 23 12 / 30%), rgb(1 1 0 / 60%));
+  --color-selection: light-dark(#ffbd99, #fb6c2b);
+  --color-selection-text: light-dark(#250f07, #160703);
+  --color-highlight: light-dark(rgb(255 184 72 / 55%), rgb(255 168 57 / 46%));
+  --color-highlight-soft: light-dark(rgb(255 184 72 / 24%), rgb(255 168 57 / 19%));
+  --color-action: light-dark(#c33c00, #fb6c2b);
+  --color-action-hover: light-dark(#a32600, #ff9555);
+  --color-action-text: light-dark(#ffffff, #160703);
+  --color-background: light-dark(#f1f1eb, #090a05);
+  --color-foreground: light-dark(#e6e6dc, #12130c);
+  --color-surface: light-dark(#d6d7cb, #22241c);
+  --color-border: light-dark(#9fa092, #3d3e36);
+  --color-border-hover: light-dark(#565649, #808179);
+  --color-control-border: light-dark(#78796b, #808179);
+  --color-text: light-dark(#0e0f07, #eff2e6);
+  --color-text-secondary: light-dark(#424436, #c0c3b2);
+  --color-text-strong: light-dark(#210100, #feeadb);
+  --color-text-hover: light-dark(#373a2c, #d7d9cb);
+  --color-text-contrast: light-dark(#f1f1eb, #090a05);
+  --color-primary: light-dark(#c33c00, #fb6c2b);
+  --color-primary-hover: light-dark(#a32600, #ff9555);
+  --color-primary-contrast: light-dark(#ffffff, #160703);
+  --color-primary-subtle: light-dark(#fee6d6, #421808);
+  --color-primary-strong: light-dark(#7f230b, #fbc49f);
+  --color-tooltip: light-dark(#fefefd, #31332a);
+  --color-tooltip-contrast: light-dark(#0e0f07, #f6f8ef);
   --focus-ring: var(--color-primary);
 }
 
-/* Cappuccino: cream and coffee grounds and lines, low in chroma, with a coffee brown as the
-   primary colour and a milky tan as the selection and the find matches. */
+/* Cappuccino: espresso, crema, and milk foam, with coffee-brown grounds and lines, a latte frame
+   in light, espresso ink and headings, an espresso brown as the primary colour in light and crema in
+   dark, and caramel as the selection, the find matches, the inline code, and the quote bar. */
 .theme-cappuccino {
-  --color-chrome: light-dark(#f2ede6, #14100d);
-  --color-frame: light-dark(#fcf9f4, #1d1814);
-  --color-line: light-dark(#e5ded3, #2c251f);
-  --color-line-strong: light-dark(#d2c7b8, #3a3129);
-  --color-hover: light-dark(rgb(60 40 20 / 5%), rgb(240 220 200 / 6%));
-  --color-selected: light-dark(rgb(60 40 20 / 8.5%), rgb(240 220 200 / 10%));
-  --color-text-muted: light-dark(#615548, #b0a395);
-  --color-text-faint: light-dark(#786a5c, #85786a);
-  --color-pop: light-dark(#fffdf9, #241e19);
-  --color-scrim: light-dark(rgb(30 20 10 / 30%), rgb(5 2 0 / 60%));
-  --color-selection: light-dark(#e4cfb3, #c8a983);
-  --color-selection-text: light-dark(#1e1710, #1e1710);
-  --color-highlight: light-dark(rgb(176 128 80 / 40%), rgb(200 160 120 / 32%));
-  --color-highlight-soft: light-dark(rgb(176 128 80 / 18%), rgb(200 160 120 / 13%));
-  --color-action: light-dark(#6f4e37, #d4b08c);
-  --color-action-hover: light-dark(#5a3e2b, #e2c4a4);
-  --color-action-text: light-dark(#ffffff, #1e1710);
-  --color-background: light-dark(#f7f3ed, #14100d);
-  --color-foreground: light-dark(#ece6dc, #1d1814);
-  --color-surface: light-dark(#ddd4c6, #2c251f);
-  --color-border: light-dark(#a8998a, #4a3f35);
-  --color-border-hover: light-dark(#5f5246, #7f7164);
-  --color-control-border: light-dark(#7d6e60, #87786b);
-  --color-text: light-dark(#0f0b07, #f3ece4);
-  --color-text-secondary: light-dark(#4a3f34, #bfb2a4);
-  --color-text-strong: light-dark(#080503, #faf5ef);
-  --color-text-hover: light-dark(#43382e, #ddd2c5);
-  --color-text-contrast: light-dark(#f7f3ed, #14100d);
-  --color-primary: light-dark(#6f4e37, #d4b08c);
-  --color-primary-hover: light-dark(#5a3e2b, #e2c4a4);
-  --color-primary-contrast: light-dark(#ffffff, #1e1710);
-  --color-primary-subtle: light-dark(#f0e4d6, #3a2c20);
-  --color-primary-strong: light-dark(#4a3324, #ecdcc8);
-  --color-tooltip: light-dark(#fffdf9, #3a3129);
-  --color-tooltip-contrast: light-dark(#1e1710, #faf5ef);
+  --color-chrome: light-dark(#f2dec5, #180a03);
+  --color-frame: light-dark(#fef8ef, #24140a);
+  --color-line: light-dark(#e5cdaf, #362419);
+  --color-line-strong: light-dark(#ca9159, #845830);
+  --color-hover: light-dark(rgb(185 116 46 / 12%), rgb(227 180 125 / 7%));
+  --color-selected: light-dark(rgb(185 116 46 / 11%), rgb(227 180 125 / 11.5%));
+  --color-text-muted: light-dark(#774c33, #cab79f);
+  --color-text-faint: light-dark(#b57639, #a1764b);
+  --color-pop: light-dark(#fffcf8, #2d1c11);
+  --color-scrim: light-dark(rgb(35 18 0 / 30%), rgb(3 0 0 / 60%));
+  --color-selection: light-dark(#f3bb7f, #dfb585);
+  --color-selection-text: light-dark(#260f03, #231107);
+  --color-highlight: light-dark(rgb(237 157 67 / 60%), rgb(222 159 95 / 34%));
+  --color-highlight-soft: light-dark(rgb(237 157 67 / 26%), rgb(222 159 95 / 14%));
+  --color-action: light-dark(#5f2d15, #e0b17a);
+  --color-action-hover: light-dark(#451f0e, #eeca9f);
+  --color-action-text: light-dark(#ffffff, #231107);
+  --color-background: light-dark(#f3e6d8, #180a03);
+  --color-foreground: light-dark(#efdac0, #24140a);
+  --color-surface: light-dark(#e3c9ab, #362419);
+  --color-border: light-dark(#b69975, #523f34);
+  --color-border-hover: light-dark(#6b4f2b, #8e7c72);
+  --color-control-border: light-dark(#8f714d, #8e7c72);
+  --color-text: light-dark(#1e0600, #faeede);
+  --color-text-secondary: light-dark(#5e3721, #d0bea7);
+  --color-text-strong: light-dark(#170300, #ffebd2);
+  --color-text-hover: light-dark(#522d17, #e3d5c2);
+  --color-text-contrast: light-dark(#f3e6d8, #180a03);
+  --color-primary: light-dark(#5f2d15, #e0b17a);
+  --color-primary-hover: light-dark(#451f0e, #eeca9f);
+  --color-primary-contrast: light-dark(#ffffff, #231107);
+  --color-primary-subtle: light-dark(#f9e0c5, #3b2617);
+  --color-primary-strong: light-dark(#411e0d, #f3d9ba);
+  --color-tooltip: light-dark(#fffefd, #463328);
+  --color-tooltip-contrast: light-dark(#1e0600, #fef5ea);
   --focus-ring: var(--color-primary);
 }
 

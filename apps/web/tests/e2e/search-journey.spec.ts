@@ -10,26 +10,26 @@ const FILES: Record<string, string> = {
 /**
  * Opens a folder in the File System Access mode, which Replace All needs. Automation can't drive the
  * native folder picker, so `showDirectoryPicker` hands back a folder in the origin private file system
- * instead: a real, writable directory handle, filled with `FILES` first.
+ * instead: a real, writable directory handle, filled with `FILES` before Open Folder is clicked. Filled
+ * inside the picker, those writes spent part of the 5 s the explorer check allows for opening the folder,
+ * and under load the two together ran past it (issue #127).
  */
 async function openWritableFolder(page: Page) {
-  await page.addInitScript((files) => {
-    const picker = async () => {
-      const root = await navigator.storage.getDirectory();
-      await root.removeEntry("vault", { recursive: true }).catch(() => undefined);
-      const vault = await root.getDirectoryHandle("vault", { create: true });
-      await Promise.all(
-        Object.entries(files).map(async ([name, text]) => {
-          const writable = await (await vault.getFileHandle(name, { create: true })).createWritable();
-          await writable.write(text);
-          await writable.close();
-        }),
-      );
-      return vault;
-    };
+  await page.addInitScript(() => {
+    const picker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle("vault");
     Object.defineProperty(window, "showDirectoryPicker", { value: picker, configurable: true });
-  }, FILES);
+  });
   await page.goto("/app/");
+  await page.evaluate(async (files) => {
+    const vault = await (await navigator.storage.getDirectory()).getDirectoryHandle("vault", { create: true });
+    await Promise.all(
+      Object.entries(files).map(async ([name, text]) => {
+        const writable = await (await vault.getFileHandle(name, { create: true })).createWritable();
+        await writable.write(text);
+        await writable.close();
+      }),
+    );
+  }, FILES);
   await page.getByRole("main").getByRole("button", { name: "Open Folder" }).click();
   await expect(page.getByRole("navigation", { name: "File Explorer" }).getByText("orchard.md")).toBeVisible();
 }
