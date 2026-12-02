@@ -52,11 +52,11 @@ A theme changes everything coloured in the interface: grounds, lines, text, the 
 | ---------- | ----------------------------------------------------------------------------------------------- |
 | Daylight   | Today's appearance: ink and paper with Daylight as the primary, selection, and match colour.    |
 | Neutral    | Monochrome, in the Coden style: greys only, including selection and find matches.               |
-| Midnight   | A deep night: near-black indigo grounds with vivid magenta and electric cyan accents.           |
+| Midnight   | A deep night: near-black indigo in dark, periwinkle in light, vivid magenta and electric cyan.  |
 | Ocean      | Clear tropical water: saturated sea blues and turquoise, deep sea in dark, bright sky in light. |
 | Forest     | A rainforest: lush, deep, saturated greens, with a sunlit gold for find matches.                |
 | Ember      | Torchlight in a stone ruin: charcoal and weathered stone, a hint of moss, a fire red-orange.    |
-| Cappuccino | Coffee: espresso browns, crema, and milk foam.                                                  |
+| Cappuccino | Coffee: espresso browns, crema and caramel, on a latte-foam page.                               |
 
 Cyberpunk and Tokyo were proposed as two themes and merged into Midnight, since both were bright accents on a near-black navy. The name describes colours, as every theme's does: Neon and Cyberpunk suggest glow or a futuristic look, which a theme does not change, and Tokyo suggests the Tokyo Night editor theme. Each theme's palette is Vista's own; none reproduces an existing editor theme.
 
