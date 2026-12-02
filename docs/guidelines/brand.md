@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-last_updated: 2026-11-24
+last_updated: 2026-12-02
 scope: Vista's name, brand idea, logo, wordmark, colours, and typefaces, and why each was chosen.
 ---
 
@@ -230,78 +230,78 @@ The ratios each theme's tokens reach, as painted in the browser by `apps/web/tes
 
 | Midnight                         | Light   | Dark    | Light, More | Dark, More |
 | -------------------------------- | ------- | ------- | ----------- | ---------- |
-| Text                             | 16.71:1 | 14.63:1 | 16.71:1     | 14.63:1    |
-| Muted text                       | 6.34:1  | 7.37:1  | 9.87:1      | 8.56:1     |
-| Secondary text                   | 8.98:1  | 8.34:1  | 8.98:1      | 8.34:1     |
-| Faint text                       | 4.41:1  | 4.07:1  | 8.08:1      | 7.31:1     |
-| Text on a hover or selected fill | 14.68:1 | 13.96:1 | 5.05:1      | 5.08:1     |
-| Focus ring                       | 5.49:1  | 7.47:1  | 5.49:1      | 7.47:1     |
-| Control border                   | 4.54:1  | 4.32:1  | 5.92:1      | 5.54:1     |
-| Lines                            | 1.14:1  | 1.17:1  | 3.99:1      | 4.35:1     |
-| Hover and selected fills         | 1.11:1  | 1.10:1  | 3.10:1      | 3.03:1     |
-| Primary button text              | 6.32:1  | 7.76:1  | 6.32:1      | 7.76:1     |
-| Selected text                    | 15.62:1 | 9.89:1  | 15.62:1     | 9.89:1     |
-| Text on a find match             | 13.79:1 | 6.47:1  | 13.79:1     | 6.47:1     |
+| Text                             | 15.86:1 | 16.58:1 | 15.86:1     | 16.58:1    |
+| Muted text                       | 5.98:1  | 9.40:1  | 9.41:1      | 9.40:1     |
+| Secondary text                   | 8.41:1  | 10.02:1 | 8.41:1      | 10.02:1    |
+| Faint text                       | 4.08:1  | 4.58:1  | 7.66:1      | 7.96:1     |
+| Text on a hover or selected fill | 13.45:1 | 16.11:1 | 4.70:1      | 5.47:1     |
+| Focus ring                       | 4.90:1  | 6.33:1  | 4.90:1      | 6.33:1     |
+| Control border                   | 4.43:1  | 4.87:1  | 6.02:1      | 5.88:1     |
+| Lines                            | 1.17:1  | 1.15:1  | 3.76:1      | 4.55:1     |
+| Hover and selected fills         | 1.13:1  | 1.06:1  | 3.19:1      | 3.09:1     |
+| Primary button text              | 6.05:1  | 6.37:1  | 6.05:1      | 6.37:1     |
+| Selected text                    | 13.02:1 | 13.01:1 | 13.02:1     | 13.01:1    |
+| Text on a find match             | 13.81:1 | 5.33:1  | 13.81:1     | 5.33:1     |
 
 | Ocean                            | Light   | Dark    | Light, More | Dark, More |
 | -------------------------------- | ------- | ------- | ----------- | ---------- |
-| Text                             | 16.58:1 | 13.83:1 | 16.58:1     | 13.83:1    |
-| Muted text                       | 5.96:1  | 7.07:1  | 9.58:1      | 8.26:1     |
-| Secondary text                   | 7.53:1  | 8.17:1  | 7.53:1      | 8.17:1     |
-| Faint text                       | 4.11:1  | 4.12:1  | 7.91:1      | 7.07:1     |
-| Text on a hover or selected fill | 14.62:1 | 12.71:1 | 5.14:1      | 4.84:1     |
-| Focus ring                       | 4.82:1  | 9.33:1  | 4.82:1      | 9.33:1     |
-| Control border                   | 4.05:1  | 3.75:1  | 5.79:1      | 5.56:1     |
-| Lines                            | 1.13:1  | 1.21:1  | 3.93:1      | 4.38:1     |
-| Hover and selected fills         | 1.10:1  | 1.12:1  | 3.06:1      | 3.08:1     |
-| Primary button text              | 5.47:1  | 9.18:1  | 5.47:1      | 9.18:1     |
-| Selected text                    | 13.79:1 | 9.18:1  | 13.79:1     | 9.18:1     |
-| Text on a find match             | 12.95:1 | 5.90:1  | 12.95:1     | 5.90:1     |
+| Text                             | 16.21:1 | 13.99:1 | 16.21:1     | 13.99:1    |
+| Muted text                       | 6.00:1  | 8.33:1  | 9.53:1      | 8.31:1     |
+| Secondary text                   | 8.39:1  | 8.91:1  | 8.39:1      | 8.91:1     |
+| Faint text                       | 4.06:1  | 4.10:1  | 7.79:1      | 7.12:1     |
+| Text on a hover or selected fill | 14.66:1 | 13.63:1 | 5.01:1      | 4.90:1     |
+| Focus ring                       | 4.58:1  | 9.86:1  | 4.58:1      | 9.86:1     |
+| Control border                   | 4.32:1  | 4.45:1  | 5.94:1      | 5.65:1     |
+| Lines                            | 1.16:1  | 1.22:1  | 3.86:1      | 4.46:1     |
+| Hover and selected fills         | 1.10:1  | 1.10:1  | 3.07:1      | 3.10:1     |
+| Primary button text              | 5.43:1  | 10.54:1 | 5.43:1      | 10.54:1    |
+| Selected text                    | 13.22:1 | 11.76:1 | 13.22:1     | 11.76:1    |
+| Text on a find match             | 14.52:1 | 5.59:1  | 14.52:1     | 5.59:1     |
 
 | Forest                           | Light   | Dark    | Light, More | Dark, More |
 | -------------------------------- | ------- | ------- | ----------- | ---------- |
-| Text                             | 17.07:1 | 13.83:1 | 17.07:1     | 13.83:1    |
-| Muted text                       | 6.31:1  | 6.98:1  | 10.44:1     | 8.25:1     |
-| Secondary text                   | 8.23:1  | 7.91:1  | 8.23:1      | 7.91:1     |
-| Faint text                       | 4.59:1  | 4.00:1  | 8.44:1      | 7.05:1     |
-| Text on a hover or selected fill | 14.95:1 | 12.48:1 | 5.11:1      | 4.79:1     |
-| Focus ring                       | 5.60:1  | 8.07:1  | 5.60:1      | 8.07:1     |
-| Control border                   | 4.64:1  | 3.67:1  | 6.19:1      | 5.52:1     |
-| Lines                            | 1.14:1  | 1.20:1  | 4.16:1      | 4.35:1     |
-| Hover and selected fills         | 1.10:1  | 1.12:1  | 3.14:1      | 3.08:1     |
-| Primary button text              | 6.45:1  | 8.74:1  | 6.45:1      | 8.74:1     |
-| Selected text                    | 13.27:1 | 8.74:1  | 13.27:1     | 8.74:1     |
-| Text on a find match             | 13.27:1 | 7.53:1  | 13.27:1     | 7.53:1     |
+| Text                             | 16.24:1 | 14.56:1 | 16.24:1     | 14.56:1    |
+| Muted text                       | 5.84:1  | 8.58:1  | 9.50:1      | 8.58:1     |
+| Secondary text                   | 8.22:1  | 9.19:1  | 8.22:1      | 9.19:1     |
+| Faint text                       | 3.99:1  | 4.26:1  | 7.74:1      | 7.33:1     |
+| Text on a hover or selected fill | 14.78:1 | 13.70:1 | 5.12:1      | 5.01:1     |
+| Focus ring                       | 5.04:1  | 9.50:1  | 5.04:1      | 9.50:1     |
+| Control border                   | 4.25:1  | 4.63:1  | 5.86:1      | 5.67:1     |
+| Lines                            | 1.16:1  | 1.22:1  | 3.83:1      | 4.46:1     |
+| Hover and selected fills         | 1.10:1  | 1.10:1  | 3.06:1      | 3.10:1     |
+| Primary button text              | 5.91:1  | 9.89:1  | 5.91:1      | 9.89:1     |
+| Selected text                    | 12.55:1 | 9.89:1  | 12.55:1     | 9.89:1     |
+| Text on a find match             | 14.09:1 | 5.06:1  | 14.09:1     | 5.06:1     |
 
 | Ember                            | Light   | Dark    | Light, More | Dark, More |
 | -------------------------------- | ------- | ------- | ----------- | ---------- |
-| Text                             | 17.34:1 | 15.37:1 | 17.34:1     | 15.37:1    |
-| Muted text                       | 6.11:1  | 6.73:1  | 10.27:1     | 8.99:1     |
-| Secondary text                   | 9.47:1  | 7.39:1  | 9.47:1      | 7.39:1     |
-| Faint text                       | 4.38:1  | 3.69:1  | 8.39:1      | 7.68:1     |
-| Text on a hover or selected fill | 15.32:1 | 13.65:1 | 5.17:1      | 5.03:1     |
-| Focus ring                       | 4.63:1  | 6.35:1  | 4.63:1      | 6.35:1     |
-| Control border                   | 4.78:1  | 4.27:1  | 6.11:1      | 5.83:1     |
-| Lines                            | 1.12:1  | 1.18:1  | 4.10:1      | 4.54:1     |
-| Hover and selected fills         | 1.09:1  | 1.10:1  | 3.12:1      | 3.14:1     |
-| Primary button text              | 5.18:1  | 6.86:1  | 5.18:1      | 6.86:1     |
-| Selected text                    | 13.01:1 | 6.86:1  | 13.01:1     | 6.86:1     |
-| Text on a find match             | 12.55:1 | 9.73:1  | 12.55:1     | 9.73:1     |
+| Text                             | 15.92:1 | 15.29:1 | 15.92:1     | 15.29:1    |
+| Muted text                       | 5.85:1  | 9.04:1  | 9.40:1      | 8.90:1     |
+| Secondary text                   | 8.22:1  | 9.65:1  | 8.22:1      | 9.65:1     |
+| Faint text                       | 3.96:1  | 4.44:1  | 7.67:1      | 7.54:1     |
+| Text on a hover or selected fill | 14.63:1 | 14.78:1 | 4.96:1      | 5.19:1     |
+| Focus ring                       | 4.38:1  | 6.48:1  | 4.38:1      | 6.48:1     |
+| Control border                   | 4.34:1  | 4.74:1  | 5.96:1      | 5.69:1     |
+| Lines                            | 1.17:1  | 1.19:1  | 3.79:1      | 4.47:1     |
+| Hover and selected fills         | 1.09:1  | 1.08:1  | 3.04:1      | 3.07:1     |
+| Primary button text              | 5.29:1  | 6.83:1  | 5.29:1      | 6.83:1     |
+| Selected text                    | 11.30:1 | 6.83:1  | 11.30:1     | 6.83:1     |
+| Text on a find match             | 14.12:1 | 5.66:1  | 14.12:1     | 5.66:1     |
 
 | Cappuccino                       | Light   | Dark    | Light, More | Dark, More |
 | -------------------------------- | ------- | ------- | ----------- | ---------- |
-| Text                             | 16.83:1 | 14.06:1 | 16.83:1     | 14.06:1    |
-| Muted text                       | 6.22:1  | 6.68:1  | 10.29:1     | 8.38:1     |
-| Secondary text                   | 8.79:1  | 7.94:1  | 8.79:1      | 7.94:1     |
-| Faint text                       | 4.49:1  | 3.84:1  | 8.42:1      | 7.18:1     |
-| Text on a hover or selected fill | 14.82:1 | 12.85:1 | 5.04:1      | 4.84:1     |
-| Focus ring                       | 6.39:1  | 8.71:1  | 6.39:1      | 8.71:1     |
-| Control border                   | 4.68:1  | 4.13:1  | 6.12:1      | 5.50:1     |
-| Lines                            | 1.15:1  | 1.17:1  | 4.16:1      | 4.34:1     |
-| Hover and selected fills         | 1.10:1  | 1.12:1  | 3.14:1      | 3.09:1     |
-| Primary button text              | 7.44:1  | 8.76:1  | 7.44:1      | 8.76:1     |
-| Selected text                    | 11.71:1 | 7.98:1  | 11.71:1     | 7.98:1     |
-| Text on a find match             | 12.12:1 | 8.08:1  | 12.12:1     | 8.08:1     |
+| Text                             | 15.53:1 | 14.27:1 | 15.53:1     | 14.27:1    |
+| Muted text                       | 5.85:1  | 8.39:1  | 9.30:1      | 8.42:1     |
+| Secondary text                   | 8.17:1  | 9.03:1  | 8.17:1      | 9.03:1     |
+| Faint text                       | 3.96:1  | 4.13:1  | 7.54:1      | 7.20:1     |
+| Text on a hover or selected fill | 13.92:1 | 13.34:1 | 4.77:1      | 4.97:1     |
+| Focus ring                       | 7.52:1  | 9.11:1  | 7.52:1      | 9.11:1     |
+| Control border                   | 4.42:1  | 4.47:1  | 6.01:1      | 5.61:1     |
+| Lines                            | 1.17:1  | 1.21:1  | 3.73:1      | 4.43:1     |
+| Hover and selected fills         | 1.10:1  | 1.11:1  | 3.10:1      | 3.09:1     |
+| Primary button text              | 9.39:1  | 9.30:1  | 9.39:1      | 9.30:1     |
+| Selected text                    | 11.06:1 | 9.60:1  | 11.06:1     | 9.60:1     |
+| Text on a find match             | 12.33:1 | 7.77:1  | 12.33:1     | 7.77:1     |
 
 ## Typefaces
 
