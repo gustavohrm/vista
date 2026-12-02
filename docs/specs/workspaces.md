@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-12-01
+last_updated: 2026-12-02
 scope: Workspaces of one or more local folders, the application shell, file tree representation, document view modes, and persistence across hosts.
 ---
 
@@ -487,6 +487,7 @@ Users create, rename/move, and delete files and folders from the tree:
 - **Right-clicking a root row** offers New File, New Folder, Find in Folder, the path items, and **Remove Folder from Workspace**, which asks first and leaves the folder and its files unchanged, as [Folder rules](#folder-rules) describes. Rename and Delete are not offered on a root row: renaming or deleting a whole workspace folder from inside its own workspace is easy to do by accident and hard to undo.
 - **Right-clicking empty space** below the tree offers New File and New Folder in the workspace's first folder, or the first one that can be reached when it can't be yet.
 - **Keys on a focused row.** `F2` renames the entry and `Delete` deletes it, asking first as the menu's Delete does, as in a desktop file manager. A root row takes neither, as it offers neither in its menu. Clicking a file opens it and leaves focus on its row, so the keys work right after a click. They are the row's own keys, not [commands](shortcuts.md): a key without Ctrl, Alt, or Cmd can't be a command's, since it would stop typing everywhere.
+- **Double-clicking a row** renames the entry, as in a desktop file manager. The first click has already done what a click does: a file opens, and a folder opens or closes once, its second click not folding it back. A root row is not renamed, as it offers no Rename. Renaming with a slow second click on a selected row, as Windows Explorer and the macOS Finder also do, was not added: a click on the open file's row is common and would start renames nobody asked for.
 - **The name field.** Renaming turns the row's name into a field where the name already is, at the same size and with the row's icon and a folder's chevron and contents left in place, so nothing moves. Naming a new entry shows the same field as a new row. Enter commits a changed name, or shows why it is refused, in a note that floats below the row rather than pushing the rows down. Escape cancels, and so does Enter on an unchanged name, since there is nothing to rename. Leaving the field, by a click elsewhere or Tab, commits a changed name that is valid and otherwise cancels without an error: the user has moved on, and an error about a field they left would stay behind them.
 
 Copy Relative Path copies the path within the entry's own folder. Copy Path and Reveal exist on desktop only; the browser has no full path to copy and cannot open the file manager, so they are not shown there rather than shown disabled. Renaming is implemented as `move` within the same parent directory — there is no separate rename operation, matching VS Code's own model.
