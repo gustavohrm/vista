@@ -140,7 +140,8 @@ export function TabStrip({
         ref={listRef}
         role="tablist"
         aria-label={t("tabs.label")}
-        className="relative flex h-full min-w-0 flex-1 [scrollbar-width:none] items-center gap-0.5 overflow-x-auto overflow-y-hidden pl-1.5"
+        // Tabs sit 6px apart, as far as the first one sits from the frame's edge and the row's top and bottom.
+        className="relative flex h-full min-w-0 flex-1 [scrollbar-width:none] items-center gap-1.5 overflow-x-auto overflow-y-hidden pl-1.5"
       >
         <AnimatePresence initial={false}>
           {documents.map((doc) => (
@@ -418,7 +419,7 @@ function Tab({
           onClick={onActivate}
           onPointerDown={onPointerDown}
           onKeyDown={onKeyDown}
-          className="flex h-full min-w-0 items-center gap-1.5 rounded-md pr-1 pl-2.5 text-[13px] outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-inset"
+          className="flex h-full min-w-0 items-center gap-1 rounded-md pl-1.5 text-[13px] outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-inset"
         >
           <FileIcon extension={doc.extension} className="text-text-faint flex flex-none text-sm" />
           <span className="min-w-0 truncate">{doc.name}</span>
@@ -430,7 +431,7 @@ function Tab({
           aria-label={t("tabs.closeNamed", { label })}
           tabIndex={isActive ? 0 : -1}
           onClick={onClose}
-          className="icon-button mr-1 size-5 rounded-[4px] text-[13px]"
+          className="icon-button mr-0.5 size-5 rounded-[4px] text-[13px]"
         >
           {doc.isDirty ? (
             <>

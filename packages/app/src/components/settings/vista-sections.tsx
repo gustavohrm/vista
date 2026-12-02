@@ -85,9 +85,12 @@ const THEME_NAMES: Record<ThemeId, () => string> = {
   cappuccino: () => t("appearance.themes.cappuccino"),
 };
 
-/** The segments of a choice of a few short options, in one hairline box like the view switch. */
+/**
+ * The segments of a choice of a few short options, in one hairline box like the view switch, with
+ * corners that run parallel to the box's as the view switch's do.
+ */
 const SEGMENT_CLASS =
-  "text-text-muted hover:text-text has-checked:bg-selected has-checked:text-text-strong has-focus-visible:ring-1 has-focus-visible:ring-[var(--focus-ring)] relative flex h-6 cursor-pointer items-center gap-1.5 rounded-[5px] px-3 text-[13px] transition-colors duration-100";
+  "text-text-muted hover:text-text has-checked:bg-selected has-checked:text-text-strong has-focus-visible:ring-1 has-focus-visible:ring-[var(--focus-ring)] relative flex h-6 cursor-pointer items-center gap-1.5 rounded-[3px] px-3 text-[13px] transition-colors duration-100";
 
 /**
  * A choice of a few short options as one row of segments, named and described by its settings row.
