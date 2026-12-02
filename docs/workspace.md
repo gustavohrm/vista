@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-11-23
+last_updated: 2026-12-02
 scope: The root script names and what each guarantees, the shared tool configurations, the pinned toolchain, install rules, how dependency versions are declared, and how the git hooks are wired.
 ---
 
@@ -82,6 +82,8 @@ clippy runs with warnings denied over every target. A lint that is wrong for one
 Every third-party dependency version is declared once, in the catalog in `pnpm-workspace.yaml`, and referred to as `catalog:` in each `package.json`. The workspace therefore cannot hold two versions of one dependency by accident, and an upgrade is a one-line change that Dependabot can propose ([CI](ci.md#dependency-updates)). A workspace package depends on another as `workspace:*`, so it is not a catalog entry.
 
 `@types/node` never takes a major update from Dependabot. Node's types follow the Node.js release in `engines` and `.nvmrc`, and types for a newer Node accept APIs the pinned runtime does not have. A major update moves by hand, with `.nvmrc`; minor and patch updates within the pinned line still arrive through Dependabot with the rest.
+
+A transitive version a dependency pins exactly cannot be raised from the catalog. When such a version has a security fix the dependency has not shipped yet, `overrides` in `pnpm-workspace.yaml` replaces it, scoped to that dependency, as in `"miniflare>ws"`. Each entry names the advisory in a comment and is removed once the dependency's own range includes the fix.
 
 Rust dependencies are declared in `apps/native/src-tauri/Cargo.toml` and locked in its `Cargo.lock`.
 
