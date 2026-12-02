@@ -7,6 +7,49 @@ import { MarkdownEditor } from "./markdown-editor";
 const TASK_LIST_MARKDOWN = "- [ ] a\n- [x] b\n- c";
 
 describe("MarkdownEditor", () => {
+  describe("front matter", () => {
+    const FRONT_MATTER = "---\ntitle: Trip\ntags: [travel, work]\n---\n\n";
+
+    it("keeps front matter out of the text and writes it back unchanged with an edit", async () => {
+      const onChange = vi.fn();
+      render(<MarkdownEditor content={`${FRONT_MATTER}- [ ] pack`} onChange={onChange} />);
+      const task = await screen.findByRole("checkbox", { name: "Mark task as done" });
+
+      expect(screen.queryByRole("separator")).toBeNull();
+      expect(screen.queryByRole("heading")).toBeNull();
+      await userEvent.click(task);
+
+      await waitFor(() => {
+        expect(onChange).toHaveBeenCalledWith(expect.stringContaining("[x] pack"));
+      });
+      // The text after it is the editor's own Markdown, which may mark the list differently.
+      expect(onChange.mock.lastCall?.[0]).toMatch(/^---\ntitle: Trip\ntags: \[travel, work\]\n---\n\n\S/);
+    });
+
+    it("shows each key and its values as properties", async () => {
+      render(<MarkdownEditor content={`${FRONT_MATTER}Notes`} onChange={vi.fn()} />);
+
+      const properties = await screen.findByRole("region", { name: "Properties" });
+      expect(properties).toHaveTextContent("titleTrip");
+      expect(properties).toHaveTextContent("tagstravel, work");
+    });
+
+    it("shows front matter that isn't flat as written", async () => {
+      render(<MarkdownEditor content={"---\nmap:\n  key: value\n---\nNotes"} onChange={vi.fn()} />);
+
+      const properties = await screen.findByRole("region", { name: "Properties" });
+      expect(properties.querySelector("pre")?.textContent).toBe("map:\n  key: value");
+    });
+
+    it("shows no properties when asked not to", async () => {
+      render(<MarkdownEditor content={`${FRONT_MATTER}Notes`} onChange={vi.fn()} showFrontMatter={false} />);
+
+      expect(await screen.findByText("Notes")).toBeVisible();
+      expect(screen.queryByRole("region", { name: "Properties" })).toBeNull();
+      expect(screen.queryByText("Trip")).toBeNull();
+    });
+  });
+
   it("renders each task list item with a design-system checkbox in its checked state", async () => {
     render(<MarkdownEditor content={TASK_LIST_MARKDOWN} onChange={vi.fn()} />);
 

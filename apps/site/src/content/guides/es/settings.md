@@ -48,6 +48,8 @@ Mientras se muestra la vista sin formato, el engranaje al final derecho de la fi
 
 **Archivo más grande que se abre (MB)** es el límite de tamaño para abrir un archivo. Vista no abre un archivo más grande, y la búsqueda lo omite. El valor predeterminado es 10 MB; escribe un número entero de 1 a 512. Súbelo para una carpeta de exportaciones grandes, o bájalo para que una computadora lenta siga respondiendo con fluidez.
 
+**Metadatos en texto enriquecido** decide qué hace la vista de texto enriquecido con el frontmatter, el bloque de campos entre líneas `---` al principio de una nota Markdown. **Propiedades**, el valor predeterminado, muestra sus campos encima del texto, de solo lectura. **Ocultos** muestra solo el texto. **Abrir sin formato** abre esas notas en la vista **Sin formato**, donde se editan los campos. Elijas lo que elijas, el texto enriquecido vuelve a escribir el bloque exactamente como estaba.
+
 ## Atajos de teclado
 
 Todos los comandos con sus teclas, que puedes añadir, quitar y restablecer. [Atajos de teclado](/es/docs/keyboard-shortcuts/) explica cómo.

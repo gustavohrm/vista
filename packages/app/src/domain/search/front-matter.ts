@@ -16,6 +16,76 @@ export interface FrontMatterEntry {
   values: Span[];
 }
 
+const FRONT_MATTER_OPEN = /^---[ \t]*$/;
+const FRONT_MATTER_CLOSE = /^(---|\.\.\.)[ \t]*$/;
+const BLANK_LINE = /^[ \t]*$/;
+
+/** A note's text split into its lines, each with its offset; a trailing line break leaves an empty last line. */
+export function splitLines(text: string): Line[] {
+  const lines: Line[] = [];
+  let offset = 0;
+  for (const lineBreak of text.matchAll(/\r\n|\r|\n/g)) {
+    lines.push({ text: text.slice(offset, lineBreak.index), offset });
+    offset = lineBreak.index + lineBreak[0].length;
+  }
+  lines.push({ text: text.slice(offset), offset });
+  return lines;
+}
+
+/**
+ * The index of the first line after the front matter: a block that opens with `---` on the first line
+ * and closes with `---` or `...`. A block that never closes is no front matter, and the note starts
+ * at its first line.
+ */
+export function frontMatterEnd(lines: readonly Line[]): number {
+  if (!FRONT_MATTER_OPEN.test(lines[0]?.text ?? "")) {
+    return 0;
+  }
+  const close = lines.findIndex((line, index) => index > 0 && FRONT_MATTER_CLOSE.test(line.text));
+  return close === -1 ? 0 : close + 1;
+}
+
+/** A note's front matter, apart from the rest of its text. */
+export interface SplitNote {
+  /** The front matter as written: its opening and closing lines, and the blank lines after it. */
+  block: string;
+  /** The lines between the opening and closing lines, as written. */
+  source: string;
+  /** Its entries, or null when it isn't flat, as `parseFrontMatter` reads it. */
+  entries: FrontMatterEntry[] | null;
+  /** The text after the block. */
+  body: string;
+}
+
+/**
+ * Splits a note's front matter from its text, so the text can be edited apart from it and the two
+ * joined again, `block + body`, with the front matter unchanged.
+ *
+ * @param text - The note's text.
+ * @returns The parts, or null when the note has no front matter.
+ */
+export function splitFrontMatter(text: string): SplitNote | null {
+  const lines = splitLines(text);
+  const end = frontMatterEnd(lines);
+  if (end === 0) {
+    return null;
+  }
+  let bodyStart = end;
+  // The blank lines after it stay with it, so a rewritten text keeps the space that set the two apart.
+  while (bodyStart < lines.length - 1 && BLANK_LINE.test(lines[bodyStart]!.text)) {
+    bodyStart += 1;
+  }
+  const bodyOffset = bodyStart < lines.length ? lines[bodyStart]!.offset : text.length;
+  const inner = lines.slice(1, end - 1);
+  const closing = lines[end - 1]!;
+  return {
+    block: text.slice(0, bodyOffset),
+    source: text.slice(lines[1]!.offset, closing.offset).replace(/\r?\n$|\r$/, ""),
+    entries: parseFrontMatter(inner),
+    body: text.slice(bodyOffset),
+  };
+}
+
 const KEY_LINE = /^([^\s:#'"[{-][^:]*?):(?:[ \t]+(.*?))?[ \t]*$/;
 const LIST_ITEM = /^([ \t]*)-(?:[ \t]+(.*?))?[ \t]*$/;
 const SKIPPED_LINE = /^[ \t]*(?:#.*)?$/;

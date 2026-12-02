@@ -48,6 +48,8 @@ While the raw view shows, the gear at the right end of the tabs row has the same
 
 **Largest file to open (MB)** is the size limit for opening a file. Vista doesn't open a larger file, and search skips it. The default is 10 MB; enter a whole number from 1 to 512. Raise it for a folder of large exports, or lower it to keep a slow computer responsive.
 
+**Front matter in rich text** sets how the rich text view treats frontmatter, the block of fields between `---` lines at the start of a Markdown note. **Properties**, the default, shows its fields above the text, read-only. **Hidden** shows only the text. **Open raw** opens those notes in the **Raw** view, where the fields are edited. Whichever you choose, rich text writes the block back exactly as it was.
+
 ## Keyboard Shortcuts
 
 Every command with its keys, which you can add, remove, and reset. [Keyboard shortcuts](/docs/keyboard-shortcuts/) describes how.

@@ -63,7 +63,7 @@ import { createReplacer, isReplaceableMatch, type ReplaceSpec } from "./domain/s
 import { DEFAULT_SEARCH_SORT, type SearchSort } from "./domain/search/sort-results";
 import { BYTES_PER_MB } from "./domain/settings";
 import { decodeText, encodeText } from "./domain/text-codec";
-import { getViewer } from "./domain/viewers";
+import { getViewer, opensRaw } from "./domain/viewers";
 import { isDesktopViewport, onDesktopViewportChange } from "./domain/viewport";
 import { workspaceErrorKind } from "./domain/workspace-errors";
 import {
@@ -2032,7 +2032,13 @@ function AppShell({ adapter }: AppProps) {
           case "loaded":
             break;
         }
-        dispatchDocuments({ type: "open", folderId, path, file: result.file });
+        dispatchDocuments({
+          type: "open",
+          folderId,
+          path,
+          file: result.file,
+          viewMode: opensRaw(name, result.file.content, settings.files.frontMatter) ? "raw" : undefined,
+        });
         if (result.file.isReadOnly) {
           toast.show({
             kind: "info",
@@ -2046,7 +2052,7 @@ function AppShell({ adapter }: AppProps) {
         return false;
       }
     },
-    [adapter.workspace, isStillOpen, refreshTree, settings.files.maxOpenSizeMb, toast],
+    [adapter.workspace, isStillOpen, refreshTree, settings.files.frontMatter, settings.files.maxOpenSizeMb, toast],
   );
 
   /** Opens a file in a tab, or switches to its tab; resolves to whether it is now the active tab. */
@@ -3541,6 +3547,7 @@ function AppShell({ adapter }: AppProps) {
                 onJumpApplied={handleJumpApplied}
                 contextMenuItems={editorMenuItems}
                 loadImage={loadImage}
+                showFrontMatter={settings.files.frontMatter === "properties"}
                 emptyState={
                   // Blank while a restored tab reads its file.
                   pendingActive ? null : (

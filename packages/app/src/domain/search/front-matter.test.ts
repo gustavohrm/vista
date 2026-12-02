@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type Line, parseFrontMatter } from "./front-matter";
+import { type Line, parseFrontMatter, splitFrontMatter } from "./front-matter";
 
 /** The lines of `text`, each with its offset, as if the text were the whole note. */
 function linesOf(text: string): Line[] {
@@ -78,5 +78,52 @@ describe("parseFrontMatter", () => {
     ["a repeated key", "a: 1\na: 2"],
   ])("does not read %s", (_case, text) => {
     expect(parse(text)).toBeNull();
+  });
+});
+
+describe("splitFrontMatter", () => {
+  it("splits a note into its front matter, with the blank lines after it, and its text", () => {
+    const note = "---\ntitle: Trip\ntags: [travel]\n---\n\nNotes\n";
+
+    const split = splitFrontMatter(note);
+
+    expect(split).toMatchObject({
+      block: "---\ntitle: Trip\ntags: [travel]\n---\n\n",
+      source: "title: Trip\ntags: [travel]",
+      body: "Notes\n",
+    });
+    expect(split?.entries?.map((entry) => [entry.key, entry.values.map((value) => value.text)])).toEqual([
+      ["title", ["Trip"]],
+      ["tags", ["travel"]],
+    ]);
+    expect(split!.block + split!.body).toBe(note);
+  });
+
+  it.each([
+    ["CRLF line breaks", "---\r\na: 1\r\n...\r\nText"],
+    ["no text after it", "---\na: 1\n---"],
+    ["a trailing line break and no text", "---\na: 1\n---\n"],
+    ["nothing inside it", "---\n---\nText"],
+  ])("joins back to the note unchanged with %s", (_case, note) => {
+    const split = splitFrontMatter(note);
+
+    expect(split).not.toBeNull();
+    expect(split!.block + split!.body).toBe(note);
+  });
+
+  it("reads front matter that isn't flat as having no entries", () => {
+    expect(splitFrontMatter("---\nmap:\n  key: value\n---\nText")).toMatchObject({
+      source: "map:\n  key: value",
+      entries: null,
+      body: "Text",
+    });
+  });
+
+  it.each([
+    ["no opening line", "title: Trip\n---\nText"],
+    ["an opening line that is not the first", "\n---\na: 1\n---\n"],
+    ["no closing line", "---\na: 1\nText"],
+  ])("finds no front matter with %s", (_case, note) => {
+    expect(splitFrontMatter(note)).toBeNull();
   });
 });
