@@ -182,8 +182,16 @@ function commandShortcut(commands: readonly Command[], id: string): string | und
 /** How many search results open in tabs at once without asking first, as `docs/specs/search.md`, "Results", sets. */
 const MAX_TABS_UNASKED = 20;
 
-const EDITOR_MENU = ["edit.cut", "edit.copy", "edit.paste", "selection.all", MENU_SEPARATOR, "find.find"];
-const RAW_EDITOR_MENU = [...EDITOR_MENU, "find.replace", "goto.line"];
+const EDITOR_MENU = [
+  "edit.cut",
+  "edit.copy",
+  "edit.paste",
+  "selection.all",
+  MENU_SEPARATOR,
+  "find.find",
+  "find.replace",
+];
+const RAW_EDITOR_MENU = [...EDITOR_MENU, "goto.line"];
 
 /**
  * Renders the shared Vista application for a platform host.

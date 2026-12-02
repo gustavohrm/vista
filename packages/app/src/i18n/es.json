@@ -723,7 +723,6 @@
     "close": "Cerrar (Escape)",
     "replaceOne": "Reemplazar (Enter)",
     "replaceAll": "Reemplazar todo",
-    "all": "Todo",
     "invalidRegex": "Regex no válida",
     "noResults": "Sin resultados",
     "found": {

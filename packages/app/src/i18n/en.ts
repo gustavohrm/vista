@@ -727,7 +727,6 @@ const en = {
     close: "Close (Escape)",
     replaceOne: "Replace (Enter)",
     replaceAll: "Replace all",
-    all: "All",
     invalidRegex: "Invalid regex",
     noResults: "No results",
     found: {

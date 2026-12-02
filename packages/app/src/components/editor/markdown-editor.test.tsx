@@ -1,13 +1,73 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { StrictMode } from "react";
+import { createRef, StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import type { DomMatch, RenderedTextEditor } from "./dom-find";
 import { MarkdownEditor } from "./markdown-editor";
 
 const TASK_LIST_MARKDOWN = "- [ ] a\n- [x] b\n- c";
 
+/**
+ * A match in the first text node under `container` that holds `text`, starting `skip` characters
+ * into it, so a match can be told apart from the same word earlier in the node.
+ */
+function matchOf(container: Element, text: string, skip = 0): DomMatch {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const from = node.textContent?.indexOf(text) ?? -1;
+    if (from >= 0) {
+      const range = document.createRange();
+      range.setStart(node, from + skip);
+      range.setEnd(node, from + text.length);
+      return { range };
+    }
+  }
+  throw new Error(`"${text}" is not shown`);
+}
+
 describe("MarkdownEditor", () => {
+  describe("replacing for the find bar", () => {
+    async function renderEditable(content: string) {
+      const onChange = vi.fn();
+      const textEditorRef = createRef<RenderedTextEditor>();
+      const { container } = render(
+        <MarkdownEditor content={content} onChange={onChange} textEditorRef={textEditorRef} />,
+      );
+      await waitFor(() => expect(textEditorRef.current).not.toBeNull());
+      return { container, onChange, editor: textEditorRef.current! };
+    }
+
+    it("replaces matches as one change, keeping the formatting around them", async () => {
+      const { container, onChange, editor } = await renderEditable("**bold text** and text");
+
+      editor.replace([
+        { match: matchOf(container.querySelector("strong")!, "text"), text: "words" },
+        { match: matchOf(container.querySelector("p")!, "and text", 4), text: "more" },
+      ]);
+
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      expect(onChange.mock.lastCall?.[0]).toBe("**bold words** and more\n");
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    it("deletes only the match for an empty replacement", async () => {
+      const { container, onChange, editor } = await renderEditable("Keep this");
+
+      editor.replace([{ match: matchOf(container, " this"), text: "" }]);
+
+      await waitFor(() => expect(onChange.mock.lastCall?.[0]).toBe("Keep\n"));
+    });
+
+    it("leaves a note's properties alone, as they are not its text", async () => {
+      const { container, editor } = await renderEditable("---\ntitle: Trip\n---\n\nTrip notes");
+
+      const properties = screen.getByRole("region", { name: "Properties" });
+      expect(editor.canReplace(matchOf(properties, "Trip"))).toBe(false);
+      expect(editor.canReplace(matchOf(container.querySelector(".ProseMirror")!, "Trip"))).toBe(true);
+    });
+  });
+
   it("shows one copy of the document while an editor it replaced is still being torn down", async () => {
     const onReady = vi.fn();
     // StrictMode mounts the editor, tears it down, and mounts it again, as a tab switch replaces one.
