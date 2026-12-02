@@ -116,9 +116,12 @@ export function DocumentActions({
 /** The hairline box that holds the view switch's two labelled segments. */
 const VIEW_GROUP_CLASS = "border-line mr-1 flex h-[30px] flex-none items-center gap-0.5 rounded-md border p-0.5";
 
-/** One segment; its text sits above the sliding fill, so the fill never covers it. */
+/**
+ * One segment; its text sits above the sliding fill, so the fill never covers it. Its corners are the
+ * box's 6px less the 3px of border and padding between them, so the two curves run parallel.
+ */
 const VIEW_SEGMENT_CLASS =
-  "relative flex h-full items-center gap-1.5 rounded-[5px] px-2 text-xs font-medium transition-colors duration-100 outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]";
+  "relative flex h-full items-center gap-1.5 rounded-[3px] px-2 text-xs font-medium transition-colors duration-100 outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]";
 
 const EASE_MOVE = [0.4, 0, 0.2, 1] as const;
 const EASE_ENTER = [0.2, 0, 0, 1] as const;
@@ -158,7 +161,7 @@ function ViewModeToggle({ viewMode, enriched, onViewModeChange }: ViewModeToggle
             layoutId={indicatorId}
             transition={{ duration: isReduced ? 0 : 0.2, ease: EASE_MOVE }}
             aria-hidden="true"
-            className="bg-selected absolute inset-0 rounded-[5px]"
+            className="bg-selected absolute inset-0 rounded-[3px]"
           />
         )}
         <span className="relative flex items-center gap-1.5">

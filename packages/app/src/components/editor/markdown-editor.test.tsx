@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRef } from "react";
+import { createRef, StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { DomMatch, RenderedTextEditor } from "./dom-find";
@@ -66,6 +66,26 @@ describe("MarkdownEditor", () => {
       expect(editor.canReplace(matchOf(properties, "Trip"))).toBe(false);
       expect(editor.canReplace(matchOf(container.querySelector(".ProseMirror")!, "Trip"))).toBe(true);
     });
+  });
+
+  it("shows one copy of the document while an editor it replaced is still being torn down", async () => {
+    const onReady = vi.fn();
+    // StrictMode mounts the editor, tears it down, and mounts it again, as a tab switch replaces one.
+    const { container } = render(
+      <StrictMode>
+        <MarkdownEditor content="# Ipsum" onChange={vi.fn()} onReady={onReady} />
+      </StrictMode>,
+    );
+
+    let mostShown = 0;
+    const observer = new MutationObserver(() => {
+      mostShown = Math.max(mostShown, container.querySelectorAll(".ProseMirror").length);
+    });
+    observer.observe(container, { childList: true, subtree: true });
+    await waitFor(() => expect(onReady).toHaveBeenCalled());
+    observer.disconnect();
+
+    expect(mostShown).toBe(1);
   });
 
   describe("front matter", () => {

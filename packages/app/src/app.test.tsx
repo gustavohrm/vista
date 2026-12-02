@@ -845,6 +845,56 @@ describe("App", () => {
     );
   });
 
+  it("renames a file with a double-click on its row, after opening it", async () => {
+    const user = userEvent.setup();
+    const mockWorkspace = createMockWorkspaceCapability();
+    render(<App adapter={{ platform: "web", workspace: mockWorkspace }} />);
+
+    await openFolderFromWelcome(user);
+    const explorer = screen.getByRole("navigation", { name: "File Explorer" });
+    await user.dblClick(within(explorer).getByRole("button", { name: "readme.md" }));
+    const input = screen.getByRole("textbox", { name: "Entry name" });
+    expect(input).toHaveValue("readme.md");
+    expect(getTab("readme.md")).toBeInTheDocument();
+    await user.clear(input);
+    await user.type(input, "guide.md{Enter}");
+
+    expect(mockWorkspace.move).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "workspace-1" }),
+      "readme.md",
+      "guide.md",
+    );
+  });
+
+  it("renames a folder with a double-click, opening it once rather than twice", async () => {
+    const user = userEvent.setup();
+    const readTree = vi
+      .fn()
+      .mockResolvedValue([{ id: "docs", name: "docs", path: "docs", kind: "directory", children: [] }, ...ROOT_TREE]);
+    render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability({ readTree }) }} />);
+
+    await openFolderFromWelcome(user);
+    const explorer = screen.getByRole("navigation", { name: "File Explorer" });
+    const folder = within(explorer).getByRole("button", { name: "docs" });
+    expect(folder).toHaveAttribute("aria-expanded", "false");
+    await user.dblClick(folder);
+
+    expect(screen.getByRole("textbox", { name: "Entry name" })).toHaveValue("docs");
+    await user.keyboard("{Escape}");
+    expect(within(explorer).getByRole("button", { name: "docs" })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("leaves a root row's name alone on a double-click", async () => {
+    const user = userEvent.setup();
+    render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
+
+    await openFolderFromWelcome(user);
+    const explorer = screen.getByRole("navigation", { name: "File Explorer" });
+    await user.dblClick(within(explorer).getByRole("button", { name: "My Notes" }));
+
+    expect(screen.queryByRole("textbox", { name: "Entry name" })).not.toBeInTheDocument();
+  });
+
   it("asks before deleting a file selected in the explorer with Delete", async () => {
     const user = userEvent.setup();
     const mockWorkspace = createMockWorkspaceCapability();
