@@ -53,7 +53,8 @@ export interface FolderEntryRef {
 }
 
 export type DocumentsAction =
-  | { type: "open"; folderId: string; path: string; file: LoadedFile }
+  // `viewMode` asks for a view other than the format's default, for a tab that isn't open yet.
+  | { type: "open"; folderId: string; path: string; file: LoadedFile; viewMode?: ViewMode }
   // `activeIndex` is into `tabs`, or -1; a tab activated meanwhile stays active.
   | { type: "restore"; tabs: readonly RestoredTab[]; activeIndex: number }
   | { type: "activate"; key: string }
@@ -170,7 +171,7 @@ export function isSameStat(a: FileStat, b: FileStat): boolean {
 
 function openDocument(
   state: DocumentsState,
-  { folderId, path, file }: { folderId: string; path: string; file: LoadedFile },
+  { folderId, path, file, viewMode }: { folderId: string; path: string; file: LoadedFile; viewMode?: ViewMode },
 ): DocumentsState {
   const key = documentKey(folderId, path);
   const existing = state.documents.find((doc) => doc.key === key);
@@ -182,7 +183,7 @@ function openDocument(
   if (existing) {
     return { ...state, activeKey: key };
   }
-  const opened = toOpenDocument({ folderId, path, file });
+  const opened = toOpenDocument({ folderId, path, file, viewMode });
   const activeIndex = state.documents.findIndex((doc) => doc.key === state.activeKey);
   const insertAt = activeIndex === -1 ? state.documents.length : activeIndex + 1;
   return {

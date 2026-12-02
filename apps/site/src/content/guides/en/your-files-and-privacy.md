@@ -72,4 +72,4 @@ Vista has no format of its own. A Markdown note is a `.md` file, a table is a `.
 
 The explorer hides some folders, such as `.git` and `node_modules`, to keep the tree readable. Vista doesn't change them, but deleting a folder deletes everything in it, these hidden folders included.
 
-One thing to know when editing Markdown in the rich text view: saving can rewrite some formatting without changing its meaning, such as list markers written as `-` becoming `*`. The raw view keeps your characters exactly as you type them. A note that starts with frontmatter, fields between `---` lines, is an exception: saving it from the rich text view breaks those fields, so edit it in the raw view.
+One thing to know when editing Markdown in the rich text view: saving can rewrite some formatting without changing its meaning, such as list markers written as `-` becoming `*`. The raw view keeps your characters exactly as you type them. A note's frontmatter, the fields between `---` lines at its start, is never rewritten by the rich text view.

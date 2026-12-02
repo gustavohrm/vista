@@ -54,6 +54,18 @@ describe("documentsReducer", () => {
     expect(state.activeKey).toBe(documentKey(WS, "notes/todo.md"));
   });
 
+  it("opens a document in the view the open asks for", () => {
+    const state = documentsReducer(INITIAL_DOCUMENTS_STATE, {
+      type: "open",
+      folderId: WS,
+      path: "trip.md",
+      file: loaded("---\ntitle: Trip\n---\n"),
+      viewMode: "raw",
+    });
+
+    expect(state.documents[0]?.viewMode).toBe("raw");
+  });
+
   it("opens CSV in the table and plain text raw", () => {
     const state = openAll("data.csv", "a.txt");
 

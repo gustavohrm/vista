@@ -1,6 +1,8 @@
 import type { ViewMode } from "../ports";
 import { fitsTable } from "./csv";
-import { getFileKind } from "./file-types";
+import { getFileKind, normalizeExtension } from "./file-types";
+import { splitFrontMatter } from "./search/front-matter";
+import type { FrontMatterDisplay } from "./settings";
 
 /** Rendered presentations a file can have in enriched mode. */
 export type EnrichedViewKind = "markdown" | "csv-table";
@@ -42,4 +44,20 @@ export function resolveViewMode(extension: string, requested: ViewMode, content?
     return "enriched";
   }
   return viewer.hasRaw ? "raw" : "enriched";
+}
+
+/**
+ * Whether a file opens in the raw view rather than its format's default: a Markdown note that starts
+ * with front matter, when the user chose to edit front matter there.
+ *
+ * @param name - The file's name.
+ * @param content - The file's text.
+ * @param frontMatter - How the user chose to show front matter.
+ */
+export function opensRaw(name: string, content: string, frontMatter: FrontMatterDisplay): boolean {
+  return (
+    frontMatter === "raw" &&
+    getViewer(normalizeExtension(name)).enriched === "markdown" &&
+    splitFrontMatter(content) !== null
+  );
 }

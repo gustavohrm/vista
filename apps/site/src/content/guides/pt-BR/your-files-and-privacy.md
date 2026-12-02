@@ -72,4 +72,4 @@ O Vista não tem formato próprio. Uma nota Markdown é um arquivo `.md`, uma ta
 
 O explorador oculta algumas pastas, como `.git` e `node_modules`, para manter a árvore legível. O Vista não as altera, mas excluir uma pasta exclui tudo o que há nela, incluindo essas pastas ocultas.
 
-Um detalhe ao editar Markdown na visualização de texto formatado: salvar pode reescrever parte da formatação sem mudar o significado, como marcadores de lista escritos como `-` que viram `*`. A visualização de texto bruto mantém seus caracteres exatamente como você os digita. Uma nota que começa com frontmatter, campos entre linhas `---`, é uma exceção: salvá-la no texto formatado quebra esses campos, então edite-a na visualização de texto bruto.
+Um detalhe ao editar Markdown na visualização de texto formatado: salvar pode reescrever parte da formatação sem mudar o significado, como marcadores de lista escritos como `-` que viram `*`. A visualização de texto bruto mantém seus caracteres exatamente como você os digita. O frontmatter de uma nota, os campos entre linhas `---` no início, nunca é regravado pela visualização de texto formatado.

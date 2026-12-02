@@ -1,5 +1,12 @@
 import { createTextLocator, type SearchField, type TextLocation } from "./fields";
-import { type FrontMatterEntry, type Line, parseFrontMatter, type Span } from "./front-matter";
+import {
+  type FrontMatterEntry,
+  frontMatterEnd,
+  type Line,
+  parseFrontMatter,
+  type Span,
+  splitLines,
+} from "./front-matter";
 import { readTextFile, type SearchReader } from "./readers";
 
 /**
@@ -15,8 +22,6 @@ const TITLE_KEY = "title";
 /** The fields every file has, which a front-matter key of the same name would blur, so it is not read. */
 const FILE_FIELDS = new Set(["name", "path", "content"]);
 
-const FRONT_MATTER_OPEN = /^---[ \t]*$/;
-const FRONT_MATTER_CLOSE = /^(---|\.\.\.)[ \t]*$/;
 const ATX_HEADING = /^( {0,3})(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$/;
 const SETEXT_UNDERLINE = /^ {0,3}(=+|-+)[ \t]*$/;
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
@@ -65,30 +70,6 @@ function valuesOf(entries: readonly FrontMatterEntry[], key: string): Span[] {
 /** A front-matter tag written `#work` is the tag `work`, as in the text. */
 function withoutHash(span: Span): Span {
   return span.text.startsWith("#") ? { text: span.text.slice(1), offset: span.offset + 1 } : span;
-}
-
-function splitLines(text: string): Line[] {
-  const lines: Line[] = [];
-  let offset = 0;
-  for (const lineBreak of text.matchAll(/\r\n|\r|\n/g)) {
-    lines.push({ text: text.slice(offset, lineBreak.index), offset });
-    offset = lineBreak.index + lineBreak[0].length;
-  }
-  lines.push({ text: text.slice(offset), offset });
-  return lines;
-}
-
-/**
- * The index of the first line after the front matter: a block that opens with `---` on the first line
- * and closes with `---` or `...`. A block that never closes is no front matter, and the note starts
- * at its first line.
- */
-function frontMatterEnd(lines: readonly Line[]): number {
-  if (!FRONT_MATTER_OPEN.test(lines[0]?.text ?? "")) {
-    return 0;
-  }
-  const close = lines.findIndex((line, index) => index > 0 && FRONT_MATTER_CLOSE.test(line.text));
-  return close === -1 ? 0 : close + 1;
 }
 
 /**
