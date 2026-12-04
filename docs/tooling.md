@@ -69,7 +69,7 @@ The hosts import `@vista/app` as source, so `tsc -b` checks its files in each pr
 1. `lint:check`: oxlint with `--deny-warnings`.
 1. `typecheck`: `tsc -b` over the solution.
 1. `test`: Vitest, over every project.
-1. `build:web`: the web host's production bundle, where a missing import or a broken virtual module shows up.
+1. `build:web`: the web host's production bundle, where a missing import or a broken virtual module shows up. It builds the site with `VISTA_SITE_DOCS=working-tree`, as [below](#the-sites-docs) describes.
 1. `build:native`: the native host's frontend bundle, which the Tauri build packages.
 
 `verify:rust`:
@@ -80,6 +80,14 @@ The hosts import `@vista/app` as source, so `tsc -b` checks its files in each pr
 The order is by cost. Within the web half, the checks that report in seconds run first, and each bundle runs after the tests that would catch the same mistake sooner. The workspace packages are consumed as source, not built output, so type checking and tests need no build first. The web half runs before the Rust half because it reports in seconds, while the Rust half may compile for minutes.
 
 `verify` does not run `test:e2e`, `build:desktop`, `build:android`, or `build:ios`. The end-to-end tests need a browser and a local Worker, and the native installers need a platform toolchain. CI runs the end-to-end tests and builds the Windows and Linux installers on every pull request.
+
+## The site's docs
+
+A build of the site, `astro build` in `apps/site`, reads the feature docs and the changelog from the released tag, the tag of the version `https://vista.coden.dev/releases/latest.json` serves, as [the site spec](specs/site.md#the-docs-sources) requires. It fetches that file, fetches the tag from `origin` when the clone lacks it, with `--depth=1` in a shallow clone, and fails when either can't be read. `astro dev` reads the working tree.
+
+`VISTA_SITE_DOCS=working-tree` makes a build read the working tree instead, for builds that test the site rather than publish it: `pnpm verify` sets it on `build:web`, the `Web` CI job on its build step, and the Playwright configuration on the build its browser tests serve, so none of them needs the network or a released tag, and the browser tests check the pages the change holds. A deploy never sets it. Any other value fails the build.
+
+`verify:web` sets the variable in the script itself, which works on Windows because `pnpm-workspace.yaml` sets `shellEmulator: true`: pnpm runs every script in its own shell rather than `cmd.exe`.
 
 ## Narrowing a run
 

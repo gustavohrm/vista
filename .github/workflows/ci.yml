@@ -58,6 +58,10 @@ jobs:
 
       - name: Build the web app
         run: pnpm build:web
+        # The site's docs come from the working tree, as in `pnpm verify`, not from the released tag a deploy
+        # reads (docs/specs/site.md, "The docs' sources").
+        env:
+          VISTA_SITE_DOCS: working-tree
 
       - name: Build the native frontend
         run: pnpm build:native
