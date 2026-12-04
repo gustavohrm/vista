@@ -431,7 +431,7 @@ function Tab({
           aria-label={t("tabs.closeNamed", { label })}
           tabIndex={isActive ? 0 : -1}
           onClick={onClose}
-          className="icon-button mr-0.5 size-5 rounded-[4px] text-[13px]"
+          className="icon-button mr-0.5 size-5 rounded text-[13px]"
         >
           {doc.isDirty ? (
             <>

@@ -427,7 +427,9 @@ a.settings-surface:hover {
    find bar. Vista's own rather than the package's `.btn icon`, whose padding leaves a small icon in
    a large hover square; here the icon fills more of the same box. Size and icon size are set where
    it is used (`size-7 text-base`, `size-6 text-[15px]`, `size-5 text-[13px]`), so they never compete
-   with these rules. A pressed toggle, or one whose menu is open, keeps the selected fill. */
+   with these rules. The corner is 6px, and 4px (`rounded`) on a `size-5` button and on any button
+   inside a field, so it nests in the corner around it. A pressed toggle, or one whose menu is open,
+   keeps the selected fill. */
 @utility icon-button {
   @apply text-text-muted hover:bg-hover hover:text-text aria-expanded:bg-selected aria-expanded:text-text-strong aria-pressed:bg-selected aria-pressed:text-text-strong inline-flex flex-none cursor-pointer items-center justify-center rounded-md transition-colors duration-100 outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] disabled:pointer-events-none disabled:opacity-40;
 }
