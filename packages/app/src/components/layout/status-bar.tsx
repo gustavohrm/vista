@@ -55,7 +55,7 @@ export function StatusBar({
   return (
     <footer
       aria-label={t("statusBar.label")}
-      className="text-text-faint flex h-[30px] flex-none items-center justify-between gap-4 px-1 text-xs tabular-nums select-none"
+      className="text-text-faint flex h-7.5 flex-none items-center justify-between gap-4 px-1 text-xs tabular-nums select-none"
     >
       {activeFile && location && (
         // The path comes first, so it keeps most of a narrow bar and the facts scroll instead. The buttons

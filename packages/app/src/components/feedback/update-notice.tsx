@@ -23,7 +23,7 @@ interface UpdateNoticeProps {
 export function UpdateNotice({ version, notes, onInstall, onDismiss }: UpdateNoticeProps) {
   const dismissLabel = t("feedback.update.dismiss", { version });
   return (
-    <div className="border-line text-text-muted flex h-[30px] flex-none items-center rounded-md border text-xs">
+    <div className="border-line text-text-muted flex h-7.5 flex-none items-center rounded-md border text-xs">
       <button
         type="button"
         onClick={onInstall}
