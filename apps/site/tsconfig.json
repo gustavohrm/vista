@@ -7,12 +7,6 @@
     "types": ["node", "astro/client"],
     "tsBuildInfoFile": "./node_modules/.cache/tsconfig.tsbuildinfo"
   },
-  // The changelog reader is the app's own, imported by path, so it is checked here under the site's settings.
-  "include": [
-    "astro.config.ts",
-    "vitest.config.ts",
-    "src/**/*.ts",
-    "../../packages/app/src/changelog.ts",
-    "../../packages/app/src/domain/changelog.ts"
-  ]
+  // The changelog's parser is the app's own, imported by path, so it is checked here under the site's settings.
+  "include": ["astro.config.ts", "vitest.config.ts", "src/**/*.ts", "../../packages/app/src/domain/changelog.ts"]
 }

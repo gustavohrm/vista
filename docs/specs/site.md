@@ -1,12 +1,12 @@
 ---
 status: APPROVED
-last_updated: 2026-12-02
+last_updated: 2026-12-03
 scope: The public site at vista.coden.dev, which holds a landing page at the root, the web app under /app, and the docs under /docs. Covers where each part lives, where the docs' sources live, how the site and the app are built and deployed, what happens to existing links and installed web apps, and the routes that stay where they are.
 ---
 
 # The site
 
-This document turns `vista.coden.dev` from the web app alone into one site in three parts: a landing page at `/`, the app at `/app/`, and articles, guides, and the full changelog at `/docs/`. It is built: `apps/site` serves the landing page, a download page, the guides, the changelog, and the 404 pages in English, Brazilian Portuguese, and Spanish, with the language redirect. Not built yet, for release 0.0.5 ([#136](https://github.com/gustavohrm/vista/issues/136)): [The docs' sources](#the-docs-sources), which move each feature's documentation next to its code, and [Deploying](#deploying), which splits the site and the app into two Workers so the site deploys between releases. Until they are, [Current behavior](#current-behavior) describes what runs.
+This document turns `vista.coden.dev` from the web app alone into one site in three parts: a landing page at `/`, the app at `/app/`, and articles, guides, and the full changelog at `/docs/`. It is built: `apps/site` serves the landing page, a download page, the guides, the feature docs, the changelog, and the 404 pages in English, Brazilian Portuguese, and Spanish, with the language redirect, and gathers the feature docs and the changelog as [The docs' sources](#the-docs-sources) describes, a build reading them from the released tag. Not built yet, for release 0.0.5 ([#136](https://github.com/gustavohrm/vista/issues/136)): [Deploying](#deploying), which splits the site and the app into two Workers so the site deploys between releases. Until it is, [Current behavior](#current-behavior) describes what runs.
 
 ## Current behavior
 
@@ -15,7 +15,7 @@ This document turns `vista.coden.dev` from the web app alone into one site in th
 - **Browser storage belongs to the origin.** Remembered folder handles (IndexedDB) and settings (`localStorage`) belong to `https://vista.coden.dev`, whatever the path.
 - **The installable web app** is described by `apps/site/public/manifest.webmanifest`, with `"id": "/"`, the identity copies installed before the move already have, and `start_url` and `scope` set to `/app/`.
 - **Other things that point at the domain:** the updater's endpoint `https://vista.coden.dev/releases/latest.json` in `apps/native/src-tauri/tauri.conf.json`, its `homepage`, the canonical and Open Graph URLs in every site page, `apps/site/src/layouts/site-page.astro`, and the app's canonical URL, `https://vista.coden.dev/app/`, and the update setting's description in the three dictionaries.
-- **Deploys.** The Worker is deployed by a release, not by a merge to `main`, as [CI, Releases](../ci.md#releases) describes.
+- **Deploys.** The Worker is deployed by a release, not by a merge to `main`, as [CI, Releases](../ci.md#releases) describes. Its site build reads the feature docs and the changelog from the tag `latest.json` names while it runs, which is the previous release's, since the release uploads `latest.json` after the deploy.
 
 ## Direction
 

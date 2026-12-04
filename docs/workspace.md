@@ -48,20 +48,20 @@ There is no `pnpm format` script. When a name matches no pnpm script, pnpm runs 
 
 ## Configuration
 
-| File                                 | Configures                                                                                                                                             |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `package.json`                       | The root scripts, the root tooling as `devDependencies`, and the pinned Node.js and pnpm (`engines`, `packageManager`).                                |
-| `pnpm-workspace.yaml`                | The workspace globs, the catalog of every dependency version, the supply-chain rules for installs ([below](#dependency-installs)), and `engineStrict`. |
-| `.nvmrc`                             | The exact Node.js version, read by `nvm` and by CI.                                                                                                    |
-| `rust-toolchain.toml`                | The exact Rust version, with `clippy` and `rustfmt`.                                                                                                   |
-| `.editorconfig`                      | Indentation, final newline, LF line endings, four-space Rust, and no hard wrap in Markdown.                                                            |
-| `.gitattributes`                     | LF line endings in the repository and the working tree on every platform, and the binary file types.                                                   |
-| `.oxfmtrc.json`                      | oxfmt: 120 columns, double quotes, semicolons, trailing commas, sorted imports and `package.json` keys. Markdown is excluded; Prettier owns it.        |
-| `.prettierrc.json5`                  | Prettier, for Markdown only: `proseWrap: "never"`, so a paragraph is one line and a diff shows the sentence that changed.                              |
-| `.prettierignore`                    | Paths Prettier and oxfmt both leave alone: build output and caches.                                                                                    |
-| `.oxlintrc.json`                     | oxlint's plugins and rules, described [below](#lint-rules).                                                                                            |
-| `apps/native/src-tauri/rustfmt.toml` | rustfmt at width 120, the same as oxfmt's, so both languages wrap at the same column.                                                                  |
-| `tsconfig*.json`, `vitest.config.ts` | The compiler and test runner configuration, which [Tooling](tooling.md#typescript-and-vitest) describes file by file.                                  |
+| File                                 | Configures                                                                                                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package.json`                       | The root scripts, the root tooling as `devDependencies`, and the pinned Node.js and pnpm (`engines`, `packageManager`).                                             |
+| `pnpm-workspace.yaml`                | The workspace globs, the catalog of every dependency version, the supply-chain rules for installs ([below](#dependency-installs)), `engineStrict`, `shellEmulator`. |
+| `.nvmrc`                             | The exact Node.js version, read by `nvm` and by CI.                                                                                                                 |
+| `rust-toolchain.toml`                | The exact Rust version, with `clippy` and `rustfmt`.                                                                                                                |
+| `.editorconfig`                      | Indentation, final newline, LF line endings, four-space Rust, and no hard wrap in Markdown.                                                                         |
+| `.gitattributes`                     | LF line endings in the repository and the working tree on every platform, and the binary file types.                                                                |
+| `.oxfmtrc.json`                      | oxfmt: 120 columns, double quotes, semicolons, trailing commas, sorted imports and `package.json` keys. Markdown is excluded; Prettier owns it.                     |
+| `.prettierrc.json5`                  | Prettier, for Markdown only: `proseWrap: "never"`, so a paragraph is one line and a diff shows the sentence that changed.                                           |
+| `.prettierignore`                    | Paths Prettier and oxfmt both leave alone: build output and caches.                                                                                                 |
+| `.oxlintrc.json`                     | oxlint's plugins and rules, described [below](#lint-rules).                                                                                                         |
+| `apps/native/src-tauri/rustfmt.toml` | rustfmt at width 120, the same as oxfmt's, so both languages wrap at the same column.                                                                               |
+| `tsconfig*.json`, `vitest.config.ts` | The compiler and test runner configuration, which [Tooling](tooling.md#typescript-and-vitest) describes file by file.                                               |
 
 ### Two formatters
 

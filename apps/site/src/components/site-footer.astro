@@ -3,7 +3,7 @@ import logoUrl from "../../../../assets/logo/logo-light.svg?url";
 import { messagesFor } from "../i18n";
 import { type SiteLocale } from "../i18n/locales";
 import { localizePath } from "../i18n/routing";
-import { guidesIn } from "../lib/guides";
+import { docsIn } from "../lib/docs";
 
 interface Props {
   locale: SiteLocale;
@@ -11,7 +11,7 @@ interface Props {
 
 const { locale } = Astro.props;
 const messages = messagesFor(locale);
-const guides = (await guidesIn(locale)).slice(0, 4);
+const guides = (await docsIn(locale)).slice(0, 4);
 const REPOSITORY = "https://github.com/gustavohrm/vista";
 ---
 

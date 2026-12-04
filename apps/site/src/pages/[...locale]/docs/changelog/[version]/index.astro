@@ -4,13 +4,14 @@ import { fill, formatDate, messagesFor } from "../../../../../i18n";
 import { DEFAULT_LOCALE, SITE_LOCALES, type SiteLocale } from "../../../../../i18n/locales";
 import { localizePath } from "../../../../../i18n/routing";
 import DocsPage from "../../../../../layouts/docs-page.astro";
-import { releaseFor, VERSIONS, type Release } from "../../../../../lib/changelog";
+import { publishedVersions, releaseFor, type Release } from "../../../../../lib/changelog";
 
 export function getStaticPaths() {
+  const versions = publishedVersions();
   return SITE_LOCALES.flatMap((locale) =>
-    VERSIONS.map((version, index) => ({
+    versions.map((version, index) => ({
       params: { locale: locale === DEFAULT_LOCALE ? undefined : locale, version },
-      props: { locale, release: releaseFor(version, locale), newer: VERSIONS[index - 1], older: VERSIONS[index + 1] },
+      props: { locale, release: releaseFor(version, locale), newer: versions[index - 1], older: versions[index + 1] },
     })),
   );
 }
