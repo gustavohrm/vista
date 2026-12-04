@@ -114,7 +114,7 @@ export function DocumentActions({
 }
 
 /** The hairline box that holds the view switch's two labelled segments. */
-const VIEW_GROUP_CLASS = "border-line mr-1 flex h-[30px] flex-none items-center gap-0.5 rounded-md border p-0.5";
+const VIEW_GROUP_CLASS = "border-line mr-1 flex h-7.5 flex-none items-center gap-0.5 rounded-md border p-0.5";
 
 /**
  * One segment; its text sits above the sliding fill, so the fill never covers it. Its corners are the
