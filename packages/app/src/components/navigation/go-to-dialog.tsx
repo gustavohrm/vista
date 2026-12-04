@@ -242,7 +242,7 @@ export function GoToDialog({
                       <span className="text-text min-w-0 flex-1 truncate">
                         <Highlighted text={title} from={0} to={title.length} positions={match.positions} />
                       </span>
-                      {command.isChecked && <i className="ic-check text-text-muted text-sm" aria-hidden="true" />}
+                      {command.isChecked && <i className="ic-check text-sm" aria-hidden="true" />}
                       {shortcut && <kbd className="shortcut-key flex-none">{formatShortcut(shortcut)}</kbd>}
                     </div>
                   );
