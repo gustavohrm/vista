@@ -1,0 +1,7 @@
+# The security headers for the site's pages, which its Worker, `vista-site`, serves from its assets. They stay the
+# same as the app's, `SECURITY_HEADERS` in `apps/web/src/security-headers.ts`, until a page needs otherwise
+# (docs/specs/site.md, Security headers); `apps/web/src/worker.test.ts` compares the two.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Referrer-Policy: same-origin
+  X-Content-Type-Options: nosniff

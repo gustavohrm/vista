@@ -468,6 +468,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
+      wrangler:
+        specifier: 'catalog:'
+        version: 4.160.0(@types/node@26.6.6)
 
   apps/web:
     dependencies:

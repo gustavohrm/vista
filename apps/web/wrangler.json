@@ -3,14 +3,19 @@
   "name": "vista",
   "main": "src/worker.ts",
   "compatibility_date": "2026-08-13",
-  "routes": [{ "pattern": "vista.coden.dev", "custom_domain": true }],
+  "routes": [
+    { "pattern": "vista.coden.dev/app", "zone_name": "coden.dev" },
+    { "pattern": "vista.coden.dev/app/*", "zone_name": "coden.dev" },
+    { "pattern": "vista.coden.dev/releases/*", "zone_name": "coden.dev" },
+    { "pattern": "vista.coden.dev/download/*", "zone_name": "coden.dev" }
+  ],
   "vars": { "PUBLIC_ORIGIN": "https://vista.coden.dev" },
   "assets": {
-    "not_found_handling": "404-page",
     "directory": "./dist",
     "binding": "ASSETS",
     "run_worker_first": ["/releases/*", "/download/*"]
   },
+  "services": [{ "binding": "SITE", "service": "vista-site" }],
   "r2_buckets": [
     {
       "binding": "RELEASES",

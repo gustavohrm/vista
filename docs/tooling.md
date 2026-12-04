@@ -35,7 +35,7 @@ nvm for Windows does not read `.nvmrc`, and `nvm install` and `nvm use` without 
 | `pnpm test:watch`      | `vitest`, in watch mode.                                                                          |
 | `pnpm test:coverage`   | `vitest run --coverage`, with a V8 coverage report in `coverage/`.                                |
 | `pnpm test:e2e`        | `playwright test` in `@vista/web`.                                                                |
-| `pnpm build`           | `build:web`, then `build:native`, each `vite build` in its host.                                  |
+| `pnpm build`           | `build:site` (`astro build`), then `build:web` and `build:native`, each `vite build` in its host. |
 | `pnpm deploy:web`      | `build:web`, then `wrangler deploy`, in `@vista/web`.                                             |
 | `pnpm verify`          | `verify:web`, then `verify:rust`, in the order [below](#verification).                            |
 | `pnpm labels`          | `node scripts/sync-labels.mjs`, which needs an authenticated `gh`.                                |
@@ -69,6 +69,7 @@ The hosts import `@vista/app` as source, so `tsc -b` checks its files in each pr
 1. `lint:check`: oxlint with `--deny-warnings`.
 1. `typecheck`: `tsc -b` over the solution.
 1. `test`: Vitest, over every project.
+1. `build:site`: the site's production build, where a broken page or a missing translation shows up.
 1. `build:web`: the web host's production bundle, where a missing import or a broken virtual module shows up.
 1. `build:native`: the native host's frontend bundle, which the Tauri build packages.
 

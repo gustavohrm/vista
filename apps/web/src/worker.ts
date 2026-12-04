@@ -1,5 +1,6 @@
-// The Worker serves the web app, and the desktop releases from the R2 bucket bound as `RELEASES`, so the
-// installers and the updater are served from wherever the web app is hosted.
+// The app's Worker, `vista`: it serves the web app under `/app/`, and the desktop releases from the R2 bucket
+// bound as `RELEASES`, so the installers and the updater are served from wherever the web app is hosted. The
+// site is a Worker of its own, `vista-site`, bound as `SITE` (docs/specs/site.md, Deploying).
 
 import { SECURITY_HEADERS } from "./security-headers";
 
@@ -15,6 +16,9 @@ interface Env {
   // redirect built from the `Host` header would point wherever the client said.
   PUBLIC_ORIGIN: string;
   ASSETS: {
+    fetch(request: Request): Promise<Response>;
+  };
+  SITE: {
     fetch(request: Request): Promise<Response>;
   };
   RELEASES: {
@@ -118,18 +122,26 @@ function withSecurityHeaders(response: Response): Response {
   return response;
 }
 
+const isAppPath = (pathname: string) => pathname === "/app" || pathname.startsWith("/app/");
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    // `/download/` itself is the site's download page, a static file; only a platform under it is a redirect.
+    // `/download/` itself is the site's download page; only a platform under it is a redirect.
     if (
       url.pathname.startsWith("/releases/") ||
       (url.pathname.startsWith("/download/") && url.pathname !== "/download/")
     ) {
       return withSecurityHeaders(await serveReleases(request, env, url));
     }
-    // Reached only for `/download/`, the one path `run_worker_first` lists that is a page; the asset service
-    // applies `_headers` to what it returns.
-    return env.ASSETS.fetch(request);
+    // Reached only for an address under `/app/` with no file, since the assets answer every one that has a
+    // file. The app has no routes, so every such address opens it. The asset service applies `_headers` to
+    // what it returns.
+    if (isAppPath(url.pathname)) {
+      return env.ASSETS.fetch(new Request(new URL("/app/", url), request));
+    }
+    // The site's. In production the routes send this Worker only `/download/` of the site's paths; locally, and
+    // on `workers.dev`, every path reaches it first, so the two Workers answer as they do on one origin.
+    return env.SITE.fetch(request);
   },
 };
