@@ -7,6 +7,7 @@ import tailwindcss from "@tailwindcss/vite";
 import type { AstroIntegration } from "astro";
 import { defineConfig } from "astro/config";
 
+import { docsRoot } from "./src/build/docs-root";
 import { SITE_LOCALES } from "./src/i18n/locales";
 
 // Each language's 404 page is rendered as `{locale}/404/index.html`, the folder Astro gives every route. The
@@ -43,6 +44,8 @@ export default defineConfig({
   integrations: [localeNotFoundPages()],
   vite: {
     plugins: [
+      // The docs' sources are read from the working tree.
+      docsRoot(fileURLToPath(new URL("../../", import.meta.url))),
       tailwindcss(),
       // Every literal `<i class="ic-…">` becomes an inline `<svg>` at build time, as in the app.
       viteIcons({ mode: "svg", defaultPrefix: "lucide", families: [lucide] }),
