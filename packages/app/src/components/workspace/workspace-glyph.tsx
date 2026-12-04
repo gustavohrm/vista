@@ -25,7 +25,7 @@ interface WorkspaceGlyphProps {
  */
 export function WorkspaceGlyph({ icon, color, isTile = false, className = "" }: WorkspaceGlyphProps) {
   const style = isPaletteColor(color) ? COLOR_STYLES[color] : customColorStyle(color);
-  const tone = style ? "" : "text-text-secondary";
+  const tone = style ? "" : "text-text-muted";
   // The tile's fill is the icon's own colour, faded, so each colour needs no second value.
   const tile = isTile
     ? "size-5 items-center justify-center rounded-[5px] bg-[color-mix(in_srgb,currentColor_18%,transparent)]"
