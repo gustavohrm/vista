@@ -749,6 +749,18 @@ body,
   margin-bottom: 0;
 }
 
+/* A checked task takes the theme's primary colour, as headings, links, and highlights carry the theme,
+   with the tick in the primary's own text colour. The appearance test holds the fill at 3:1 against
+   the frame and the tick at 4.5:1 against the fill. Daylight's and Neutral's primary is ink, the
+   package's own checkbox colour. An unchecked box keeps the control border. Unlayered, so it wins
+   over the package's layered intent. */
+.markdown-editor .task-list-item-control > .checkbox:checked {
+  --intent-color: var(--color-primary);
+  --intent-contrast: var(--color-primary-contrast);
+  --intent-hover: var(--color-primary-hover);
+  --intent-strong: var(--color-primary-strong);
+}
+
 .markdown-editor .ProseMirror li[data-item-type="task"][data-checked="true"] > .task-list-item-content {
   color: var(--color-text-faint);
   text-decoration: line-through;
