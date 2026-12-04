@@ -44,7 +44,7 @@ export function UpdateNotice({ version, notes, onInstall, onDismiss }: UpdateNot
             onClick={onDismiss}
             aria-label={dismissLabel}
             aria-describedby={bubbleId}
-            className="icon-button text-text-faint mr-0.5 size-6"
+            className="icon-button text-text-faint mr-0.5 size-6 text-[15px]"
           >
             <i className="ic-x" aria-hidden="true" />
           </button>

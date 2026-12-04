@@ -117,7 +117,7 @@ export function WorkspaceNav({
               onClick={isSearching ? closeSearch : openSearch}
               aria-label={isSearching ? t("settings.nav.closeSearch") : t("settings.nav.search")}
               aria-describedby={bubbleId}
-              className="icon-button size-7 text-base md:size-6 md:text-sm"
+              className="icon-button size-7 text-base md:size-6 md:text-[15px]"
             >
               {isSearching ? <i className="ic-x" aria-hidden="true" /> : <i className="ic-search" aria-hidden="true" />}
             </button>
@@ -130,7 +130,7 @@ export function WorkspaceNav({
               onClick={onNewWorkspace}
               aria-label={t("settings.nav.newWorkspaceLabel")}
               aria-describedby={bubbleId}
-              className="icon-button size-7 text-base md:size-6 md:text-sm"
+              className="icon-button size-7 text-base md:size-6 md:text-[15px]"
             >
               <i className="ic-plus" aria-hidden="true" />
             </button>

@@ -720,7 +720,7 @@ function SyntaxHelp() {
           type="button"
           aria-label={t("search.syntax")}
           aria-describedby={bubbleId}
-          className="icon-button size-6 rounded-[4px] text-sm"
+          className="icon-button size-6 rounded-[4px] text-[15px]"
         >
           <i className="ic-circle-help" aria-hidden="true" />
         </button>
@@ -1550,7 +1550,7 @@ function ReplaceChevron({ isShown, onClick }: { isShown: boolean; onClick: () =>
           aria-label={label}
           aria-expanded={isShown}
           aria-describedby={bubbleId}
-          className="icon-button -ml-1 size-5 rounded-[4px] text-sm"
+          className="icon-button -ml-1 size-5 rounded-[4px] text-[13px]"
         >
           <span className={`flex transition-transform duration-100 ${isShown ? "rotate-90" : ""}`}>
             <i className="ic-chevron-right" aria-hidden="true" />

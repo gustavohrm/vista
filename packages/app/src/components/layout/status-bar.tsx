@@ -12,7 +12,7 @@ import type { CursorInfo } from "../editor/raw-editor";
 import { Tooltip } from "../feedback/tooltip";
 
 /** Icon buttons sized to fit the bar's 30px height. */
-const PATH_BUTTON_CLASS = "icon-button size-6 text-sm";
+const PATH_BUTTON_CLASS = "icon-button size-6 text-[15px]";
 
 interface StatusBarProps {
   /** Currently active file document, if one is open. */
