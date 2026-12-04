@@ -14,7 +14,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.7.4", features = [] }
 
 [dependencies]
-tauri = { version = "2.12.5", features = [] }
+tauri = { version = "2.13.0", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 # Only to show an entry in the file manager; the capability grants nothing else.
