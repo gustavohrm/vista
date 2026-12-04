@@ -3,11 +3,11 @@
 import { messagesFor } from "../i18n";
 import type { SiteLocale } from "../i18n/locales";
 import { localizePath } from "../i18n/routing";
-import type { Guide } from "../lib/guides";
+import type { Doc } from "../lib/docs";
 
 interface Props {
   locale: SiteLocale;
-  guides: readonly Guide[];
+  guides: readonly Doc[];
   current: string | undefined;
 }
 

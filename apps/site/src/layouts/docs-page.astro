@@ -3,7 +3,7 @@
 // screen, the page's sections on the right. On a narrow screen the rail folds into "Browse the docs".
 import { messagesFor } from "../i18n";
 import type { SiteLocale } from "../i18n/locales";
-import { guidesIn } from "../lib/guides";
+import { docsIn } from "../lib/docs";
 import SitePage from "./site-page.astro";
 import DocsLinks from "../components/docs-links.astro";
 
@@ -21,7 +21,7 @@ interface Props {
 
 const { locale, title, description, path, current, headings = [] } = Astro.props;
 const messages = messagesFor(locale);
-const guides = await guidesIn(locale);
+const guides = await docsIn(locale);
 const sections = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
 ---
 

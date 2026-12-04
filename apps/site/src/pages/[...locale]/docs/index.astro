@@ -3,14 +3,14 @@ import { fill, formatDate, messagesFor } from "../../../i18n";
 import { localizePath } from "../../../i18n/routing";
 import DocsPage from "../../../layouts/docs-page.astro";
 import { releasesIn } from "../../../lib/changelog";
-import { guidesIn } from "../../../lib/guides";
+import { docsIn } from "../../../lib/docs";
 import { localePaths } from "../../../lib/paths";
 
 export const getStaticPaths = localePaths;
 
 const { locale } = Astro.props;
 const messages = messagesFor(locale);
-const guides = await guidesIn(locale);
+const guides = await docsIn(locale);
 const [latest] = releasesIn(locale);
 ---
 
