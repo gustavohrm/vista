@@ -237,7 +237,7 @@ export function GoToDialog({
                       aria-disabled={isDisabled || undefined}
                       onPointerMove={() => setActiveIndex(index)}
                       onClick={() => runCommandMatch(match)}
-                      className={`${optionClass(index)} ${isDisabled ? "cursor-default opacity-45" : ""}`}
+                      className={`${optionClass(index)} ${isDisabled ? "cursor-default opacity-40" : ""}`}
                     >
                       <span className="text-text min-w-0 flex-1 truncate">
                         <Highlighted text={title} from={0} to={title.length} positions={match.positions} />
