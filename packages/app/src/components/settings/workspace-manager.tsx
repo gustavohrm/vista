@@ -391,7 +391,7 @@ function StorageChoice({ name, isChecked, onChoose, label, description }: Storag
         <span id={labelId} className="text-text-strong block text-[13px] leading-5 font-medium">
           {label}
         </span>
-        <span id={descriptionId} className="text-text-muted block text-[12.5px] leading-[18px]">
+        <span id={descriptionId} className="text-text-muted block text-xs leading-[18px]">
           {description}
         </span>
       </span>

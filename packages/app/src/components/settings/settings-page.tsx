@@ -234,7 +234,7 @@ export function SettingsPage({
 }
 
 function GroupLabel({ children }: { children: ReactNode }) {
-  return <div className="text-text-faint mt-[18px] mb-1.5 hidden px-2.5 text-xs font-medium md:block">{children}</div>;
+  return <div className="text-text-faint mt-4.5 mb-1.5 hidden px-2.5 text-xs font-medium md:block">{children}</div>;
 }
 
 interface NavItemProps {
