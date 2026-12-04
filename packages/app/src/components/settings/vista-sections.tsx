@@ -275,7 +275,7 @@ function PreviewChoice<T extends string>({
  * it reads as a button rather than a checkbox; a check in place of its icon shows that it is on.
  */
 const MATCH_SYSTEM_CLASS =
-  "bg-selected text-text-strong hover:bg-[color-mix(in_oklab,var(--color-selected),var(--color-text)_10%)] inline-flex h-7 flex-none cursor-pointer items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium transition-colors duration-100 outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]";
+  "bg-selected text-text-strong hover:bg-[color-mix(in_oklab,var(--color-selected),var(--color-text)_10%)] inline-flex h-7 flex-none cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors duration-100 outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]";
 
 /**
  * The _System_ choice of a group of preview cards, at the right of the group's name: pressed while
@@ -803,11 +803,11 @@ export function AboutSection({
                     <span className="text-text-strong text-[13px] leading-5 font-medium">
                       {t("settings.about.heading", { version: update.version })}
                     </span>
-                    <span className="bg-highlight-soft text-text-strong inline-flex h-5 items-center rounded-[5px] px-1.5 text-[11.5px] leading-5 font-medium">
+                    <span className="bg-highlight-soft text-text-strong inline-flex h-5 items-center rounded-[5px] px-1.5 text-[11px] leading-5 font-medium">
                       {update.date ? formatReleaseDate(update.date) : t("settings.about.update.new")}
                     </span>
                   </div>
-                  <span className="text-text-muted mt-0.5 block text-[12.5px] leading-[18px]">
+                  <span className="text-text-muted mt-0.5 block text-xs leading-[18px]">
                     {update.notes ?? t("settings.about.update.available")}
                   </span>
                 </div>

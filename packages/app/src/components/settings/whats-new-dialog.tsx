@@ -151,7 +151,7 @@ export function WhatsNewDialog({ entry, onClose, allVersionsHref, onOpenLink }: 
                       // oxlint-disable-next-line react/no-array-index-key -- the runs of one bullet never reorder
                       <Fragment key={index}>
                         {part.kind === "code" ? (
-                          <code className="text-text font-mono text-[12px]">{part.text}</code>
+                          <code className="text-text font-mono text-xs">{part.text}</code>
                         ) : (
                           part.text
                         )}
