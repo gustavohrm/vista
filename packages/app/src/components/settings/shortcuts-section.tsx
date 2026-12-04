@@ -333,7 +333,7 @@ function ShortcutRow({
   return (
     <li
       data-recording={isActive ? "" : undefined}
-      className={`group/row flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2 first:rounded-t-[10px] last:rounded-b-[10px] ${isActive ? "bg-selected" : rebindable ? "hover:bg-hover" : ""}`}
+      className={`group/row first:rounded-t-frame last:rounded-b-frame flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2 ${isActive ? "bg-selected" : rebindable ? "hover:bg-hover" : ""}`}
     >
       <div className="min-w-40 flex-1">
         <div className="text-text leading-5">{command.label}</div>
