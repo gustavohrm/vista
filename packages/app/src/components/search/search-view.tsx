@@ -1421,7 +1421,7 @@ function MatchRow({ match, replacer }: { match: FieldMatch; replacer: Replacer |
       <span aria-hidden="true" className="flex min-w-0 items-baseline overflow-hidden whitespace-pre">
         {label !== null && <span className="text-text-faint mr-1.5 flex-none text-xs">{label}</span>}
         {/* The line in the width the label leaves, so the match's own limit is that width and not the row's. */}
-        <span className="text-text-secondary flex min-w-0 items-baseline overflow-hidden">
+        <span className="text-text-muted flex min-w-0 items-baseline overflow-hidden">
           {lead !== "" && (
             // Right to left only so the cut and its ellipsis fall at the start; the text inside stays left to right.
             <span className="min-w-0 overflow-hidden text-ellipsis [direction:rtl]">

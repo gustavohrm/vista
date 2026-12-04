@@ -310,7 +310,7 @@ export function Sidebar({
 
   return (
     <>
-      {isOpen && <div aria-hidden="true" onClick={onClose} className="fixed inset-0 z-30 bg-black/40 md:hidden" />}
+      {isOpen && <div aria-hidden="true" onClick={onClose} className="bg-scrim fixed inset-0 z-30 md:hidden" />}
       <nav
         aria-label={t("sidebar.label")}
         // Closed, the panel is only slid away or zero wide, so its controls would still take focus.
@@ -613,7 +613,7 @@ function ExplorerActionButton({ label, onClick, children }: ExplorerActionButton
  */
 function LoadingIndicator() {
   return (
-    <div className="text-text-secondary flex items-center justify-center p-4">
+    <div className="text-text-faint flex items-center justify-center p-4">
       <i className="ic-loader-circle ic-anim-spin" aria-hidden="true" />
       <span className="visually-hidden">{t("sidebar.loading")}</span>
     </div>
@@ -837,7 +837,7 @@ interface UnreachableFolderProps {
 function UnreachableFolder({ status, onAllowAccess, onLocate, onRemove }: UnreachableFolderProps) {
   return (
     <div className="flex flex-col items-start gap-1.5 py-1 pr-2" style={{ paddingLeft: TREE_ROW_INSET_PX }}>
-      <p className="text-text-secondary text-xs">
+      <p className="text-text-muted text-xs">
         {status === "needs-permission" ? t("sidebar.needsPermission") : t("sidebar.unavailable")}
       </p>
       {status === "needs-permission" ? (
@@ -984,7 +984,7 @@ function TreeNode({ node, siblings, level, tree }: TreeNodeProps) {
               <EntryIcon kind="directory" isCollapsed={isCollapsed} />
               <span className="min-w-0 flex-1 truncate">{node.name}</span>
               {node.isUnreadable && (
-                <i className="ic-circle-alert text-text-secondary flex-none text-xs" aria-hidden="true" />
+                <i className="ic-circle-alert text-text-faint flex-none text-xs" aria-hidden="true" />
               )}
               <DisclosureChevron isCollapsed={isCollapsed} />
             </button>
