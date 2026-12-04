@@ -668,7 +668,7 @@ function ExternalLink({
           void onOpenLink(href);
         }
       }}
-      className="settings-surface group/link flex min-w-0 items-center gap-3 py-2.5 pr-3.5 pl-2.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+      className="settings-surface group/link flex min-w-0 items-center gap-3 py-2.5 pr-3.5 pl-2.5 outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]"
     >
       <span className="bg-selected text-text-strong flex size-8 flex-none items-center justify-center rounded-lg text-base">
         {icon}
