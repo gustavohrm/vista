@@ -174,7 +174,7 @@ export function WhatsNewDialog({ entry, onClose, allVersionsHref, onOpenLink }: 
                 void onOpenLink(allVersionsHref);
               }
             }}
-            className="text-text-muted hover:text-text-strong inline-flex items-center gap-1 self-start rounded-sm text-[13px] leading-5 font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            className="text-text-muted hover:text-text-strong inline-flex items-center gap-1 self-start rounded-sm text-[13px] leading-5 font-medium outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]"
           >
             {t("whatsNew.allVersions")}
             <i className="ic-arrow-up-right text-xs" aria-hidden="true" />
