@@ -184,7 +184,7 @@ export function WorkspacePage({
             : t("settings.workspace.unreadable", { name: homeName })}
         </output>
       )}
-      <fieldset disabled={isLocked} className="min-w-0 disabled:opacity-60">
+      <fieldset disabled={isLocked} className="min-w-0 disabled:opacity-40">
         <SettingsGroup>
           <SettingsRow
             label={t("settings.workspace.name.label")}

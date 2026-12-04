@@ -274,7 +274,7 @@ export function WorkspaceSwitcher({
           disabled={isDisabled}
           inert={isOpen}
           onClick={open}
-          className={`enabled:hover:bg-hover flex h-8 min-w-0 shrink items-center gap-2 rounded-md pr-2 pl-[7px] text-[13px] transition-colors duration-100 disabled:opacity-60 ${current ? "text-text-strong font-semibold" : "text-text-muted"}`}
+          className={`enabled:hover:bg-hover flex h-8 min-w-0 shrink items-center gap-2 rounded-md pr-2 pl-[7px] text-[13px] transition-colors duration-100 disabled:opacity-40 ${current ? "text-text-strong font-semibold" : "text-text-muted"}`}
         >
           {current ? (
             <WorkspaceGlyph icon={current.icon} color={current.color} isTile className="text-xs" />
