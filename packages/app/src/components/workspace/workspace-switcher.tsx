@@ -484,7 +484,7 @@ function RowButton({
         event.stopPropagation();
         onClick();
       }}
-      className={`icon-button size-5 rounded-[4px] text-[13px] ${className}`}
+      className={`icon-button size-5 rounded text-[13px] ${className}`}
     >
       {children}
     </button>

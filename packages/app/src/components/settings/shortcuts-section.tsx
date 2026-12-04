@@ -188,7 +188,7 @@ export function ShortcutsSection({ commands, platform, stored, onChange }: Short
               searchRef.current?.focus();
             }}
             aria-label={t("settings.shortcuts.clearSearch")}
-            className="icon-button absolute top-1/2 right-1.5 size-6 -translate-y-1/2 text-[15px]"
+            className="icon-button absolute top-1/2 right-1.5 size-6 -translate-y-1/2 rounded text-[15px]"
           >
             <i className="ic-x" aria-hidden="true" />
           </button>
