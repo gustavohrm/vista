@@ -11,7 +11,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command:
-      "pnpm --filter=@vista/web build && pnpm --filter=@vista/web exec wrangler dev --local --ip 127.0.0.1 --port 8799 --inspector-port 9249",
+      "pnpm --filter=@vista/site build && pnpm --filter=@vista/web build && pnpm --filter=@vista/web exec wrangler dev --local -c wrangler.json -c ../site/wrangler.json --ip 127.0.0.1 --port 8799 --inspector-port 9249",
     cwd: "../..",
     url: "http://127.0.0.1:8799",
     reuseExistingServer: false,

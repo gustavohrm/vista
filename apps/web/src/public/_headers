@@ -1,4 +1,4 @@
-# The security headers for the static app, which Cloudflare serves without running the Worker. They must match
+# The security headers for the static app, in the app's Worker's own asset folder, which Cloudflare serves without running the Worker. They must match
 # `SECURITY_HEADERS` in `../security-headers.ts`, which the Worker sets on its own responses; `worker.test.ts`
 # compares the two.
 /*

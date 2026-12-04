@@ -56,6 +56,9 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Build the site
+        run: pnpm build:site
+
       - name: Build the web app
         run: pnpm build:web
 

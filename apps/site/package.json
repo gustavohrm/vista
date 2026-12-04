@@ -6,6 +6,8 @@
   "type": "module",
   "scripts": {
     "build": "astro build",
+    "deploy": "astro build && wrangler deploy",
+    "deploy:check": "astro build && wrangler deploy --dry-run",
     "dev": "astro dev",
     "format:check": "oxfmt --check",
     "format:fix": "oxfmt",
@@ -21,6 +23,7 @@
     "@tailwindcss/vite": "catalog:",
     "astro": "catalog:",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "wrangler": "catalog:"
   }
 }

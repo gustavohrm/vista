@@ -21,10 +21,10 @@ This document is the workspace's contract: the names of the root scripts and wha
 | `pnpm test:watch`      | The same, in watch mode.                                                                                                                                                                 |
 | `pnpm test:coverage`   | The same, with a coverage report in `coverage/`.                                                                                                                                         |
 | `pnpm test:e2e`        | The web host's browser suite passes. Needs a browser installed; `pnpm verify` does not run it.                                                                                           |
-| `pnpm build`           | The web and native frontend bundles build.                                                                                                                                               |
+| `pnpm build`           | The site and the web and native frontend bundles build.                                                                                                                                  |
 | `pnpm changelog:check` | The version in `package.json` has a complete [changelog](specs/changelog.md) entry, listed first in its index.                                                                           |
 | `pnpm verify`          | `verify:web`, then `verify:rust`, stopping at the first failure. It is the delivery gate [Contributing](../CONTRIBUTING.md) names.                                                       |
-| `pnpm verify:web`      | `versions:check`, `changelog:check`, `format:check`, `lint:check`, `typecheck`, `test`, `build:web` and `build:native`, in that order.                                                   |
+| `pnpm verify:web`      | `versions:check`, `changelog:check`, `format:check`, `lint:check`, `typecheck`, `test`, `build:site`, `build:web` and `build:native`, in that order.                                     |
 | `pnpm verify:rust`     | rustfmt, then clippy, over the native host's Rust crate.                                                                                                                                 |
 | `pnpm prepare`         | Runs on install: points git at the committed hooks in `.githooks/`.                                                                                                                      |
 
@@ -34,15 +34,16 @@ Keep these names as they are: CI, the git hooks and the agent instructions call 
 
 Vista's own root scripts:
 
-| Script              | Does                                                                                |
-| ------------------- | ----------------------------------------------------------------------------------- |
-| `pnpm dev:web`      | The web host's Vite dev server, with the app at `/app/`.                            |
-| `pnpm dev:site`     | The site's Astro dev server: the landing page, downloads, docs, and the 404 pages.  |
-| `pnpm dev:native`   | `tauri dev`, the native app with the interface served by Vite.                      |
-| `pnpm build:web`    | The site, then the web host's bundle, which serves the site at `/` and the app.     |
-| `pnpm build:native` | The native host's frontend bundle, which the Tauri build packages.                  |
-| `pnpm deploy:web`   | `build:web`, then `wrangler deploy` for the web host. The release workflow runs it. |
-| `pnpm labels`       | Creates or updates the GitHub labels in `.github/labels.json`.                      |
+| Script              | Does                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| `pnpm dev:web`      | The web host's Vite dev server, with the app at `/app/`.                           |
+| `pnpm dev:site`     | The site's Astro dev server: the landing page, downloads, docs, and the 404 pages. |
+| `pnpm dev:native`   | `tauri dev`, the native app with the interface served by Vite.                     |
+| `pnpm build:site`   | The site, for its own Worker, `vista-site`.                                        |
+| `pnpm build:web`    | The web host's bundle: the app, for the app's Worker, `vista`.                     |
+| `pnpm build:native` | The native host's frontend bundle, which the Tauri build packages.                 |
+| `pnpm deploy:web`   | `build:web`, then `wrangler deploy` for the app's Worker. A release runs it.       |
+| `pnpm labels`       | Creates or updates the GitHub labels in `.github/labels.json`.                     |
 
 There is no `pnpm format` script. When a name matches no pnpm script, pnpm runs the executable of that name from `PATH` instead, and on Windows `format` is the system disk formatter. The explicit `format:check` and `format:fix` names avoid that.
 
