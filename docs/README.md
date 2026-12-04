@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-11-28
+last_updated: 2026-12-03
 scope: Index of the project documentation.
 ---
 
@@ -29,13 +29,14 @@ Every document in `docs/` is listed here. Adding, moving, or deleting one update
 
 ## Guidelines
 
-| Document                                     | Contains                                                                                                              |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| [Code](guidelines/code.md)                   | Naming, design, fixing dependencies upstream, errors, inputs and state, testing practices, and documentation in code. |
-| [Stack](guidelines/stack.md)                 | TypeScript, React, and Rust conventions, TSDoc, and the tools that check them.                                        |
-| [Security](guidelines/security.md)           | Secrets, untrusted input, folder access and host permissions, what stays out of logs, and reviewing a change.         |
-| [Documentation](guidelines/documentation.md) | Required header, status and authority, recording decisions, exceptions, document roles, layout, and writing.          |
-| [Brand](guidelines/brand.md)                 | The name, brand idea, logo, colours, and typefaces, and why each was chosen.                                          |
+| Document                                     | Contains                                                                                                                                                    |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Code](guidelines/code.md)                   | Naming, design, fixing dependencies upstream, errors, inputs and state, testing practices, and documentation in code.                                       |
+| [Stack](guidelines/stack.md)                 | TypeScript, React, and Rust conventions, TSDoc, and the tools that check them.                                                                              |
+| [Security](guidelines/security.md)           | Secrets, untrusted input, folder access and host permissions, what stays out of logs, and reviewing a change.                                               |
+| [Documentation](guidelines/documentation.md) | Required header, status and authority, recording decisions, exceptions, document roles, layout, and writing.                                                |
+| [Brand](guidelines/brand.md)                 | The name, brand idea, logo, colours, and typefaces, and why each was chosen.                                                                                |
+| [Interface patterns](guidelines/ui.md)       | Spacing, control heights, corners, text sizes and line heights, colour roles, focus, disabled controls, icon buttons, and shortcuts in the app's interface. |
 
 ## Specifications
 
