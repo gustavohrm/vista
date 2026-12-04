@@ -179,7 +179,7 @@ function CheckRow({
   isPath?: boolean;
 }) {
   return (
-    <label className="hover:bg-hover flex h-[26px] cursor-pointer items-center gap-2 rounded-md px-1 leading-5">
+    <label className="hover:bg-hover flex h-7 cursor-pointer items-center gap-2 rounded-md px-1 leading-5">
       <input
         type="checkbox"
         checked={checked}

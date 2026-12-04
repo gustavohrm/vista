@@ -121,7 +121,7 @@ export function SettingsRow({ label, description, htmlFor, labelId, descriptionI
           </span>
         )}
         {description && (
-          <span id={descriptionId} className="text-text-muted mt-0.5 block text-[12.5px] leading-[18px]">
+          <span id={descriptionId} className="text-text-muted mt-0.5 block text-xs leading-[18px]">
             {description}
           </span>
         )}

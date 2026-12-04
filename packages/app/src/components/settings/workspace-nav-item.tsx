@@ -149,12 +149,12 @@ export function WorkspaceNavItem({ workspace, isCurrent, onSelect }: WorkspaceNa
         onPointerLeave={hide}
         onFocus={handleFocus}
         onBlur={hide}
-        className={`flex h-7 max-w-56 min-w-0 flex-none cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-[13px] whitespace-nowrap transition-colors duration-100 outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] md:w-full md:max-w-none ${
+        className={`flex h-7 max-w-56 min-w-0 flex-none cursor-pointer items-center gap-2 rounded-md px-2.5 text-[13px] whitespace-nowrap transition-colors duration-100 outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] md:w-full md:max-w-none ${
           isCurrent ? "bg-selected text-text-strong font-medium" : "text-text hover:bg-hover"
         }`}
       >
         <span
-          className={`flex min-w-0 flex-1 items-center gap-2.5 ${workspace.status === "unavailable" ? "opacity-50" : ""}`}
+          className={`flex min-w-0 flex-1 items-center gap-2 ${workspace.status === "unavailable" ? "opacity-50" : ""}`}
         >
           <WorkspaceGlyph icon={workspace.icon} color={workspace.color} isTile className="text-xs" />
           <span className="truncate">{workspace.name}</span>

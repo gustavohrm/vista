@@ -45,8 +45,7 @@ export function useWindowDrag(controls: WindowControls | undefined) {
 // How long the pointer rests on Maximize before the layouts show, about as long as Windows waits.
 const SNAP_LAYOUTS_DELAY_MS = 500;
 
-const BUTTON_CLASS =
-  "text-text-muted inline-flex size-7 flex-none cursor-pointer items-center justify-center rounded-md transition-colors duration-100 outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]";
+const BUTTON_CLASS = "icon-button size-7 text-base";
 
 /**
  * Minimize, Maximize or Restore, and Close, at the right end of the bar, for a window the
@@ -92,7 +91,7 @@ export function WindowButtons({ controls }: { controls: WindowControls }) {
         onPointerEnter={scheduleSnapLayouts}
         onPointerLeave={cancelSnapLayouts}
         onPointerDown={cancelSnapLayouts}
-        className={`${BUTTON_CLASS} hover:bg-hover hover:text-text`}
+        className={BUTTON_CLASS}
       >
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" shapeRendering="crispEdges">
           {isMaximized ? (
@@ -114,7 +113,7 @@ export function WindowButtons({ controls }: { controls: WindowControls }) {
             aria-label={t("windowFrame.minimize")}
             aria-describedby={bubbleId}
             onClick={() => void run("minimize", () => controls.minimize())}
-            className={`${BUTTON_CLASS} hover:bg-hover hover:text-text`}
+            className={BUTTON_CLASS}
           >
             <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" shapeRendering="crispEdges">
               <path d="M0 5.5h10" stroke="currentColor" />

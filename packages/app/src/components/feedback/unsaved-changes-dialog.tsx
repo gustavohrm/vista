@@ -80,14 +80,14 @@ export function UnsavedChangesDialog({ fileNames, onChoose }: UnsavedChangesDial
     >
       <div className="flex flex-col gap-4 p-5">
         <div className="flex flex-col gap-1.5">
-          <h2 id={titleId} className="text-text-strong text-[15px] leading-snug font-semibold">
+          <h2 id={titleId} className="text-text-strong text-[15px] leading-[21px] font-semibold">
             {title}
           </h2>
-          <p id={descriptionId} className="text-text-muted text-[13px] leading-normal">
+          <p id={descriptionId} className="text-text-muted text-[13px] leading-5">
             {t("feedback.unsaved.message")}
           </p>
           {!isSingle && (
-            <ul className="text-text max-h-40 list-inside list-disc overflow-y-auto text-[13px]">
+            <ul className="text-text max-h-40 list-inside list-disc overflow-y-auto text-[13px] leading-5">
               {fileNames.map((name, index) => (
                 // oxlint-disable-next-line react/no-array-index-key -- names can repeat across folders, so the position keeps keys unique
                 <li key={`${index}:${name}`}>{name}</li>
