@@ -196,7 +196,7 @@ Daylight on a bright ground is invisible, which is why `daylight-deep` exists: i
 
 ### Interface themes
 
-The ratios each theme's tokens reach, as painted in the browser by `apps/web/tests/e2e/appearance.spec.ts`, which fails when one falls below what [Contrast](../specs/appearance.md#contrast) sets. Each is the lowest over the grounds the pairing appears on, the frame, the chrome, and the floating surface for text, and the frame and chrome for the rest. At Standard, text and the primary button reach 4.5:1 and the focus ring and control border 3:1, though a text field draws its resting border lighter than the token, as Contrast describes; faint text, lines, and fills sit lower by design. At More, every row reaches 4.5:1 for text and 3:1 for the rest. Run the test with `VISTA_PRINT_CONTRAST=1` to print every pairing.
+The ratios each theme's tokens reach, as painted in the browser by `apps/web/tests/e2e/appearance.spec.ts`, which fails when one falls below what [Contrast](../specs/appearance.md#contrast) sets. Each is the lowest over the grounds the pairing appears on, the frame, the chrome, and the floating surface for text, and the frame and chrome for the rest. At Standard, text, the primary button, and the tick on a checked task reach 4.5:1, and the focus ring, the control border, and a checked task's box 3:1, though a text field draws its resting border lighter than the token, as Contrast describes; faint text, lines, and fills sit lower by design. At More, every row reaches 4.5:1 for text and 3:1 for the rest. Run the test with `VISTA_PRINT_CONTRAST=1` to print every pairing.
 
 | Daylight                         | Light   | Dark    | Light, More | Dark, More |
 | -------------------------------- | ------- | ------- | ----------- | ---------- |
@@ -210,6 +210,8 @@ The ratios each theme's tokens reach, as painted in the browser by `apps/web/tes
 | Lines                            | 1.11:1  | 1.20:1  | 4.31:1      | 4.77:1     |
 | Hover and selected fills         | 1.10:1  | 1.10:1  | 3.18:1      | 3.25:1     |
 | Primary button text              | 9.93:1  | 14.99:1 | 9.93:1      | 14.99:1    |
+| Checked task box                 | 19.80:1 | 17.34:1 | 19.80:1     | 17.34:1    |
+| Tick on a checked task           | 18.97:1 | 18.97:1 | 18.97:1     | 18.97:1    |
 | Selected text                    | 14.99:1 | 14.99:1 | 14.99:1     | 14.99:1    |
 | Text on a find match             | 15.99:1 | 6.41:1  | 15.99:1     | 6.41:1     |
 
@@ -225,6 +227,8 @@ The ratios each theme's tokens reach, as painted in the browser by `apps/web/tes
 | Lines                            | 1.11:1  | 1.20:1  | 4.31:1      | 4.77:1     |
 | Hover and selected fills         | 1.10:1  | 1.10:1  | 3.18:1      | 3.25:1     |
 | Primary button text              | 9.93:1  | 13.36:1 | 9.93:1      | 13.36:1    |
+| Checked task box                 | 19.80:1 | 17.34:1 | 19.80:1     | 17.34:1    |
+| Tick on a checked task           | 18.97:1 | 18.97:1 | 18.97:1     | 18.97:1    |
 | Selected text                    | 13.36:1 | 7.49:1  | 13.36:1     | 7.49:1     |
 | Text on a find match             | 11.71:1 | 6.41:1  | 11.71:1     | 6.41:1     |
 
@@ -240,6 +244,8 @@ The ratios each theme's tokens reach, as painted in the browser by `apps/web/tes
 | Lines                            | 1.18:1  | 1.13:1  | 3.50:1      | 4.50:1     |
 | Hover and selected fills         | 1.12:1  | 1.05:1  | 3.13:1      | 3.07:1     |
 | Primary button text              | 5.33:1  | 6.14:1  | 5.33:1      | 6.14:1     |
+| Checked task box                 | 5.16:1  | 6.00:1  | 5.16:1      | 6.00:1     |
+| Tick on a checked task           | 5.33:1  | 6.14:1  | 5.33:1      | 6.14:1     |
 | Selected text                    | 13.10:1 | 13.79:1 | 13.10:1     | 13.79:1    |
 | Text on a find match             | 13.83:1 | 4.73:1  | 13.83:1     | 4.73:1     |
 
@@ -255,6 +261,8 @@ The ratios each theme's tokens reach, as painted in the browser by `apps/web/tes
 | Lines                            | 1.16:1  | 1.21:1  | 3.86:1      | 4.44:1     |
 | Hover and selected fills         | 1.10:1  | 1.09:1  | 3.07:1      | 3.11:1     |
 | Primary button text              | 5.43:1  | 10.54:1 | 5.43:1      | 10.54:1    |
+| Checked task box                 | 5.32:1  | 9.74:1  | 5.32:1      | 9.74:1     |
+| Tick on a checked task           | 5.43:1  | 10.54:1 | 5.43:1      | 10.54:1    |
 | Selected text                    | 13.22:1 | 11.76:1 | 13.22:1     | 11.76:1    |
 | Text on a find match             | 14.52:1 | 5.55:1  | 14.52:1     | 5.55:1     |
 
@@ -270,6 +278,8 @@ The ratios each theme's tokens reach, as painted in the browser by `apps/web/tes
 | Lines                            | 1.16:1  | 1.22:1  | 3.83:1      | 4.46:1     |
 | Hover and selected fills         | 1.10:1  | 1.10:1  | 3.06:1      | 3.10:1     |
 | Primary button text              | 5.91:1  | 9.89:1  | 5.91:1      | 9.89:1     |
+| Checked task box                 | 5.82:1  | 9.50:1  | 5.82:1      | 9.50:1     |
+| Tick on a checked task           | 5.91:1  | 9.89:1  | 5.91:1      | 9.89:1     |
 | Selected text                    | 12.55:1 | 9.89:1  | 12.55:1     | 9.89:1     |
 | Text on a find match             | 14.09:1 | 5.06:1  | 14.09:1     | 5.06:1     |
 
@@ -285,6 +295,8 @@ The ratios each theme's tokens reach, as painted in the browser by `apps/web/tes
 | Lines                            | 1.17:1  | 1.19:1  | 3.79:1      | 4.47:1     |
 | Hover and selected fills         | 1.09:1  | 1.08:1  | 3.04:1      | 3.07:1     |
 | Primary button text              | 5.29:1  | 6.83:1  | 5.29:1      | 6.83:1     |
+| Checked task box                 | 5.19:1  | 6.48:1  | 5.19:1      | 6.48:1     |
+| Tick on a checked task           | 5.29:1  | 6.83:1  | 5.29:1      | 6.83:1     |
 | Selected text                    | 11.30:1 | 6.83:1  | 11.30:1     | 6.83:1     |
 | Text on a find match             | 14.12:1 | 5.66:1  | 14.12:1     | 5.66:1     |
 
@@ -300,6 +312,8 @@ The ratios each theme's tokens reach, as painted in the browser by `apps/web/tes
 | Lines                            | 1.17:1  | 1.21:1  | 3.62:1      | 4.43:1     |
 | Hover and selected fills         | 1.11:1  | 1.11:1  | 3.05:1      | 3.09:1     |
 | Primary button text              | 11.21:1 | 9.30:1  | 11.21:1     | 9.30:1     |
+| Checked task box                 | 10.62:1 | 9.11:1  | 10.62:1     | 9.11:1     |
+| Tick on a checked task           | 11.21:1 | 9.30:1  | 11.21:1     | 9.30:1     |
 | Selected text                    | 10.61:1 | 9.60:1  | 10.61:1     | 9.60:1     |
 | Text on a find match             | 11.87:1 | 7.77:1  | 11.87:1     | 7.77:1     |
 
