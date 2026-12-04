@@ -82,4 +82,37 @@ test.describe("editor settings and go-to", () => {
     await expect(page.getByRole("textbox", { name: "Raw text content of notes.md" })).toBeFocused();
     await expect(page.getByRole("contentinfo", { name: "Status Bar" })).toContainText("Ln 3, Col 9");
   });
+
+  test("fills a checked task's box with the theme's primary colour", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("vista-theme", "forest-dark"));
+    await page.goto("/app/");
+    await openFixtureVault(page);
+    await openNotesRaw(page);
+    await page.getByRole("textbox", { name: "Raw text content of notes.md" }).click();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type("\n\n- [x] Done\n- [ ] Open");
+    await page.getByRole("button", { name: "Rich text" }).click();
+
+    // The package draws the fill as an `oklab()` mix, so both sides are painted to compare them.
+    const painted = (css: string) =>
+      page.evaluate((value) => {
+        const context = document.createElement("canvas").getContext("2d");
+        if (!context) {
+          throw new Error("No 2D canvas");
+        }
+        context.fillStyle = value;
+        context.fillRect(0, 0, 1, 1);
+        return Array.from(context.getImageData(0, 0, 1, 1).data);
+      }, css);
+    const boxes = page.locator(".markdown-editor .task-list-item-control > .checkbox");
+    await expect(boxes.first()).toBeChecked();
+    await expect(boxes.last()).not.toBeChecked();
+    const primary = await painted(
+      await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--color-primary")),
+    );
+    const fill = async (index: number) =>
+      painted(await boxes.nth(index).evaluate((box) => getComputedStyle(box).backgroundColor));
+    expect(await fill(0)).toEqual(primary);
+    expect(await fill(1)).not.toEqual(primary);
+  });
 });
