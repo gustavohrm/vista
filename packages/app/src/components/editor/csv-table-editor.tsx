@@ -176,7 +176,7 @@ export function CsvTableEditor({ content, onChange, textEditorRef }: CsvTableEdi
                   onClick={handleAddColumn}
                   aria-label={t("csv.addColumn")}
                   title={t("csv.addColumn")}
-                  className="icon-button text-text-muted mx-auto size-6"
+                  className="icon-button text-text-muted mx-auto size-6 text-[15px]"
                 >
                   <i className="ic-plus" aria-hidden="true" />
                 </button>

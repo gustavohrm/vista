@@ -132,7 +132,7 @@ export function WhatsNewDialog({ entry, onClose, allVersionsHref, onOpenLink }: 
             type="button"
             aria-label={t("common.close")}
             onClick={onClose}
-            className="icon-button text-text-faint -mt-1 -mr-1.5 size-7 flex-none text-base"
+            className="icon-button -mt-1 -mr-1.5 size-7 flex-none text-base"
           >
             <i className="ic-x" aria-hidden="true" />
           </button>

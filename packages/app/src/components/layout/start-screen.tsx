@@ -358,7 +358,7 @@ function RecentEntry({ workspace, onOpen, onRemove }: RecentEntryProps) {
           name: workspace.name,
         })}
         title={t("startScreen.removeFromRecent")}
-        className="icon-button text-text-faint absolute right-1.5 size-6"
+        className="icon-button text-text-faint absolute right-1.5 size-6 text-[15px]"
       >
         <i className="ic-x" aria-hidden="true" />
       </button>
