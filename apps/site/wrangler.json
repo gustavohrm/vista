@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "vista-site",
+  "compatibility_date": "2026-08-13",
+  "routes": [{ "pattern": "vista.coden.dev/*", "zone_name": "coden.dev" }],
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

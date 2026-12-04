@@ -1,4 +1,4 @@
-import { cpSync, existsSync, rmSync } from "node:fs";
+import { cpSync, rmSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import lucide from "@codenhub/icons/data/lucide";
@@ -16,24 +16,19 @@ const iconsPlugin = viteIcons({
 });
 
 const DIST = fileURLToPath(new URL("./dist", import.meta.url));
-const SITE_DIST = fileURLToPath(new URL("../site/dist", import.meta.url));
 const HEADERS = fileURLToPath(new URL("./src/public/_headers", import.meta.url));
 
-// The Worker serves one asset folder: the site (`apps/site`, built first by this package's `build` script) at
-// its root and the app under `/app/` (docs/specs/site.md). So the build starts from an empty `dist/`, writes
-// the app to `dist/app/`, and copies the site and the security headers, which cover both, to the root.
-function withSite(): Plugin {
+// The app's Worker serves `dist/`, which holds only the app, under `app/`, and the security headers at its root,
+// where Cloudflare reads `_headers`. The site is a Worker of its own, built in `apps/site` (docs/specs/site.md).
+// The build starts from an empty `dist/`, so no file from an older build is deployed.
+function withHeaders(): Plugin {
   return {
-    name: "vista-with-site",
+    name: "vista-headers",
     apply: "build",
     buildStart() {
-      if (!existsSync(SITE_DIST)) {
-        this.error("apps/site/dist is missing: build the site first, with `pnpm --filter=@vista/web build`.");
-      }
       rmSync(DIST, { recursive: true, force: true });
     },
     closeBundle() {
-      cpSync(SITE_DIST, DIST, { recursive: true });
       cpSync(HEADERS, `${DIST}/_headers`);
     },
   };
@@ -43,13 +38,13 @@ export default defineConfig(({ command }) => ({
   root: "src",
   base: "/app/",
   // The manifest and the icons belong to the site. In development the dev server serves them from the site's
-  // public folder, under the base; a build gets them with the site.
+  // public folder, under the base; in production the site's Worker serves them.
   publicDir: command === "serve" ? "../../site/public" : false,
   build: {
     outDir: "../dist/app",
     emptyOutDir: false,
   },
-  plugins: [react(), tailwindcss(), iconsPlugin, withSite()],
+  plugins: [react(), tailwindcss(), iconsPlugin, withHeaders()],
   // The search index's worker loads each format's reader on demand, which needs module output.
   worker: { format: "es" },
 }));
