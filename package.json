@@ -28,7 +28,7 @@
     "versions:check": "node scripts/check-versions.mjs",
     "verify": "pnpm verify:web && pnpm verify:rust",
     "verify:rust": "pnpm --filter=@vista/native format:rust:check && pnpm --filter=@vista/native lint:rust:check",
-    "verify:web": "pnpm versions:check && pnpm changelog:check && pnpm format:check && pnpm lint:check && pnpm typecheck && pnpm test && pnpm build:site && pnpm build:web && pnpm build:native"
+    "verify:web": "pnpm versions:check && pnpm changelog:check && pnpm format:check && pnpm lint:check && pnpm typecheck && pnpm test && VISTA_SITE_DOCS=working-tree pnpm build:site && pnpm build:web && pnpm build:native"
   },
   "devDependencies": {
     "@types/node": "catalog:",
