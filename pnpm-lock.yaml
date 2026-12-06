@@ -211,8 +211,8 @@ catalogs:
       specifier: 0.4.0
       version: 0.4.0
     '@codenhub/i18n':
-      specifier: 0.5.0
-      version: 0.5.0
+      specifier: 0.7.0
+      version: 0.7.0
     '@codenhub/icons':
       specifier: 0.4.0
       version: 0.4.0
@@ -446,7 +446,7 @@ importers:
     devDependencies:
       '@codenhub/i18n':
         specifier: 'catalog:'
-        version: 0.5.0
+        version: 0.7.0
       '@codenhub/icons':
         specifier: 'catalog:'
         version: 0.4.0(postcss@8.5.34)(tailwindcss@4.3.5)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -540,7 +540,7 @@ importers:
         version: 0.4.0(react@19.3.1)
       '@codenhub/i18n':
         specifier: 'catalog:'
-        version: 0.5.0
+        version: 0.7.0
       '@codenhub/icons':
         specifier: 'catalog:'
         version: 0.4.0(postcss@8.5.34)(tailwindcss@4.3.5)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -918,8 +918,8 @@ packages:
       svelte:
         optional: true
 
-  '@codenhub/i18n@0.5.0':
-    resolution: {integrity: sha512-feAxBBQ852rFpD6/oqU59T5A8xjg4BgdAhPS+OlDtdwaDChIYx7BbO6FeasXnJSG1HAf7HrMW5NSAXBjhpsr0Q==}
+  '@codenhub/i18n@0.7.0':
+    resolution: {integrity: sha512-XwwgqInWWdTGknmFsm9/R2fICxSAcPSSYSiuyQQUE1OJU+pCbS3jZQFXNJudurpeEhGyT5B85oH1IoCtbmfiPw==}
     engines: {node: '>=26'}
 
   '@codenhub/icons@0.4.0':
@@ -4114,7 +4114,7 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@codenhub/i18n@0.5.0': {}
+  '@codenhub/i18n@0.7.0': {}
 
   '@codenhub/icons@0.4.0(postcss@8.5.34)(tailwindcss@4.3.5)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
     optionalDependencies:
