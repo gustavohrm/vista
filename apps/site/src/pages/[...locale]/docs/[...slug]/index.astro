@@ -4,12 +4,12 @@ import { render } from "astro:content";
 import { messagesFor } from "../../../../i18n";
 import { DEFAULT_LOCALE, SITE_LOCALES, type SiteLocale } from "../../../../i18n/locales";
 import DocsPage from "../../../../layouts/docs-page.astro";
-import { guidesIn, type Guide } from "../../../../lib/guides";
+import { docsIn, type Doc } from "../../../../lib/docs";
 
 export async function getStaticPaths() {
   const pages = await Promise.all(
     SITE_LOCALES.map(async (locale) =>
-      (await guidesIn(locale)).map((guide) => ({
+      (await docsIn(locale)).map((guide) => ({
         params: { locale: locale === DEFAULT_LOCALE ? undefined : locale, slug: guide.slug },
         props: { locale, guide },
       })),
@@ -20,7 +20,7 @@ export async function getStaticPaths() {
 
 interface Props {
   locale: SiteLocale;
-  guide: Guide;
+  guide: Doc;
 }
 
 const { locale, guide } = Astro.props;
