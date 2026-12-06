@@ -45,7 +45,7 @@ Vista issues and stores no secrets: it has no accounts, sessions, or server-side
 
 ## Web host responses
 
-- Every response from the web host carries the security headers in `apps/web/src/security-headers.ts`, including the content security policy. Cloudflare serves the static app without running the Worker, so `apps/web/src/public/_headers` sets the same headers on it, and the Worker sets them on its own responses; a unit test fails when the two differ. A route never loosens them.
+- Every response from the web host carries the security headers in `apps/web/src/security-headers.ts`, including the content security policy. Cloudflare serves static files without running the Worker, so `apps/web/src/public/_headers` sets the same headers on the app's and `apps/site/public/_headers` on the site's, which is a Worker of its own, and the app's Worker sets them on its own responses; a unit test fails when any of the three differ. A route never loosens them.
 - No inline script. Inline styles are allowed because the editors inject their own `<style>` elements. Images may come from any HTTPS origin, because a note's web images load in the browser, as [Workspaces](../specs/workspaces.md) records.
 - Every end-to-end test fails on a content security policy violation, so a change that needs a looser policy finds out before it ships. Loosening the policy names it in the pull request.
 

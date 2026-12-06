@@ -1,0 +1,36 @@
+name: Site
+
+# Deploys the site's Worker, `vista-site`, through its Cloudflare Workers Builds deploy hook, which builds the
+# head of `main`: on every push to `main`, and from the release workflow once a release is published.
+# `docs/ci.md` describes the hook, the secret, and the dashboard settings behind it.
+on:
+  push:
+    branches: [main]
+  workflow_call:
+    secrets:
+      # Not required, so a release without the secret still runs and fails only this job, which reports it.
+      SITE_DEPLOY_HOOK:
+        required: false
+  workflow_dispatch:
+
+# No concurrency group: a call only queues a build, Cloudflare folds a call made while a build is still queued
+# into that build, and a group would let a push to `main` cancel the release's call.
+permissions: {}
+
+jobs:
+  deploy:
+    name: Deploy the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The hook's URL is its only credential, so it is never printed: curl's error names the status, not the URL.
+      - name: Call the deploy hook
+        run: |
+          if [ -z "$SITE_DEPLOY_HOOK" ]; then
+            echo "::error::The SITE_DEPLOY_HOOK secret is not set. docs/ci.md says how to create it."
+            exit 1
+          fi
+          curl -fsS --retry 3 --retry-all-errors -X POST -o /dev/null "$SITE_DEPLOY_HOOK"
+        shell: bash
+        env:
+          SITE_DEPLOY_HOOK: ${{ secrets.SITE_DEPLOY_HOOK }}

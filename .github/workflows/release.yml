@@ -206,6 +206,15 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+  # Once `latest.json` names the new version, so the site's download page, built from the released tag, never names
+  # a version the app's Worker cannot serve yet. The hook's secret is a repository secret, not in `release`.
+  site:
+    name: Site
+    needs: publish
+    uses: ./.github/workflows/site.yml
+    secrets:
+      SITE_DEPLOY_HOOK: ${{ secrets.SITE_DEPLOY_HOOK }}
+
   # A job of its own, so the token that can write to the repository is never in a job that runs dependency
   # install scripts, and a failed call to GitHub is retried by rerunning this job alone: rerunning `Publish`
   # would stop at its check that the version is not already published.

@@ -2,7 +2,7 @@
 
 The public site at `vista.coden.dev`, built by [Astro](https://astro.build) as static HTML: the landing page at `/`, the download page at `/download/`, the guides and the changelog under `/docs/`, and the 404 pages, in English at the root and in Brazilian Portuguese and Spanish under `/pt-BR/` and `/es/`. [The site spec](../../docs/specs/site.md) describes what each part holds and why.
 
-It also owns the files served at the site's root that the app shares: the manifest, the icons, and the Open Graph image, in `public/`. The web app is in [`apps/web`](../web/README.md), which serves this package's output at the root and the app under `/app/`, from one Cloudflare Worker.
+It also owns the files served at the site's root that the app shares: the manifest, the icons, and the Open Graph image, in `public/`. The site is the Cloudflare Worker `vista-site` (`wrangler.json`), which serves this package's output and nothing else, with the nearest 404 page for a missing address. The web app is in [`apps/web`](../web/README.md), a Worker of its own on the same hostname under `/app/`. A push to `main` deploys the site through Cloudflare Workers Builds, as [CI](../../docs/ci.md#the-sites-deploys) describes; `pnpm --filter=@vista/site deploy:check` builds it and validates the upload without publishing.
 
 ## Local development
 
@@ -13,7 +13,7 @@ pnpm dev:site
 pnpm --filter=@vista/site build
 ```
 
-`dev:site` serves the site alone; its **Open Vista** and download links lead nowhere there. To see the site and the app together, as they are deployed, run `pnpm --filter=@vista/web preview:worker`.
+`dev:site` serves the site alone; its **Open Vista** and download links lead nowhere there. To see the site and the app together, as they are deployed, run `pnpm --filter=@vista/web preview:worker`, which runs both Workers.
 
 The pages use no client JavaScript, except `public/standalone.js` on the landing page, which sends an installed web app's window to `/app/`, and `/site-locale.js`, which sends a first visit to the reader's language and saves the language of each page read.
 
@@ -22,8 +22,8 @@ The pages use no client JavaScript, except `public/standalone.js` on the landing
 - `src/pages/[...locale]/`: every page, once per language; `src/pages/[locale]/404.astro` holds the translated 404 pages.
 - `src/i18n/`: the site's text, one file per language.
 - `src/content/guides/{locale}/`: the guides, in Markdown, with the same file name in every language. The changelog comes from `docs/changelog/`, through `src/lib/changelog.ts`.
-- `src/assets/screenshots/{locale}/`: the app's screenshots, taken by `pnpm --filter=@vista/web screenshots` from the demo folder in `src/lib/demo.ts`. Retake them after changing that folder or what they show. Every script is a file on the site's origin, because the content security policy in `apps/web/src/public/_headers` allows no inline script.
+- `src/assets/screenshots/{locale}/`: the app's screenshots, taken by `pnpm --filter=@vista/web screenshots` from the demo folder in `src/lib/demo.ts`. Retake them after changing that folder or what they show. Every script is a file on the site's origin, because the content security policy in `public/_headers` allows no inline script.
 
 ## Tests
 
-`src/public-assets.test.ts` checks the brand files in `public/` against their sources in the root `assets/`. The pages are tested in the browser suite in `apps/web/tests/e2e/`, which serves the site and the app together.
+`src/public-assets.test.ts` checks the brand files in `public/` against their sources in the root `assets/`. The pages are tested in the browser suite in `apps/web/tests/e2e/`, which runs both Workers together. `apps/web/src/worker.test.ts` holds `public/_headers` to the app's security headers and checks this Worker's configuration.

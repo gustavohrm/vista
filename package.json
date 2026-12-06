@@ -5,8 +5,9 @@
   "author": "coden.agency",
   "type": "module",
   "scripts": {
-    "build": "pnpm build:web && pnpm build:native",
+    "build": "pnpm build:site && pnpm build:web && pnpm build:native",
     "build:native": "pnpm --filter=@vista/native build",
+    "build:site": "pnpm --filter=@vista/site build",
     "build:web": "pnpm --filter=@vista/web build",
     "changelog:check": "node scripts/changelog.mjs check",
     "deploy:web": "pnpm --filter=@vista/web run deploy",
@@ -27,7 +28,7 @@
     "versions:check": "node scripts/check-versions.mjs",
     "verify": "pnpm verify:web && pnpm verify:rust",
     "verify:rust": "pnpm --filter=@vista/native format:rust:check && pnpm --filter=@vista/native lint:rust:check",
-    "verify:web": "pnpm versions:check && pnpm changelog:check && pnpm format:check && pnpm lint:check && pnpm typecheck && pnpm test && pnpm build:web && pnpm build:native"
+    "verify:web": "pnpm versions:check && pnpm changelog:check && pnpm format:check && pnpm lint:check && pnpm typecheck && pnpm test && pnpm build:site && pnpm build:web && pnpm build:native"
   },
   "devDependencies": {
     "@types/node": "catalog:",

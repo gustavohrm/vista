@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import siteHeaders from "../../site/public/_headers?raw";
+import siteWranglerConfig from "../../site/wrangler.json?raw";
 import wranglerConfig from "../wrangler.json?raw";
 import staticHeaders from "./public/_headers?raw";
 import { SECURITY_HEADERS } from "./security-headers";
@@ -31,7 +33,8 @@ function objectOf(text: string) {
 function envWith(objects: Record<string, string>) {
   return {
     PUBLIC_ORIGIN: ORIGIN,
-    ASSETS: { fetch: vi.fn(async () => new Response("app shell")) },
+    ASSETS: { fetch: vi.fn(async (_request: Request) => new Response("app shell")) },
+    SITE: { fetch: vi.fn(async (_request: Request) => new Response("site page")) },
     RELEASES: {
       get: vi.fn(async (key: string) => {
         const text = objects[key];
@@ -45,13 +48,32 @@ const ORIGIN = "https://vista.example";
 const request = (path: string, init?: RequestInit) => new Request(`${ORIGIN}${path}`, init);
 
 describe("worker", () => {
-  it("serves the app for any other path", async () => {
-    const env = envWith({});
-    const response = await worker.fetch(request("/notes/today"), env);
+  it.each(["/app/workspace/example", "/app/notes/today.md", "/app"])(
+    "answers %s, which has no file, with the app's index.html",
+    async (path) => {
+      // The app has no routes, so any address under /app/ opens it (docs/specs/site.md, Not-found handling).
+      const env = envWith({});
+      const response = await worker.fetch(request(path), env);
 
-    expect(await response.text()).toBe("app shell");
-    expect(env.RELEASES.get).not.toHaveBeenCalled();
-  });
+      expect(await response.text()).toBe("app shell");
+      expect(env.ASSETS.fetch).toHaveBeenCalledOnce();
+      expect(env.ASSETS.fetch.mock.calls[0]?.[0].url).toBe(`${ORIGIN}/app/`);
+      expect(env.SITE.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["/", "/docs/search/", "/pt-BR/", "/workspace/example", "/application"])(
+    "hands %s to the site's Worker",
+    async (path) => {
+      const env = envWith({});
+      const response = await worker.fetch(request(path), env);
+
+      expect(await response.text()).toBe("site page");
+      expect(env.SITE.fetch.mock.calls[0]?.[0].url).toBe(`${ORIGIN}${path}`);
+      expect(env.ASSETS.fetch).not.toHaveBeenCalled();
+      expect(env.RELEASES.get).not.toHaveBeenCalled();
+    },
+  );
 
   it("serves the manifest with installer URLs on the configured origin", async () => {
     const response = await worker.fetch(
@@ -120,6 +142,7 @@ describe("worker", () => {
 
     expect(response.status).toBe(404);
     expect(env.ASSETS.fetch).not.toHaveBeenCalled();
+    expect(env.SITE.fetch).not.toHaveBeenCalled();
   });
 
   it("refuses to change releases", async () => {
@@ -159,8 +182,11 @@ describe("worker", () => {
     }
   });
 
-  it("gives the static app the same security headers as its own responses", () => {
-    const lines = staticHeaders.split("\n").filter((line) => line.trim() !== "" && !line.startsWith("#"));
+  it.each([
+    ["the static app", staticHeaders],
+    ["the site", siteHeaders],
+  ])("gives %s the same security headers as the Worker's own responses", (_case, headers) => {
+    const lines = headers.split("\n").filter((line) => line.trim() !== "" && !line.startsWith("#"));
     expect(lines[0]).toBe("/*");
     const declared = Object.fromEntries(
       lines.slice(1).map((line) => {
@@ -172,12 +198,45 @@ describe("worker", () => {
     expect(declared).toEqual(SECURITY_HEADERS);
   });
 
-  it("leaves every path but the release routes to the assets, with a 404 page for what is missing", () => {
-    // The app has no routes, so an address without a file gets the 404 page, never the app (docs/specs/site.md).
-    const { assets } = JSON.parse(wranglerConfig) as { assets: Record<string, unknown> };
+  describe("assets configuration", () => {
+    interface Config {
+      name: string;
+      main?: string;
+      routes: { pattern: string; zone_name: string }[];
+      assets: Record<string, unknown>;
+      services?: { binding: string; service: string }[];
+    }
+    const app = JSON.parse(wranglerConfig) as Config;
+    const site = JSON.parse(siteWranglerConfig) as Config;
 
-    expect(assets.not_found_handling).toBe("404-page");
-    expect(assets.run_worker_first).toEqual(["/releases/*", "/download/*"]);
+    it("runs the app's Worker first only for the release routes, and for a missing file", () => {
+      // Without `not_found_handling`, an address with no file reaches the Worker, which answers one under /app/
+      // with the app; `404-page` or `single-page-application` would answer it from the assets instead.
+      expect(app.assets.directory).toBe("./dist");
+      expect(app.assets.not_found_handling).toBeUndefined();
+      expect(app.assets.run_worker_first).toEqual(["/releases/*", "/download/*"]);
+    });
+
+    it("serves the site from its own Worker, with the nearest 404 page for a missing address", () => {
+      expect(site.name).toBe("vista-site");
+      expect(site.main).toBeUndefined();
+      expect(site.assets.directory).toBe("./dist");
+      expect(site.assets.not_found_handling).toBe("404-page");
+      expect(app.services).toEqual([{ binding: "SITE", service: site.name }]);
+    });
+
+    it("puts both Workers on one origin, the app's on its paths and the site's on the rest", () => {
+      const [siteRoute] = site.routes;
+      const host = siteRoute?.pattern.replace(/\/\*$/, "");
+
+      expect(site.routes).toEqual([{ pattern: `${host}/*`, zone_name: siteRoute?.zone_name }]);
+      expect(app.routes).toEqual(
+        ["/app", "/app/*", "/releases/*", "/download/*"].map((path) => ({
+          pattern: `${host}${path}`,
+          zone_name: siteRoute?.zone_name,
+        })),
+      );
+    });
   });
 
   it("says so when there is no desktop release to download", async () => {
@@ -187,12 +246,13 @@ describe("worker", () => {
     expect(await response.text()).toBe("No desktop release has been published yet.");
   });
 
-  it("leaves /download/ itself to the assets, where the site's download page is", async () => {
+  it("hands /download/ itself to the site's Worker, where the download page is", async () => {
     const env = envWith({ "latest.json": JSON.stringify(MANIFEST) });
     const response = await worker.fetch(request("/download/"), env);
 
-    expect(env.ASSETS.fetch).toHaveBeenCalledOnce();
-    expect(await response.text()).toBe("app shell");
+    expect(env.SITE.fetch).toHaveBeenCalledOnce();
+    expect(await response.text()).toBe("site page");
+    expect(env.ASSETS.fetch).not.toHaveBeenCalled();
   });
 
   it("returns 404 for a platform it has no installer for", async () => {

@@ -23,9 +23,19 @@ test("the app's address without its trailing slash opens the app", async ({ page
   await expect(page.getByRole("main").getByRole("button", { name: "Open Folder" })).toBeVisible();
 });
 
+test("an address under the app with no file opens the app", async ({ page }) => {
+  // The app has no routes, so its Worker answers any such address with the app (docs/specs/site.md).
+  const response = await page.goto("/app/workspace/example");
+
+  expect(response?.status()).toBe(200);
+  expect(response?.headers()["content-security-policy"]).toContain("script-src 'self'");
+  await expect(page).toHaveURL("/app/workspace/example");
+  await expect(page.getByRole("main").getByRole("button", { name: "Open Folder" })).toBeVisible();
+});
+
 test.describe("an address with nothing at it", () => {
-  // An old app link, a mistyped one, and an address under the app all get the same 404 page.
-  for (const path of ["/workspace/example", "/no-such-page", "/app/workspace/example"]) {
+  // An old app link and a mistyped one get the same 404 page.
+  for (const path of ["/workspace/example", "/no-such-page"]) {
     test(`gets the 404 page at ${path}`, async ({ page }) => {
       const response = await page.goto(path);
 
