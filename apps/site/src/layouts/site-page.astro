@@ -8,6 +8,8 @@ import SiteHeader from "../components/site-header.astro";
 import { messagesFor } from "../i18n";
 import { DEFAULT_LOCALE, SITE_LOCALES, type SiteLocale } from "../i18n/locales";
 import { localizePath } from "../i18n/routing";
+import { guidesIn } from "../lib/guides";
+import { redirectPages } from "../lib/locale-redirect";
 
 interface Props {
   locale: SiteLocale;
@@ -30,10 +32,10 @@ const { locale, title, description, path, section, animatedLogo = false, noindex
 const messages = messagesFor(locale);
 const site = Astro.site ?? new URL("https://vista.coden.dev");
 const alternates = path === undefined ? [] : SITE_LOCALES.map((target) => ({ locale: target, href: localizePath(path, target) }));
-const targets =
-  locale === DEFAULT_LOCALE
-    ? JSON.stringify(Object.fromEntries(alternates.filter((alternate) => alternate.locale !== DEFAULT_LOCALE).map((alternate) => [alternate.locale, alternate.href])))
-    : undefined;
+// The redirect script acts only on the pages it lists, so a page missing from the list fails the build.
+if (path !== undefined && !redirectPages((await guidesIn(DEFAULT_LOCALE)).map((guide) => guide.slug)).includes(path)) {
+  throw new Error(`${path} is missing from redirectPages() in src/lib/locale-redirect.ts`);
+}
 const canonical = path === undefined ? undefined : new URL(localizePath(path, locale), site).href;
 ---
 
@@ -45,7 +47,7 @@ const canonical = path === undefined ? undefined : new URL(localizePath(path, lo
     <meta name="color-scheme" content="dark" />
     {
       path !== undefined && (
-        <script is:inline src="/site-locale.js" data-locale={locale} data-targets={targets} />
+        <script is:inline src="/site-locale.js" />
       )
     }
     <slot name="head-first" />
