@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-last_updated: 2026-12-02
+last_updated: 2026-12-03
 scope: Repo-wide direction for Vista, limited to work stated in the repository's docs and READMEs or set by the owner for a release.
 ---
 
@@ -20,6 +20,7 @@ Release 0.0.5. This is what the release tracks today, not a closed list: work ca
 - **A UI polish pass that settles the patterns.** A focused pass on alignment, spacing, and colour across the app, which records the principles and patterns later UI work follows. A later pass adapts the app to `@codenhub/styles` once that package is stable. Tracked in [issue #139](https://github.com/gustavohrm/vista/issues/139).
 - **Graph view and backlinks.** The rail's **Graph** button, shown disabled with `Coming soon` today, opens a graph of the workspace, and a note shows the notes that link to it. Designed after the file foundations, since which files become nodes and links depends on them; the design is not written yet. Tracked in [issue #141](https://github.com/gustavohrm/vista/issues/141). Sources: `docs/specs/workspaces.md`, "Shell layout"; `README.md`.
 - **File foundations.** One design for which files Vista reads and how each is shown, edited, and searched, and for which file and editor settings exist and where each applies: the whole app, one workspace, or a settings profile. The foundations the design needs are built in 0.0.5, such as settings for each workspace; a viewer for every format is not. Tracked in [issue #140](https://github.com/gustavohrm/vista/issues/140). Sources: `docs/specs/workspaces.md`, "Supported formats & view modes" and "Editor settings".
+- **Editing front matter in rich text.** A Markdown note's front matter properties, shown read-only above the text today, are edited in place without switching to the raw view: a value type per field, adding, renaming, and removing keys, and writing the block back without reformatting the fields left untouched. Designed with the file foundations, since how each format is edited belongs to them; the design is not written yet. Tracked in [issue #122](https://github.com/gustavohrm/vista/issues/122). Source: the owner's direction for 0.0.5.
 
 ## Planned
 
