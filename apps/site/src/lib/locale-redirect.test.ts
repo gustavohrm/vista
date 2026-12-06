@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { localeScriptSource, redirectPages } from "./locale-redirect";
 
-const source = localeScriptSource(redirectPages(["search"]));
+const source = localeScriptSource(redirectPages(["search"], ["0.0.4"]));
 
 /**
  * Runs the script on a page, with the browser's globals stood in for.

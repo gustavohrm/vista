@@ -4,24 +4,24 @@ import { createRedirectScript } from "@codenhub/i18n/routing";
 
 import { SITE_LOCALE_STORAGE_KEY } from "../i18n/locales";
 import { routing } from "../i18n/routing";
-import { VERSIONS } from "./changelog";
 
 /**
- * Every page that exists in each language, by its English path, given the guides' slugs. The script finds the
+ * Every page that exists in each language, by its English path, given the docs' slugs and the released versions. The script finds the
  * page it runs on here, so a page left out neither redirects nor saves its language; the site's page layout
  * fails the build for a page missing from this list.
  *
- * @param guides - The guides' slugs.
+ * @param docs - The slugs of the guides and feature docs, such as `search`.
+ * @param versions - The released versions, as `publishedVersions()` lists them.
  * @returns The English paths, such as `/docs/search/`.
  */
-export function redirectPages(guides: readonly string[]): string[] {
+export function redirectPages(docs: readonly string[], versions: readonly string[]): string[] {
   return [
     "/",
     "/download/",
     "/docs/",
-    ...guides.map((slug) => `/docs/${slug}/`),
+    ...docs.map((slug) => `/docs/${slug}/`),
     "/docs/changelog/",
-    ...VERSIONS.map((version) => `/docs/changelog/${version}/`),
+    ...versions.map((version) => `/docs/changelog/${version}/`),
   ];
 }
 
