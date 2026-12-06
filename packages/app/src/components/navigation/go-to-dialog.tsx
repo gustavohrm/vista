@@ -209,7 +209,7 @@ export function GoToDialog({
           />
         </div>
         {isLineInCurrentFile ? (
-          <p className="text-text-muted px-4 py-3 text-[13px]">
+          <p className="text-text-muted px-4 py-3.5 text-[13px] leading-5">
             {describeLineTarget(hasCurrentFile, target.line, target.column)}
           </p>
         ) : (
@@ -237,12 +237,12 @@ export function GoToDialog({
                       aria-disabled={isDisabled || undefined}
                       onPointerMove={() => setActiveIndex(index)}
                       onClick={() => runCommandMatch(match)}
-                      className={`${optionClass(index)} ${isDisabled ? "cursor-default opacity-45" : ""}`}
+                      className={`${optionClass(index)} ${isDisabled ? "cursor-default opacity-40" : ""}`}
                     >
                       <span className="text-text min-w-0 flex-1 truncate">
                         <Highlighted text={title} from={0} to={title.length} positions={match.positions} />
                       </span>
-                      {command.isChecked && <i className="ic-check text-text-muted text-sm" aria-hidden="true" />}
+                      {command.isChecked && <i className="ic-check text-sm" aria-hidden="true" />}
                       {shortcut && <kbd className="shortcut-key flex-none">{formatShortcut(shortcut)}</kbd>}
                     </div>
                   );
@@ -264,7 +264,7 @@ export function GoToDialog({
                   </div>
                 ))}
             {resultCount === 0 && (
-              <p className="text-text-muted px-2.5 py-2 text-[13px]">
+              <p className="text-text-muted px-2.5 py-2 text-[13px] leading-5">
                 {isCommandMode ? t("goTo.noCommands") : files.length === 0 ? t("goTo.noFolder") : t("goTo.noFiles")}
               </p>
             )}

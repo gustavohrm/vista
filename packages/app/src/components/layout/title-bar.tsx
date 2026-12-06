@@ -103,7 +103,7 @@ export function TitleBar({
           // Edit command chosen in it with `>` acts on the editor.
           onMouseDown={(event) => event.preventDefault()}
           aria-label={t("titleBar.goToFile")}
-          className="text-text-muted hover:border-line-strong hover:text-text md:border-line md:bg-frame flex h-[30px] flex-none items-center justify-start gap-2 rounded-md px-2 text-[13px] transition-colors duration-100 md:w-80 md:border md:pr-1 lg:w-[460px]"
+          className="text-text-muted hover:border-line-strong hover:text-text md:border-line md:bg-frame flex h-7.5 flex-none items-center justify-start gap-2 rounded-md px-2 text-[13px] transition-colors duration-100 md:w-80 md:border md:pr-1 lg:w-[460px]"
         >
           <i className="ic-file-search text-text-faint text-sm" aria-hidden="true" />
           <span className="hidden flex-1 text-left md:inline">{t("titleBar.goToFile")}</span>

@@ -23,7 +23,7 @@ interface UpdateNoticeProps {
 export function UpdateNotice({ version, notes, onInstall, onDismiss }: UpdateNoticeProps) {
   const dismissLabel = t("feedback.update.dismiss", { version });
   return (
-    <div className="border-line text-text-muted flex h-[30px] flex-none items-center rounded-md border text-xs">
+    <div className="border-line text-text-muted flex h-7.5 flex-none items-center rounded-md border text-xs">
       <button
         type="button"
         onClick={onInstall}
@@ -44,7 +44,7 @@ export function UpdateNotice({ version, notes, onInstall, onDismiss }: UpdateNot
             onClick={onDismiss}
             aria-label={dismissLabel}
             aria-describedby={bubbleId}
-            className="icon-button text-text-faint mr-0.5 size-6"
+            className="icon-button text-text-faint mr-0.5 size-6 text-[15px]"
           >
             <i className="ic-x" aria-hidden="true" />
           </button>

@@ -234,7 +234,7 @@ export function SettingsPage({
 }
 
 function GroupLabel({ children }: { children: ReactNode }) {
-  return <div className="text-text-faint mt-[18px] mb-1.5 hidden px-2.5 text-xs font-medium md:block">{children}</div>;
+  return <div className="text-text-faint mt-4.5 mb-1.5 hidden px-2.5 text-xs font-medium md:block">{children}</div>;
 }
 
 interface NavItemProps {
@@ -249,7 +249,7 @@ function NavItem({ isCurrent, onSelect, children }: NavItemProps) {
       type="button"
       aria-current={isCurrent ? "page" : undefined}
       onClick={onSelect}
-      className={`flex h-7 min-w-0 flex-none cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-[13px] whitespace-nowrap transition-colors duration-100 outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] md:w-full ${
+      className={`flex h-7 min-w-0 flex-none cursor-pointer items-center gap-2 rounded-md px-2.5 text-[13px] whitespace-nowrap transition-colors duration-100 outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] md:w-full ${
         isCurrent ? "bg-selected text-text-strong font-medium" : "text-text hover:bg-hover"
       }`}
     >

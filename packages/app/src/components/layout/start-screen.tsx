@@ -45,7 +45,7 @@ interface StartScreenProps {
 
 /** A row of the start screen's lists: icon, text, and an optional detail at the right end. */
 const ROW_CLASS =
-  "flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-[13px] text-text transition-colors duration-100 hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]";
+  "flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-[13px] leading-5 text-text transition-colors duration-100 hover:bg-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]";
 /**
  * A list heading; it shares the left edge of the rows' icons, and a rule runs from it to the rows'
  * right end, so the details aligned there have an edge to line up with.
@@ -358,7 +358,7 @@ function RecentEntry({ workspace, onOpen, onRemove }: RecentEntryProps) {
           name: workspace.name,
         })}
         title={t("startScreen.removeFromRecent")}
-        className="icon-button text-text-faint absolute right-1.5 size-6"
+        className="icon-button text-text-faint absolute right-1.5 size-6 text-[15px]"
       >
         <i className="ic-x" aria-hidden="true" />
       </button>

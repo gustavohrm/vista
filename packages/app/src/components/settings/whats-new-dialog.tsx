@@ -114,8 +114,8 @@ export function WhatsNewDialog({ entry, onClose, allVersionsHref, onOpenLink }: 
     >
       <div className="flex max-h-[min(44rem,calc(100vh-4rem))] flex-col gap-4 p-6">
         <div className="flex items-start gap-2">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h2 id={titleId} className="text-text-strong text-[15px] leading-snug font-semibold">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <h2 id={titleId} className="text-text-strong text-[15px] leading-[21px] font-semibold">
               {t("whatsNew.title", { version: entry.version })}
             </h2>
             {entry.date && (
@@ -132,12 +132,12 @@ export function WhatsNewDialog({ entry, onClose, allVersionsHref, onOpenLink }: 
             type="button"
             aria-label={t("common.close")}
             onClick={onClose}
-            className="icon-button text-text-faint -mt-1 -mr-1.5 size-7 flex-none text-base"
+            className="icon-button -mt-1 -mr-1.5 size-7 flex-none text-base"
           >
             <i className="ic-x" aria-hidden="true" />
           </button>
         </div>
-        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto text-[13px] leading-normal">
+        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto text-[13px] leading-5">
           {entry.description && <p className="text-text">{entry.description}</p>}
           {entry.sections.map((section, sectionIndex) => (
             // oxlint-disable-next-line react/no-array-index-key -- an entry's sections never reorder, and a heading may repeat on an older page
@@ -151,7 +151,7 @@ export function WhatsNewDialog({ entry, onClose, allVersionsHref, onOpenLink }: 
                       // oxlint-disable-next-line react/no-array-index-key -- the runs of one bullet never reorder
                       <Fragment key={index}>
                         {part.kind === "code" ? (
-                          <code className="text-text font-mono text-[12px]">{part.text}</code>
+                          <code className="text-text font-mono text-xs">{part.text}</code>
                         ) : (
                           part.text
                         )}
@@ -174,7 +174,7 @@ export function WhatsNewDialog({ entry, onClose, allVersionsHref, onOpenLink }: 
                 void onOpenLink(allVersionsHref);
               }
             }}
-            className="text-text-muted hover:text-text-strong inline-flex items-center gap-1 self-start rounded-sm text-[13px] leading-5 font-medium outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            className="text-text-muted hover:text-text-strong inline-flex items-center gap-1 self-start rounded-sm text-[13px] leading-5 font-medium outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]"
           >
             {t("whatsNew.allVersions")}
             <i className="ic-arrow-up-right text-xs" aria-hidden="true" />

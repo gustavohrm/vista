@@ -597,18 +597,21 @@ export function SearchView({
               className="ipt min-w-0 flex-1 text-[13px]"
             />
             <ToggleButton
+              isInField
               label={t("findBar.matchCase")}
               pressed={isMatchCase}
               onClick={() => toggle("isMatchCase")}
               icon={<i className="ic-case-sensitive" aria-hidden="true" />}
             />
             <ToggleButton
+              isInField
               label={t("findBar.matchWholeWord")}
               pressed={isWholeWord}
               onClick={() => toggle("isWholeWord")}
               icon={<i className="ic-whole-word" aria-hidden="true" />}
             />
             <ToggleButton
+              isInField
               label={t("findBar.useRegex")}
               pressed={isRegex}
               onClick={() => toggle("isRegex")}
@@ -642,6 +645,7 @@ export function SearchView({
                 className="ipt min-w-0 flex-1 text-[13px]"
               />
               <ToggleButton
+                isInField
                 label={t("search.replace.all")}
                 disabled={!canReplaceAll}
                 onClick={() => void replaceAll()}
@@ -720,7 +724,7 @@ function SyntaxHelp() {
           type="button"
           aria-label={t("search.syntax")}
           aria-describedby={bubbleId}
-          className="icon-button size-6 rounded-[4px] text-sm"
+          className="icon-button size-6 text-[15px]"
         >
           <i className="ic-circle-help" aria-hidden="true" />
         </button>
@@ -1309,7 +1313,7 @@ function DismissButton({ isHighlighted, onDismiss }: { isHighlighted: boolean; o
         event.stopPropagation();
         onDismiss();
       }}
-      className={`icon-button ml-auto size-5 flex-none rounded-[4px] text-[13px] ${
+      className={`icon-button ml-auto size-5 flex-none rounded text-[13px] ${
         isHighlighted ? "flex" : "hidden group-hover:flex"
       }`}
     >
@@ -1417,7 +1421,7 @@ function MatchRow({ match, replacer }: { match: FieldMatch; replacer: Replacer |
       <span aria-hidden="true" className="flex min-w-0 items-baseline overflow-hidden whitespace-pre">
         {label !== null && <span className="text-text-faint mr-1.5 flex-none text-xs">{label}</span>}
         {/* The line in the width the label leaves, so the match's own limit is that width and not the row's. */}
-        <span className="text-text-secondary flex min-w-0 items-baseline overflow-hidden">
+        <span className="text-text-muted flex min-w-0 items-baseline overflow-hidden">
           {lead !== "" && (
             // Right to left only so the cut and its ellipsis fall at the start; the text inside stays left to right.
             <span className="min-w-0 overflow-hidden text-ellipsis [direction:rtl]">
@@ -1517,7 +1521,7 @@ function SortButton({
             const rect = button.getBoundingClientRect();
             setAnchor({ x: rect.left, y: rect.bottom + MENU_GAP_PX });
           }}
-          className="text-text-muted hover:bg-hover hover:text-text aria-expanded:bg-selected aria-expanded:text-text-strong flex h-6 flex-none items-center gap-0.5 rounded-[4px] pr-1 pl-1.5 text-xs leading-[18px] transition-colors duration-100"
+          className="text-text-muted hover:bg-hover hover:text-text aria-expanded:bg-selected aria-expanded:text-text-strong flex h-6 flex-none items-center gap-0.5 rounded-md pr-1 pl-1.5 text-xs leading-[18px] transition-colors duration-100"
         >
           {labels[sort.key]}
           <i className="ic-chevron-down text-sm" aria-hidden="true" />
@@ -1550,7 +1554,7 @@ function ReplaceChevron({ isShown, onClick }: { isShown: boolean; onClick: () =>
           aria-label={label}
           aria-expanded={isShown}
           aria-describedby={bubbleId}
-          className="icon-button -ml-1 size-5 rounded-[4px] text-sm"
+          className="icon-button -ml-1 size-5 rounded text-[13px]"
         >
           <span className={`flex transition-transform duration-100 ${isShown ? "rotate-90" : ""}`}>
             <i className="ic-chevron-right" aria-hidden="true" />
@@ -1579,6 +1583,7 @@ function ToggleButton({
   icon,
   pressed,
   disabled,
+  isInField,
   onClick,
 }: {
   label: string;
@@ -1586,6 +1591,8 @@ function ToggleButton({
   /** Whether a toggle is on; left out for a button that acts once. */
   pressed?: boolean;
   disabled?: boolean;
+  /** Set for a button inside a field, whose corner is tighter so it nests in the field's. */
+  isInField?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -1598,7 +1605,7 @@ function ToggleButton({
           aria-pressed={pressed}
           aria-describedby={bubbleId}
           disabled={disabled}
-          className="icon-button size-6 rounded-[4px] text-[15px]"
+          className={`icon-button size-6 text-[15px] ${isInField ? "rounded" : ""}`}
         >
           {icon}
         </button>

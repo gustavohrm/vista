@@ -234,7 +234,7 @@ function RailButton({
           onClick={onClick}
           className={`${RAIL_BUTTON_CLASS} ${
             isActive ? "text-text-strong" : "text-text-faint"
-          } ${onClick ? `hover:text-text ${isActive ? "" : "hover:bg-hover"}` : "opacity-50"}`}
+          } ${onClick ? `hover:text-text ${isActive ? "" : "hover:bg-hover"}` : "opacity-40"}`}
         >
           {isActive && <RailIndicator layoutId={indicatorId} isReduced={isReduced} />}
           <span className="relative flex">{children}</span>

@@ -419,7 +419,7 @@ function Tab({
           onClick={onActivate}
           onPointerDown={onPointerDown}
           onKeyDown={onKeyDown}
-          className="flex h-full min-w-0 items-center gap-1 rounded-md pl-1.5 text-[13px] outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-inset"
+          className="flex h-full min-w-0 items-center gap-1.5 rounded-md pl-1.5 text-[13px] outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-inset"
         >
           <FileIcon extension={doc.extension} className="text-text-faint flex flex-none text-sm" />
           <span className="min-w-0 truncate">{doc.name}</span>
@@ -431,7 +431,7 @@ function Tab({
           aria-label={t("tabs.closeNamed", { label })}
           tabIndex={isActive ? 0 : -1}
           onClick={onClose}
-          className="icon-button mr-0.5 size-5 rounded-[4px] text-[13px]"
+          className="icon-button mr-0.5 size-5 rounded text-[13px]"
         >
           {doc.isDirty ? (
             <>
