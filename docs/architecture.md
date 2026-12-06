@@ -54,7 +54,7 @@ Colours are `light-dark()` tokens. The palette and the component tokens come fro
 
 ### Interface languages
 
-`@codenhub/i18n`, pinned to `0.5.0` in the pnpm catalog, translates the interface, as [Languages](specs/languages.md) describes. `packages/app/src/i18n/` holds the manager and the dictionaries, English in `en.ts` and the translations in JSON, all bundled with the app. `App` starts the browser binding, which saves a chosen language under `vista-locale` and keeps `<html lang>` and `dir` in step, and renders nothing until it has started, so the hosts need no call of their own; it reads the language at the root, so a change re-renders the whole interface.
+`@codenhub/i18n`, pinned to `0.7.0` in the pnpm catalog, translates the interface, as [Languages](specs/languages.md) describes. `packages/app/src/i18n/` holds the manager and the dictionaries, English in `en.ts` and the translations in JSON, all bundled with the app. `App` starts the browser binding, which saves a chosen language under `vista-locale` and keeps `<html lang>` and `dir` in step, and renders nothing until it has started, so the hosts need no call of their own; it reads the language at the root, so a change re-renders the whole interface.
 
 ### Toasts and confirmations
 

@@ -1,48 +1,60 @@
-import { createI18n } from "@codenhub/i18n";
 import { describe, expect, it } from "vitest";
 
-import { SITE_LOCALES } from "../i18n/locales";
-import { chooseLocale, localeScriptSource, redirectConfig } from "./locale-redirect";
+import { localeScriptSource, redirectPages } from "./locale-redirect";
 
-const config = redirectConfig();
-const i18n = createI18n({ locales: SITE_LOCALES, defaultLocale: "en", loadLocale: () => ({}) });
+const source = localeScriptSource(redirectPages(["search"], ["0.0.4"]));
 
-describe("chooseLocale", () => {
-  it.each([
-    [["pt-BR"]],
-    [["pt-PT", "en"]],
-    [["pt"]],
-    [["es-MX"]],
-    [["es-ES", "pt-BR"]],
-    [["en-GB", "pt-BR"]],
-    [["fr-FR", "es"]],
-    [["de-DE", "fr"]],
-    [["zh-TW"]],
-    [["und", "es"]],
-    [["not a tag", "pt"]],
-    [[]],
-  ])("picks what matchLocale() picks for %j", (preferences) => {
-    expect(chooseLocale(config, undefined, preferences)).toBe(i18n.matchLocale(preferences));
-  });
-
-  it("puts a saved language before the browser's", () => {
-    expect(chooseLocale(config, "es", ["pt-BR"])).toBe("es");
-    expect(chooseLocale(config, "en", ["pt-BR"])).toBe("en");
-  });
-
-  it("matches a saved language the site no longer lists as the browser's first", () => {
-    expect(chooseLocale(config, "pt-PT", ["es"])).toBe("pt-BR");
-  });
-
-  it("ignores a saved value that isn't a language", () => {
-    expect(chooseLocale(config, 42, ["es"])).toBe("es");
-  });
-});
+/**
+ * Runs the script on a page, with the browser's globals stood in for.
+ *
+ * @param path - The page's path.
+ * @param storage - What `localStorage` holds, changed by the script.
+ * @param referrer - `document.referrer`.
+ * @returns Where the script sent the visitor, if anywhere.
+ */
+function visit(path: string, storage: Map<string, string>, referrer = ""): string | undefined {
+  let target: string | undefined;
+  const location = {
+    pathname: path,
+    origin: "https://vista.coden.dev",
+    search: "",
+    hash: "",
+    replace: (url: string) => (target = url),
+  };
+  const localStorage = {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+  };
+  const navigator = { languages: ["pt-BR"], language: "pt-BR" };
+  new Function("location", "document", "localStorage", "navigator", source)(
+    location,
+    { referrer },
+    localStorage,
+    navigator,
+  );
+  return target;
+}
 
 describe("localeScriptSource", () => {
-  it("is a script with its configuration written in", () => {
-    const source = localeScriptSource();
-    expect(source).toContain('"storageKey":"vista-site-locale"');
-    expect(() => new Function(source)).not.toThrow();
+  it("saves the language of the page read under the site's key", () => {
+    const storage = new Map<string, string>();
+    visit("/es/docs/search/", storage);
+
+    expect(storage.get("vista-site-locale")).toBe('{"locale":"es"}');
+  });
+
+  it("sends an English page to the language read last, over the browser's", () => {
+    const storage = new Map<string, string>();
+    visit("/es/docs/", storage);
+
+    expect(visit("/docs/changelog/", storage)).toBe("/es/docs/changelog/");
+  });
+
+  it("keeps English once it is picked from a page on the site", () => {
+    const storage = new Map<string, string>();
+    visit("/es/", storage);
+    visit("/", storage, "https://vista.coden.dev/es/");
+
+    expect(visit("/download/", storage)).toBeUndefined();
   });
 });

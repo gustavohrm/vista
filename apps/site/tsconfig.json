@@ -1,9 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    // `locale-redirect.ts` runs in the browser; Astro's client types declare `import.meta.glob`, images, and
-    // `astro:content`.
-    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    // Astro's client types declare `import.meta.glob`, images, and `astro:content`.
+    "lib": ["ES2024"],
     "types": ["node", "astro/client"],
     "tsBuildInfoFile": "./node_modules/.cache/tsconfig.tsbuildinfo"
   },
