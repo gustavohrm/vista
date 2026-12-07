@@ -5883,6 +5883,65 @@ describe("App", () => {
 
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
   });
+  describe("settings for each workspace", () => {
+    const MB = 1024 * 1024;
+
+    // Stores the workspace createFoldersCapability made, over the notes folder, with settings of its own.
+    function storeNotesWithSettings(settings: object) {
+      localStorage.setItem(
+        "vista.workspaces",
+        JSON.stringify({
+          version: 1,
+          lastWorkspaceId: "w1",
+          workspaces: [{ id: "w1", name: "Research", folderIds: ["notes"], lastOpenedAt: 1, settings }],
+        }),
+      );
+    }
+
+    const storedWorkspaceSettings = () =>
+      JSON.parse(localStorage.getItem("vista.workspaces") ?? "null").workspaces[0].settings;
+
+    it("opens a file over Vista's size limit within the workspace's own", async () => {
+      const user = userEvent.setup();
+      const { capability } = createFoldersCapability([{ folder: NOTES_FOLDER, files: { "big.txt": PLAIN_TEXT } }], {
+        stat: async () => ({ size: 20 * MB, modifiedAt: 1 }),
+      });
+      storeNotesWithSettings({ files: { maxOpenSizeMb: 30 } });
+      render(<App adapter={{ platform: "web", workspace: capability }} />);
+
+      await user.click((await findFileRows("big.txt"))[0]!);
+
+      expect(await screen.findByRole("tab", { name: /big\.txt/ })).toBeInTheDocument();
+    });
+
+    it("changes the workspace's word wrap with Alt+Z when the workspace sets it, leaving Vista's", async () => {
+      const user = userEvent.setup();
+      const { capability } = createFoldersCapability([{ folder: NOTES_FOLDER, files: { "a.txt": PLAIN_TEXT } }]);
+      storeNotesWithSettings({ editor: { wordWrap: false } });
+      render(<App adapter={{ platform: "web", workspace: capability }} />);
+      await user.click((await findFileRows("a.txt"))[0]!);
+      await screen.findByRole("textbox", { name: "Raw text content of a.txt" });
+
+      await user.keyboard("{Alt>}z{/Alt}");
+
+      await waitFor(() => expect(storedWorkspaceSettings()).toEqual({ editor: { wordWrap: true } }));
+      expect(JSON.parse(localStorage.getItem("vista.settings") ?? "null")?.editor?.wordWrap).toBeUndefined();
+    });
+
+    it("changes Vista's minimap from the palette when the workspace sets only word wrap", async () => {
+      const user = userEvent.setup();
+      const { capability } = createFoldersCapability([{ folder: NOTES_FOLDER, files: { "a.txt": PLAIN_TEXT } }]);
+      storeNotesWithSettings({ editor: { wordWrap: false } });
+      render(<App adapter={{ platform: "web", workspace: capability }} />);
+      await findFileRows("a.txt");
+
+      await runFromPalette(user, "View: Minimap");
+
+      expect(JSON.parse(localStorage.getItem("vista.settings") ?? "null")?.editor?.minimap).toBe(true);
+      expect(storedWorkspaceSettings()).toEqual({ editor: { wordWrap: false } });
+    });
+  });
+
   describe("files on disk", () => {
     const MB = 1024 * 1024;
 

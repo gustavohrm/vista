@@ -358,6 +358,34 @@ export function withWorkspaceSetting<S extends WorkspaceSection, K extends keyof
 }
 
 /**
+ * Splits a change to the editor switches by where each one is in force: the workspace's value for a
+ * setting it sets, Vista's otherwise, so a toggle always changes what the user sees.
+ *
+ * @param settings - The open workspace's settings, if a workspace is open.
+ * @param changes - The editor settings to change.
+ * @returns The workspace's new settings, or null when none of its own changed; and Vista's changes.
+ */
+export function splitEditorChanges(
+  settings: WorkspaceSettings | undefined,
+  changes: Partial<EditorSettings>,
+): { workspace: WorkspaceSettings | null; vista: Partial<EditorSettings> } {
+  let workspace: WorkspaceSettings | null = null;
+  const vista: Partial<EditorSettings> = {};
+  for (const key of Object.keys(changes) as (keyof EditorSettings)[]) {
+    const value = changes[key];
+    if (value === undefined) {
+      continue;
+    }
+    if (isSetByWorkspace(settings, "editor", key)) {
+      workspace = withWorkspaceSetting(workspace ?? settings ?? {}, "editor", key, value);
+    } else {
+      vista[key] = value;
+    }
+  }
+  return { workspace, vista };
+}
+
+/**
  * The `settings` to write into `.vista/workspace.json`: what the file held, with each field a workspace
  * may set replaced by the workspace's value, or removed when it sets none. Fields this Vista doesn't
  * know, and values it can't read, are kept as they were, so a later version's additions survive.

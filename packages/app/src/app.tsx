@@ -61,7 +61,13 @@ import { randomId } from "./domain/random-id";
 import type { FieldMatch, FileResult } from "./domain/search/match";
 import { createReplacer, isReplaceableMatch, type ReplaceSpec } from "./domain/search/replace";
 import { DEFAULT_SEARCH_SORT, type SearchSort } from "./domain/search/sort-results";
-import { BYTES_PER_MB, type WorkspaceSettings } from "./domain/settings";
+import {
+  BYTES_PER_MB,
+  resolveSettings,
+  splitEditorChanges,
+  type EditorSettings,
+  type WorkspaceSettings,
+} from "./domain/settings";
 import { decodeText, encodeText } from "./domain/text-codec";
 import { getViewer, opensRaw } from "./domain/viewers";
 import { isDesktopViewport, onDesktopViewportChange } from "./domain/viewport";
@@ -348,6 +354,10 @@ function AppShell({ adapter }: AppProps) {
   documentsRef.current = documentsState;
   const workspaceRef = useRef(workspace);
   workspaceRef.current = workspace;
+  // The settings in force: Vista's, with each one the open workspace sets for itself in its place.
+  // Vista's sections in Settings still show and change Vista's own.
+  const workspaceSettings = workspace?.settings;
+  const settingsInForce = useMemo(() => resolveSettings(settings, workspaceSettings), [settings, workspaceSettings]);
   const managedRef = useRef(managed);
   managedRef.current = managed;
   /** The open workspace, or the one whose page Settings shows, by id; the open one when none is given. */
@@ -412,7 +422,7 @@ function AppShell({ adapter }: AppProps) {
     workspace: adapter.workspace,
     folders: searchableFolders,
     buffers: searchableBuffers,
-    maxBytes: settings.files.maxOpenSizeMb * BYTES_PER_MB,
+    maxBytes: settingsInForce.files.maxOpenSizeMb * BYTES_PER_MB,
   });
   const { fileChanged: searchFileChanged, moved: searchMoved, removed: searchRemoved } = workspaceSearch;
 
@@ -2037,7 +2047,7 @@ function AppShell({ adapter }: AppProps) {
         const result = await loadFile(adapter.workspace, {
           workspace: folder,
           path,
-          maxBytes: settings.files.maxOpenSizeMb * BYTES_PER_MB,
+          maxBytes: settingsInForce.files.maxOpenSizeMb * BYTES_PER_MB,
         });
         // A folder closed during the read makes this path meaningless, and saving it would write
         // into another folder.
@@ -2055,7 +2065,7 @@ function AppShell({ adapter }: AppProps) {
               text: t("app.files.tooLarge", {
                 name,
                 size: formatMegabytes(result.size),
-                limit: settings.files.maxOpenSizeMb,
+                limit: settingsInForce.files.maxOpenSizeMb,
               }),
             });
             return false;
@@ -2070,7 +2080,7 @@ function AppShell({ adapter }: AppProps) {
           folderId,
           path,
           file: result.file,
-          viewMode: opensRaw(name, result.file.content, settings.files.frontMatter) ? "raw" : undefined,
+          viewMode: opensRaw(name, result.file.content, settingsInForce.files.frontMatter) ? "raw" : undefined,
         });
         if (result.file.isReadOnly) {
           toast.show({
@@ -2085,7 +2095,14 @@ function AppShell({ adapter }: AppProps) {
         return false;
       }
     },
-    [adapter.workspace, isStillOpen, refreshTree, settings.files.frontMatter, settings.files.maxOpenSizeMb, toast],
+    [
+      adapter.workspace,
+      isStillOpen,
+      refreshTree,
+      settingsInForce.files.frontMatter,
+      settingsInForce.files.maxOpenSizeMb,
+      toast,
+    ],
   );
 
   /** Opens a file in a tab, or switches to its tab; resolves to whether it is now the active tab. */
@@ -2202,7 +2219,7 @@ function AppShell({ adapter }: AppProps) {
           }
         }),
       );
-      const maxBytes = settings.files.maxOpenSizeMb * BYTES_PER_MB;
+      const maxBytes = settingsInForce.files.maxOpenSizeMb * BYTES_PER_MB;
       const marked: OpenDocument[] = [];
       await Promise.all(
         documentsRef.current.documents.map(async (doc) => {
@@ -2248,7 +2265,7 @@ function AppShell({ adapter }: AppProps) {
         toast.show({ kind: "info", text: describeExternalChanges(marked) });
       }
     }
-  }, [adapter.workspace, isStillOpen, setFolderTree, settings.files.maxOpenSizeMb, toast]);
+  }, [adapter.workspace, isStillOpen, setFolderTree, settingsInForce.files.maxOpenSizeMb, toast]);
 
   useEffect(() => {
     const handleFocus = () => void recheckDisk();
@@ -2775,7 +2792,20 @@ function AppShell({ adapter }: AppProps) {
     }
   }, [loadManaged, managed?.workspace.id, managedId, settingsSection, workspace?.id]);
 
-  const editorSettings = settings.editor;
+  const editorSettings = settingsInForce.editor;
+  // The gear menu, Alt+Z, and the command palette change each switch where it is in force.
+  const changeEditorSettings = useCallback(
+    (changes: Partial<EditorSettings>) => {
+      const { workspace: own, vista } = splitEditorChanges(workspaceRef.current?.settings, changes);
+      if (own) {
+        handleChangeWorkspaceDetails({ settings: own });
+      }
+      if (Object.keys(vista).length > 0) {
+        updateSettings({ editor: vista });
+      }
+    },
+    [handleChangeWorkspaceDetails, updateSettings],
+  );
 
   const hasReadyFolder = workspace?.folders.some((entry) => entry.status === "ready") ?? false;
   // The browser keeps some keys for itself, so a few defaults differ by host.
@@ -3076,28 +3106,28 @@ function AppShell({ adapter }: AppProps) {
         label: t("commands.view.wordWrap"),
         shortcuts: ["Alt+Z"],
         isChecked: editorSettings.wordWrap,
-        run: () => updateSettings({ editor: { wordWrap: !editorSettings.wordWrap } }),
+        run: () => changeEditorSettings({ wordWrap: !editorSettings.wordWrap }),
       },
       {
         id: "view.lineNumbers",
         category: "View",
         label: t("commands.view.lineNumbers"),
         isChecked: editorSettings.lineNumbers,
-        run: () => updateSettings({ editor: { lineNumbers: !editorSettings.lineNumbers } }),
+        run: () => changeEditorSettings({ lineNumbers: !editorSettings.lineNumbers }),
       },
       {
         id: "view.minimap",
         category: "View",
         label: t("commands.view.minimap"),
         isChecked: editorSettings.minimap,
-        run: () => updateSettings({ editor: { minimap: !editorSettings.minimap } }),
+        run: () => changeEditorSettings({ minimap: !editorSettings.minimap }),
       },
       {
         id: "view.vim",
         category: "View",
         label: t("commands.view.vim"),
         isChecked: editorSettings.vim,
-        run: () => updateSettings({ editor: { vim: !editorSettings.vim } }),
+        run: () => changeEditorSettings({ vim: !editorSettings.vim }),
       },
       {
         id: "goto.file",
@@ -3172,6 +3202,7 @@ function AppShell({ adapter }: AppProps) {
       openSettings,
       isNative,
       canToggleView,
+      changeEditorSettings,
       closeActiveDocument,
       closeAllDocuments,
       copyFullPath,
@@ -3201,7 +3232,6 @@ function AppShell({ adapter }: AppProps) {
       saveActiveDocument,
       saveAllDocuments,
       showSearch,
-      updateSettings,
       workspace,
     ],
   );
@@ -3424,7 +3454,7 @@ function AppShell({ adapter }: AppProps) {
                     sort={searchSort}
                     onSortChange={setSearchSort}
                     canTellCreated={adapter.platform === "native"}
-                    maxOpenSizeMb={settings.files.maxOpenSizeMb}
+                    maxOpenSizeMb={settingsInForce.files.maxOpenSizeMb}
                     closedFolders={workspace.folders.length - searchableFolders.length}
                     focusRequest={searchFocus}
                     onFocusHandled={clearSearchFocus}
@@ -3558,8 +3588,8 @@ function AppShell({ adapter }: AppProps) {
                       isFindOpen={find !== null}
                       onFind={() => openFind("find")}
                       findShortcut={commandShortcut(commands, "find.find")}
-                      editorSettings={settings.editor}
-                      onEditorSettingsChange={(editor) => updateSettings({ editor })}
+                      editorSettings={editorSettings}
+                      onEditorSettingsChange={changeEditorSettings}
                       onOpenEditorSettings={() => setSettingsSection("editor")}
                     />
                   )
@@ -3573,14 +3603,14 @@ function AppShell({ adapter }: AppProps) {
                 onVimModeChange={handleVimModeChange}
                 rawEditorStates={rawEditorStatesRef.current}
                 reservedShortcuts={reservedShortcuts}
-                editorSettings={settings.editor}
+                editorSettings={editorSettings}
                 find={find}
                 onFindClose={() => setFind(null)}
                 pendingJump={pendingJump?.key === activeDocumentKey ? pendingJump.position : null}
                 onJumpApplied={handleJumpApplied}
                 contextMenuItems={editorMenuItems}
                 loadImage={loadImage}
-                showFrontMatter={settings.files.frontMatter === "properties"}
+                showFrontMatter={settingsInForce.files.frontMatter === "properties"}
                 emptyState={
                   // Blank while a restored tab reads its file.
                   pendingActive ? null : (

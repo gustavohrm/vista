@@ -10,6 +10,7 @@ import {
   parseSettings,
   parseWorkspaceSettings,
   resolveSettings,
+  splitEditorChanges,
   SETTING_DEFINITIONS,
   withWorkspaceSetting,
   writeWorkspaceSettings,
@@ -275,6 +276,27 @@ describe("isSetByWorkspace", () => {
     expect(isSetByWorkspace(settings, "editor", "vim")).toBe(true);
     expect(isSetByWorkspace(settings, "editor", "minimap")).toBe(false);
     expect(isSetByWorkspace(undefined, "files", "frontMatter")).toBe(false);
+  });
+});
+
+describe("splitEditorChanges", () => {
+  it("changes the workspace's value for a setting it sets, and Vista's for any other", () => {
+    expect(splitEditorChanges({ editor: { wordWrap: false } }, { wordWrap: true, minimap: true })).toEqual({
+      workspace: { editor: { wordWrap: true } },
+      vista: { minimap: true },
+    });
+  });
+
+  it("leaves the workspace's settings alone when it sets none of the changed ones", () => {
+    const own = { files: { maxOpenSizeMb: 200 } };
+    expect(splitEditorChanges(own, { vim: true })).toEqual({ workspace: null, vista: { vim: true } });
+  });
+
+  it("changes Vista's settings with no workspace open", () => {
+    expect(splitEditorChanges(undefined, { lineNumbers: false })).toEqual({
+      workspace: null,
+      vista: { lineNumbers: false },
+    });
   });
 });
 
