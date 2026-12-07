@@ -61,7 +61,7 @@ import { randomId } from "./domain/random-id";
 import type { FieldMatch, FileResult } from "./domain/search/match";
 import { createReplacer, isReplaceableMatch, type ReplaceSpec } from "./domain/search/replace";
 import { DEFAULT_SEARCH_SORT, type SearchSort } from "./domain/search/sort-results";
-import { BYTES_PER_MB } from "./domain/settings";
+import { BYTES_PER_MB, type WorkspaceSettings } from "./domain/settings";
 import { decodeText, encodeText } from "./domain/text-codec";
 import { getViewer, opensRaw } from "./domain/viewers";
 import { isDesktopViewport, onDesktopViewportChange } from "./domain/viewport";
@@ -145,6 +145,8 @@ interface OpenWorkspace {
   color: WorkspaceColor;
   storage: WorkspaceStorage;
   folders: OpenFolder[];
+  /** The settings the workspace sets for itself; empty when it sets none. */
+  settings: WorkspaceSettings;
 }
 
 /** A workspace that isn't open, as its page in Settings shows it, read without opening it. */
@@ -154,9 +156,21 @@ interface ManagedPage {
   lock: WorkspaceLock;
 }
 
+/** A workspace's file as read: its text as Vista would write it back, and every field it held. */
+interface WorkspaceFileText {
+  text: string;
+  fields: Record<string, unknown>;
+}
+
 /** A stored workspace's folders, in order, and its details as its file gives them when it is kept there. */
 type StoredRead =
-  | { kind: "read"; target: WorkspaceRecord; slots: FolderSlot[]; readText: string | null }
+  | {
+      kind: "read";
+      target: WorkspaceRecord;
+      slots: FolderSlot[];
+      /** The file as read, when the details came from it: its text as Vista writes it, and its fields. */
+      readFile: WorkspaceFileText | null;
+    }
   /** The home folder holds a file this Vista can't read, so nothing was read from it. */
   | { kind: "unreadable"; home: WorkspaceFolder }
   /** A newer action took over while it read, so it changed nothing. */
@@ -883,6 +897,18 @@ function AppShell({ adapter }: AppProps) {
 
   // The file text last read, written, or being written for each workspace, so a change rewrites it once.
   const writtenFileRef = useRef(new Map<string, string>());
+  // The fields of each workspace's file as last read, which writing it keeps, so a later version's additions survive.
+  const fileFieldsRef = useRef(new Map<string, Record<string, unknown>>());
+  /** Notes a workspace's file as read, or that there is none to keep. */
+  const rememberReadFile = useCallback((workspaceId: string, file: WorkspaceFileText | null) => {
+    if (file === null) {
+      writtenFileRef.current.delete(workspaceId);
+      fileFieldsRef.current.delete(workspaceId);
+    } else {
+      writtenFileRef.current.set(workspaceId, file.text);
+      fileFieldsRef.current.set(workspaceId, file.fields);
+    }
+  }, []);
   const fileWriteRef = useRef<Promise<void>>(Promise.resolve());
   /** Runs a change to a workspace file after every one queued before it, so the writes land in order. */
   const queueFileWrite = useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
@@ -945,7 +971,7 @@ function AppShell({ adapter }: AppProps) {
       const homeResult = await restore(homeId);
       let target = record;
       let slots: FolderSlot[] | null = null;
-      let readText: string | null = null;
+      let readFile: WorkspaceFileText | null = null;
       // A takeover queued meanwhile may have given the file to another workspace, which leaves this one on the device.
       const ownsFile = () => {
         const latest = workspaceStore.workspace(record.id);
@@ -995,7 +1021,7 @@ function AppShell({ adapter }: AppProps) {
           if (ownsFile()) {
             const applied = workspaceStore.applyWorkspaceFile(record.id, read.details, located);
             target = applied?.workspace ?? record;
-            readText = serializeWorkspaceFile(read.details);
+            readFile = { text: serializeWorkspaceFile(read.details, read.fields), fields: read.fields };
             // The file no longer lists these folders and no workspace holds them, so their host may forget them.
             await Promise.all(
               (applied?.unusedFolderIds ?? []).map(async (folderId) => {
@@ -1020,7 +1046,7 @@ function AppShell({ adapter }: AppProps) {
           slots.push({ kind: "folder", id, result: await restore(id) });
         }
       }
-      return { kind: "read", target, slots, readText };
+      return { kind: "read", target, slots, readFile };
     },
     [adapter.workspace, readWorkspaceFile, toast, workspaceStore],
   );
@@ -1082,7 +1108,7 @@ function AppShell({ adapter }: AppProps) {
         toast.show({ kind: "info", text: describeUnreadableFile(read.home.name) });
         return openPlainFolder(read.home, isCurrent, approvedEdits);
       }
-      const { target, slots, readText } = read;
+      const { target, slots, readFile } = read;
       const results = slots.flatMap((slot): [string, RestoreFolderResult][] =>
         slot.kind === "folder" ? [[slot.id, slot.result]] : [],
       );
@@ -1114,11 +1140,7 @@ function AppShell({ adapter }: AppProps) {
         }
         workspaceStore.markOpened(target.id);
         // The file as read, so it is only written again once something changes.
-        if (readText === null) {
-          writtenFileRef.current.delete(target.id);
-        } else {
-          writtenFileRef.current.set(target.id, readText);
-        }
+        rememberReadFile(target.id, readFile);
         return opened;
       }, approvedEdits);
       return wasAdopted;
@@ -1128,6 +1150,7 @@ function AppShell({ adapter }: AppProps) {
       beginOpen,
       openPlainFolder,
       readStoredWorkspace,
+      rememberReadFile,
       restoreFolder,
       toOpenFolder,
       toast,
@@ -1361,7 +1384,7 @@ function AppShell({ adapter }: AppProps) {
       } finally {
         deletingIdsRef.current.delete(workspaceId);
       }
-      writtenFileRef.current.delete(workspaceId);
+      rememberReadFile(workspaceId, null);
       setManaged((page) => (page?.workspace.id === workspaceId ? null : page));
       if (managedId === workspaceId) {
         setManagedId(nextId);
@@ -1382,7 +1405,7 @@ function AppShell({ adapter }: AppProps) {
         }),
       );
     },
-    [adapter.workspace, handleCloseWorkspace, managedId, toast, workspaceStore],
+    [adapter.workspace, handleCloseWorkspace, managedId, rememberReadFile, toast, workspaceStore],
   );
 
   // The page being read, so a read the user has since left behind is dropped.
@@ -1413,7 +1436,7 @@ function AppShell({ adapter }: AppProps) {
         if (read.kind === "stale") {
           return;
         }
-        const { target, slots, readText } =
+        const { target, slots, readFile } =
           read.kind === "read"
             ? read
             : {
@@ -1425,14 +1448,14 @@ function AppShell({ adapter }: AppProps) {
                     result: await restore(id),
                   })),
                 ),
-                readText: null,
+                readFile: null,
               };
         if (managedLoadRef.current !== load) {
           return;
         }
         managedLoadRef.current = null;
-        if (readText !== null) {
-          writtenFileRef.current.set(target.id, readText);
+        if (readFile !== null) {
+          rememberReadFile(target.id, readFile);
         }
         const results = slots.flatMap((slot): [string, RestoreFolderResult][] =>
           slot.kind === "folder" ? [[slot.id, slot.result]] : [],
@@ -1464,7 +1487,7 @@ function AppShell({ adapter }: AppProps) {
         setManagedId(null);
       }
     },
-    [readStoredWorkspace, restoreFolder, toast, workspaceStore],
+    [readStoredWorkspace, rememberReadFile, restoreFolder, toast, workspaceStore],
   );
 
   const currentWorkspace: RecentWorkspace | null = workspace && {
@@ -1575,7 +1598,7 @@ function AppShell({ adapter }: AppProps) {
       if (!target || target.storage !== "folder" || !home || lock !== null) {
         return;
       }
-      const text = serializeWorkspaceFile(describeWorkspaceFile(target));
+      const text = serializeWorkspaceFile(describeWorkspaceFile(target), fileFieldsRef.current.get(target.id));
       const written = writtenFileRef.current;
       if (written.get(target.id) === text) {
         return;
@@ -1667,7 +1690,7 @@ function AppShell({ adapter }: AppProps) {
             for (const other of workspaceStore.allWorkspaces()) {
               if (other.id !== current.id && other.storage === "folder" && other.folderIds[0] === homeFolder.id) {
                 workspaceStore.storeOnDevice(other.id);
-                writtenFileRef.current.delete(other.id);
+                rememberReadFile(other.id, null);
                 updateWorkspace(other.id, withoutLocations);
               }
             }
@@ -1675,7 +1698,8 @@ function AppShell({ adapter }: AppProps) {
               current.id,
               Object.fromEntries([...located].map(([folderId, location]) => [location, folderId])),
             );
-            writtenFileRef.current.set(current.id, text);
+            // The file is this workspace's own now, so a field another workspace left in it isn't kept.
+            rememberReadFile(current.id, { text, fields: {} });
             return true;
           });
           if (!isStored) {
@@ -1729,7 +1753,7 @@ function AppShell({ adapter }: AppProps) {
         });
         return;
       }
-      writtenFileRef.current.delete(current.id);
+      rememberReadFile(current.id, null);
       updateWorkspace(current.id, withoutLocations);
     },
     [
@@ -1737,6 +1761,7 @@ function AppShell({ adapter }: AppProps) {
       locateFolder,
       queueFileWrite,
       readWorkspaceFile,
+      rememberReadFile,
       targetWorkspace,
       toast,
       updateWorkspace,
@@ -3811,8 +3836,9 @@ function summarizeRestored(results: readonly (readonly [string, RestoreFolderRes
 
 function withLocations(record: WorkspaceRecord, folders: OpenFolder[]): OpenWorkspace {
   const { id, name, icon, color, storage } = record;
+  const settings = record.settings ?? {};
   if (record.storage === "device") {
-    return { id, name, icon, color, storage, folders };
+    return { id, name, icon, color, storage, folders, settings };
   }
   const locationOf = new Map(Object.entries(record.locations).map(([location, folderId]) => [folderId, location]));
   return {
@@ -3821,6 +3847,7 @@ function withLocations(record: WorkspaceRecord, folders: OpenFolder[]): OpenWork
     icon,
     color,
     storage,
+    settings,
     folders: folders.map((entry, index) => ({
       ...entry,
       location: index === 0 ? HOME_FOLDER_LOCATION : (entry.location ?? locationOf.get(entry.id) ?? `../${entry.name}`),
@@ -3876,6 +3903,7 @@ function describeWorkspaceFile(workspace: OpenWorkspace) {
     folders: workspace.folders.map((entry, index) =>
       index === 0 ? HOME_FOLDER_LOCATION : (entry.location ?? `../${entry.name}`),
     ),
+    settings: workspace.settings,
   };
 }
 

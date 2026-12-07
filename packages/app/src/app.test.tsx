@@ -2338,6 +2338,39 @@ describe("App", () => {
       expect(JSON.parse(folder("drafts").textOf(".vista/workspace.json") ?? "null")?.name).toBe("Thesis 2");
     });
 
+    it("keeps the file's settings and the fields it doesn't know when its page changes the workspace", async () => {
+      const user = userEvent.setup();
+      const text = fileText({
+        name: "Thesis",
+        icon: "book-open",
+        folders: [".", "../sources"],
+        settings: { editor: { wordWrap: false, fontSize: 14 } },
+        pinned: ["d.txt"],
+      });
+      const { capability, folder } = createFoldersCapability(thesisFolders(text));
+      storedThesisToo("w1");
+      render(<App adapter={{ platform: "web", workspace: capability }} />);
+      await findFileRows("a.txt");
+      await user.keyboard("{Control>},{/Control}");
+      const page = await screen.findByRole("region", { name: "Settings" });
+      await user.click(within(page).getByRole("button", { name: "Thesis" }));
+      const name = await within(page).findByRole("textbox", { name: "Name" });
+
+      await user.type(name, " 2");
+
+      await waitFor(() =>
+        expect(JSON.parse(folder("drafts").textOf(".vista/workspace.json") ?? "null")).toEqual({
+          version: 1,
+          name: "Thesis 2",
+          icon: "book-open",
+          folders: [".", "../sources"],
+          settings: { editor: { wordWrap: false, fontSize: 14 } },
+          pinned: ["d.txt"],
+          color: "neutral",
+        }),
+      );
+    });
+
     it("doesn't open a workspace whose file can't be read once it is deleted while its folder is read", async () => {
       const user = userEvent.setup();
       const { capability, folder } = createFoldersCapability(thesisFolders("not json"));
