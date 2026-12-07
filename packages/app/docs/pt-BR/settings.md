@@ -48,7 +48,7 @@ Enquanto a visualização de texto bruto está aberta, a engrenagem na ponta dir
 
 **Maior arquivo a abrir (MB)** é o limite de tamanho para abrir um arquivo. O Vista não abre um arquivo maior, e a pesquisa o pula. O padrão é 10 MB; digite um número inteiro de 1 a 512. Aumente-o para uma pasta de exportações grandes, ou diminua-o para manter um computador lento ágil.
 
-**Metadados no texto formatado** define o que a visualização de texto formatado faz com o frontmatter, o bloco de campos entre linhas `---` no início de uma nota Markdown. **Propriedades**, o padrão, mostra os campos acima do texto, somente leitura. **Ocultos** mostra só o texto. **Abrir bruto** abre essas notas na visualização **Bruto**, onde os campos são editados. Seja qual for a escolha, o texto formatado regrava o bloco exatamente como estava.
+**Metadados no texto formatado** define o que a visualização de texto formatado faz com o frontmatter, o bloco de campos entre linhas `---` no início de uma nota Markdown. **Propriedades**, o padrão, mostra os campos acima do texto, onde podem ser editados. **Ocultos** mostra só o texto. **Abrir bruto** abre essas notas na visualização **Bruto**. Seja qual for a escolha, o texto formatado regrava o bloco exatamente como estava, exceto os campos que você edita nas propriedades.
 
 ## Atalhos de teclado
 

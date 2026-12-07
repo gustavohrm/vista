@@ -87,10 +87,11 @@ function findToast(text: string) {
  * Opens the mock folder from the start screen and waits for its tree to appear.
  *
  * @param user - The user-event instance driving the interaction.
+ * @param fileShown - A file in the folder, shown once its tree appears.
  */
-async function openFolderFromWelcome(user: UserEvent) {
+async function openFolderFromWelcome(user: UserEvent, fileShown = "readme.md") {
   await user.click(await screen.findByRole("button", { name: "Open Folder…" }));
-  await screen.findByText("readme.md");
+  await screen.findByText(fileShown);
 }
 
 /**
@@ -581,6 +582,36 @@ describe("App", () => {
 
     // The file's LF line breaks survive the table's rewrite.
     expect(writtenTexts(mockWorkspace, "data.csv")).toEqual(["Name,Age\nAlicia,30\nBob,25"]);
+  });
+
+  it("saves an edited property with the rest of the note as it was", async () => {
+    const user = userEvent.setup();
+    const note = "---\r\ntitle: Trip\r\n# kept\r\ndraft: true\r\n---\r\n\r\n+ pack  \r\n";
+    const mockWorkspace = createMemoryWorkspace({ "trip.md": note });
+    render(<App adapter={{ platform: "web", workspace: mockWorkspace }} />);
+    await openFolderFromWelcome(user, "trip.md");
+    await user.click(screen.getByText("trip.md"));
+
+    const draft = await screen.findByRole("textbox", { name: "Value of draft" });
+    await user.clear(draft);
+    await user.type(draft, "false{Enter}");
+    await user.keyboard("{Control>}s{/Control}");
+
+    expect(writtenTexts(mockWorkspace, "trip.md")).toEqual([
+      "---\r\ntitle: Trip\r\n# kept\r\ndraft: false\r\n---\r\n\r\n+ pack  \r\n",
+    ]);
+  });
+
+  it("switches a note to the raw view from front matter the properties can't edit", async () => {
+    const user = userEvent.setup();
+    const mockWorkspace = createMemoryWorkspace({ "trip.md": "---\nplace:\n  city: Lisbon\n---\nNotes" });
+    render(<App adapter={{ platform: "web", workspace: mockWorkspace }} />);
+    await openFolderFromWelcome(user, "trip.md");
+    await user.click(screen.getByText("trip.md"));
+
+    await user.click(await screen.findByRole("button", { name: "Edit in Raw" }));
+
+    expect(await screen.findByRole("textbox", { name: "Raw text content of trip.md" })).toBeVisible();
   });
 
   it("shows an error toast when opening a folder fails for a reason other than user cancellation", async () => {

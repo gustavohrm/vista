@@ -5,9 +5,10 @@ import { commonmark } from "@milkdown/preset-commonmark";
 import { gfm } from "@milkdown/preset-gfm";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
-import { splitFrontMatter, type SplitNote } from "../../domain/search/front-matter";
+import { splitFrontMatter } from "../../domain/search/front-matter";
 import { t, useLocale } from "../../i18n";
 import type { DomMatch, RenderedTextEditor } from "./dom-find";
+import { FrontMatterProperties } from "./front-matter-properties";
 
 interface MarkdownEditorProps {
   /** Markdown content used to seed the editor when it mounts. */
@@ -23,10 +24,12 @@ interface MarkdownEditorProps {
    */
   loadImage?: (src: string) => Promise<string | Blob | null>;
   /**
-   * Whether a front matter the note starts with shows, read-only, above the text. Shown or not, it is
-   * kept out of the editor and written back as it was. Shown by default.
+   * Whether a front matter the note starts with shows above the text, as properties edited in place.
+   * Shown or not, it is kept out of the editor and written back as it was. Shown by default.
    */
   showFrontMatter?: boolean;
+  /** Switches the tab to the raw view, offered for front matter the properties can't edit. */
+  onEditRaw?: () => void;
   /** Set to the editor once it has rendered the document, so the find bar can replace text in it. */
   textEditorRef?: RefObject<RenderedTextEditor | null>;
 }
@@ -329,6 +332,7 @@ export function MarkdownEditor({
   onReady,
   loadImage,
   showFrontMatter = true,
+  onEditRaw,
   textEditorRef,
 }: MarkdownEditorProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -343,7 +347,11 @@ export function MarkdownEditor({
   // them, so the editor gets only the text after it, and every change is joined to it unchanged.
   const [note] = useState(() => splitFrontMatter(content));
   const initialContentRef = useRef(note ? note.body : content);
-  const frontMatterRef = useRef(note?.block ?? "");
+  const [frontMatter, setFrontMatter] = useState(note?.block ?? "");
+  const frontMatterRef = useRef(frontMatter);
+  // The text after the front matter as last written: as opened until the editor reports a change,
+  // so an edit to the properties leaves the rest of the note as it was.
+  const bodyRef = useRef(initialContentRef.current);
 
   useEffect(() => {
     const host = rootRef.current;
@@ -369,6 +377,7 @@ export function MarkdownEditor({
         const imageView: NodeViewEntry = ["image", (node) => createImageView(node, imageLoader)];
         ctx.update(nodeViewCtx, (views) => [...views, listItemView, imageView]);
         ctx.get(listenerCtx).markdownUpdated((_ctx, markdown) => {
+          bodyRef.current = markdown;
           onChangeRef.current(frontMatterRef.current + markdown);
         });
       })
@@ -436,38 +445,19 @@ export function MarkdownEditor({
 
   return (
     <div className="markdown-editor h-full w-full overflow-y-auto px-8 pt-14 pb-8">
-      {note && showFrontMatter && <FrontMatterProperties note={note} />}
+      {frontMatter && showFrontMatter && (
+        <FrontMatterProperties
+          block={frontMatter}
+          onChange={(block) => {
+            frontMatterRef.current = block;
+            setFrontMatter(block);
+            onChangeRef.current(block + bodyRef.current);
+          }}
+          onEditRaw={onEditRaw}
+        />
+      )}
       <div ref={rootRef} />
     </div>
-  );
-}
-
-/**
- * A note's front matter as read-only properties above its text: each key and its values, or the
- * front matter as written when it isn't flat. It is edited in the raw view.
- *
- * @param props - The note's front matter.
- * @returns Properties element.
- */
-function FrontMatterProperties({ note }: { note: SplitNote }) {
-  return (
-    <section
-      aria-label={t("markdown.properties")}
-      className="border-line mx-auto mb-8 max-w-[700px] border-b pb-4 text-[13px] leading-5"
-    >
-      {note.entries ? (
-        <dl className="grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-6 gap-y-1">
-          {note.entries.map((entry) => (
-            <div key={entry.key} className="contents">
-              <dt className="text-text-muted truncate">{entry.key}</dt>
-              <dd className="text-text break-words">{entry.values.map((value) => value.text).join(", ")}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <pre className="text-text-muted font-mono break-words whitespace-pre-wrap">{note.source}</pre>
-      )}
-    </section>
   );
 }
 

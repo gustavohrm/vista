@@ -152,7 +152,14 @@ export function createDomFindTarget(
       current = -1;
       lastQuery = null;
     },
-    focus: () => getRoot()?.querySelector<HTMLElement>("[contenteditable='true'], input, textarea")?.focus(),
+    // The editable text first, before fields above it such as a note's properties.
+    focus: () => {
+      const root = getRoot();
+      (
+        root?.querySelector<HTMLElement>("[contenteditable='true']") ??
+        root?.querySelector<HTMLElement>("input, textarea")
+      )?.focus();
+    },
   };
   return target;
 }

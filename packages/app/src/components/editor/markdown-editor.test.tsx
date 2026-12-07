@@ -60,7 +60,7 @@ describe("MarkdownEditor", () => {
     });
 
     it("leaves a note's properties alone, as they are not its text", async () => {
-      const { container, editor } = await renderEditable("---\ntitle: Trip\n---\n\nTrip notes");
+      const { container, editor } = await renderEditable("---\nmap:\n  title: Trip\n---\n\nTrip notes");
 
       const properties = screen.getByRole("region", { name: "Properties" });
       expect(editor.canReplace(matchOf(properties, "Trip"))).toBe(false);
@@ -107,19 +107,166 @@ describe("MarkdownEditor", () => {
       expect(onChange.mock.lastCall?.[0]).toMatch(/^---\ntitle: Trip\ntags: \[travel, work\]\n---\n\n\S/);
     });
 
-    it("shows each key and its values as properties", async () => {
-      render(<MarkdownEditor content={`${FRONT_MATTER}Notes`} onChange={vi.fn()} />);
+    async function renderNote(content: string, props: { onEditRaw?: () => void } = {}) {
+      const onChange = vi.fn();
+      const onReady = vi.fn();
+      render(<MarkdownEditor content={content} onChange={onChange} onReady={onReady} {...props} />);
+      await waitFor(() => expect(onReady).toHaveBeenCalled());
+      return { onChange };
+    }
 
-      const properties = await screen.findByRole("region", { name: "Properties" });
-      expect(properties).toHaveTextContent("titleTrip");
-      expect(properties).toHaveTextContent("tagstravel, work");
+    it("shows each field as a property and its value as written", async () => {
+      await renderNote(`---\ntitle: "Trip: day one"\ntags: [travel, work]\n---\n\nNotes`);
+
+      const properties = screen.getByRole("region", { name: "Properties" });
+      expect(properties.querySelector("table")).not.toBeNull();
+      expect(screen.getByRole("columnheader", { name: "Property" })).toBeVisible();
+      expect(screen.getByRole("columnheader", { name: "Value" })).toBeVisible();
+      expect(screen.getByRole("textbox", { name: "Name of title" })).toHaveValue("title");
+      expect(screen.getByRole("textbox", { name: "Value of title" })).toHaveValue('"Trip: day one"');
+      expect(screen.getByRole("textbox", { name: "Value of tags" })).toHaveValue("[travel, work]");
     });
 
-    it("shows front matter that isn't flat as written", async () => {
-      render(<MarkdownEditor content={"---\nmap:\n  key: value\n---\nNotes"} onChange={vi.fn()} />);
+    it("rewrites only the edited value's line on Enter, leaving the rest of the note as it was", async () => {
+      const body = "Some *notes*\n\n+ a list   \n";
+      const { onChange } = await renderNote(`---\n# kept\ntitle:  Trip\ntags: [travel, work]\n---\n\n${body}`);
+      const title = screen.getByRole("textbox", { name: "Value of title" });
 
-      const properties = await screen.findByRole("region", { name: "Properties" });
+      await userEvent.clear(title);
+      await userEvent.type(title, "Hike{Enter}");
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenLastCalledWith(`---\n# kept\ntitle:  Hike\ntags: [travel, work]\n---\n\n${body}`);
+      expect(title).toHaveFocus();
+    });
+
+    it("commits a value when its field loses focus", async () => {
+      const { onChange } = await renderNote(`${FRONT_MATTER}Notes`);
+
+      await userEvent.type(screen.getByRole("textbox", { name: "Value of title" }), "s");
+      expect(onChange).not.toHaveBeenCalled();
+      await userEvent.tab();
+
+      expect(onChange).toHaveBeenLastCalledWith("---\ntitle: Trips\ntags: [travel, work]\n---\n\nNotes");
+    });
+
+    it("puts a field back as it was on Escape", async () => {
+      const { onChange } = await renderNote(`${FRONT_MATTER}Notes`);
+      const title = screen.getByRole("textbox", { name: "Value of title" });
+
+      await userEvent.type(title, "xyz{Escape}");
+      await userEvent.tab();
+
+      expect(title).toHaveValue("Trip");
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("edits a value of several lines in a field that grows, committed with Ctrl+Enter", async () => {
+      const { onChange } = await renderNote("---\r\ntags:\r\n  - a\r\n  - b\r\n---\r\n\r\nNotes\r\n");
+      const tags = screen.getByRole("textbox", { name: "Value of tags" });
+
+      expect(tags.tagName).toBe("TEXTAREA");
+      expect(tags).toHaveValue("  - a\n  - b");
+      expect(tags).toHaveAttribute("rows", "2");
+      await userEvent.type(tags, "{Enter}  - c");
+      expect(onChange).not.toHaveBeenCalled();
+      expect(tags).toHaveAttribute("rows", "3");
+      await userEvent.keyboard("{Control>}{Enter}{/Control}");
+
+      expect(onChange).toHaveBeenLastCalledWith("---\r\ntags:\r\n  - a\r\n  - b\r\n  - c\r\n---\r\n\r\nNotes\r\n");
+    });
+
+    it("renames a property on its own line", async () => {
+      const { onChange } = await renderNote(`${FRONT_MATTER}Notes`);
+      const key = screen.getByRole("textbox", { name: "Name of title" });
+
+      await userEvent.clear(key);
+      await userEvent.type(key, "name{Enter}");
+
+      expect(onChange).toHaveBeenLastCalledWith("---\nname: Trip\ntags: [travel, work]\n---\n\nNotes");
+      expect(screen.getByRole("textbox", { name: "Name of name" })).toHaveFocus();
+    });
+
+    it("refuses a name that is already a property, with a hint under the field", async () => {
+      const { onChange } = await renderNote(`${FRONT_MATTER}Notes`);
+      const key = screen.getByRole("textbox", { name: "Name of title" });
+
+      await userEvent.clear(key);
+      await userEvent.type(key, " tags {Enter}");
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(key).toHaveAttribute("aria-invalid", "true");
+      expect(key).toHaveAccessibleDescription('"tags" is already a property.');
+      await userEvent.keyboard("{Escape}");
+      expect(key).toHaveValue("title");
+      expect(key).toHaveAttribute("aria-invalid", "false");
+    });
+
+    it("refuses an empty name and one with a colon", async () => {
+      await renderNote(`${FRONT_MATTER}Notes`);
+      const key = screen.getByRole("textbox", { name: "Name of title" });
+
+      await userEvent.clear(key);
+      await userEvent.keyboard("{Enter}");
+      expect(key).toHaveAccessibleDescription("A property needs a name.");
+      await userEvent.type(key, "a:b{Enter}");
+      expect(key).toHaveAccessibleDescription("A property's name can't hold a colon.");
+    });
+
+    it("adds a property at the end of the block and moves to its value", async () => {
+      const { onChange } = await renderNote(`${FRONT_MATTER}Notes`);
+
+      await userEvent.type(screen.getByRole("textbox", { name: "Add Property" }), "status{Enter}");
+
+      expect(onChange).toHaveBeenLastCalledWith("---\ntitle: Trip\ntags: [travel, work]\nstatus:\n---\n\nNotes");
+      expect(screen.getByRole("textbox", { name: "Value of status" })).toHaveFocus();
+      expect(screen.getByRole("textbox", { name: "Add Property" })).toHaveValue("");
+    });
+
+    it("removes a property, and the whole block with the last one", async () => {
+      const { onChange } = await renderNote(`${FRONT_MATTER}Notes`);
+
+      await userEvent.click(screen.getByRole("button", { name: "Remove tags" }));
+      expect(onChange).toHaveBeenLastCalledWith("---\ntitle: Trip\n---\n\nNotes");
+      await userEvent.click(screen.getByRole("button", { name: "Remove title" }));
+
+      expect(onChange).toHaveBeenLastCalledWith("Notes");
+      expect(screen.queryByRole("region", { name: "Properties" })).toBeNull();
+    });
+
+    it("keeps an edited property when the text is edited afterwards", async () => {
+      const { onChange } = await renderNote(`${FRONT_MATTER}- [ ] pack`);
+      const title = screen.getByRole("textbox", { name: "Value of title" });
+
+      await userEvent.clear(title);
+      await userEvent.type(title, "Hike{Enter}");
+      await userEvent.click(screen.getByRole("checkbox", { name: "Mark task as done" }));
+
+      await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expect.stringContaining("[x] pack")));
+      expect(onChange.mock.lastCall?.[0]).toMatch(/^---\ntitle: Hike\ntags: \[travel, work\]\n---\n\n\S/);
+    });
+
+    it("shows a value that makes the block unreadable as written, once saved", async () => {
+      const { onChange } = await renderNote(`${FRONT_MATTER}Notes`);
+      const tags = screen.getByRole("textbox", { name: "Value of tags" });
+
+      await userEvent.clear(tags);
+      await userEvent.type(tags, "[[open{Enter}");
+
+      expect(onChange).toHaveBeenLastCalledWith("---\ntitle: Trip\ntags: [open\n---\n\nNotes");
+      const properties = screen.getByRole("region", { name: "Properties" });
+      expect(properties.querySelector("pre")?.textContent).toBe("title: Trip\ntags: [open");
+    });
+
+    it("shows front matter that isn't flat as written, with a way to edit it in the raw view", async () => {
+      const onEditRaw = vi.fn();
+      await renderNote("---\nmap:\n  key: value\n---\nNotes", { onEditRaw });
+
+      const properties = screen.getByRole("region", { name: "Properties" });
       expect(properties.querySelector("pre")?.textContent).toBe("map:\n  key: value");
+      expect(screen.queryByRole("textbox", { name: /^Value of/ })).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "Edit in Raw" }));
+      expect(onEditRaw).toHaveBeenCalledTimes(1);
     });
 
     it("shows no properties when asked not to", async () => {
