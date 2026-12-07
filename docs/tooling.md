@@ -86,7 +86,7 @@ The order is by cost. Within the web half, the checks that report in seconds run
 
 A build of the site, `astro build` in `apps/site`, reads the feature docs and the changelog from the released tag, the tag of the version `https://vista.coden.dev/releases/latest.json` serves, as [the site spec](specs/site.md#the-docs-sources) requires. It fetches that file, fetches the tag from `origin` when the clone lacks it, with `--depth=1` in a shallow clone, and fails when either can't be read. `astro dev` reads the working tree.
 
-`VISTA_SITE_DOCS=working-tree` makes a build read the working tree instead, for builds that test the site rather than publish it: `pnpm verify` sets it on `build:site`, the `Web` CI job on its site build step, and the Playwright configuration on the build its browser tests serve, so none of them needs the network or a released tag, and the browser tests check the pages the change holds. A deploy never sets it. Any other value fails the build.
+`VISTA_SITE_DOCS=working-tree` makes a build read the working tree instead, for builds that test the site rather than publish it: `pnpm verify` sets it on `build:site`, the `Web` CI job on its site build step, and the Playwright configuration on the build its browser tests serve, so none of them needs the network or a released tag, and the browser tests check the pages the change holds. A deploy never sets it, except the trial deploy on a test host in [CI, Moving to two Workers](ci.md#moving-to-two-workers), before any release has the feature docs. Any other value fails the build.
 
 `verify:web` sets the variable in the script itself, which works on Windows because `pnpm-workspace.yaml` sets `shellEmulator: true`: pnpm runs every script in its own shell rather than `cmd.exe`.
 
