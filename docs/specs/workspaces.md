@@ -207,15 +207,15 @@ The Enriched view for `.md`/`.markdown` files (`packages/app/src/components/edit
 
 #### Front matter
 
-A note that starts with front matter, a block that opens with `---` on its first line and closes with `---` or `...`, keeps that block exactly as written in the rich text view. The commonmark parser would read it as a thematic break and a setext heading, and write it back as them, which breaks the fields for every tool that reads them, Vista's own [search](search.md#readers) among them. So the editor never sees it: `splitFrontMatter` in `packages/app/src/domain/search/front-matter.ts`, the same detection search uses, cuts the block, with the blank lines after it, from the text the editor is seeded with, and each change the editor reports is that block followed by the editor's Markdown. The block is edited in the raw view.
+A note that starts with front matter, a block that opens with `---` on its first line and closes with `---` or `...`, keeps that block exactly as written in the rich text view. The commonmark parser would read it as a thematic break and a setext heading, and write it back as them, which breaks the fields for every tool that reads them, Vista's own [search](search.md#readers) among them. So the editor never sees it: `splitFrontMatter` in `packages/app/src/domain/search/front-matter.ts`, the same detection search uses, cuts the block, with the blank lines after it, from the text the editor is seeded with, and each change the editor reports is that block followed by the editor's Markdown. The block is edited in its properties, as below, or in the raw view.
 
 How the block shows is the **Front matter in rich text** choice in the Files section of [Settings](#settings), stored as `files.frontMatter`:
 
-- **Properties** (`properties`, the default): the fields show above the text, in the document's column, as a read-only list of each key and its values, a list's items joined by commas. A block that `parseFrontMatter` does not read as flat, such as a nested map, shows as written, in monospace. It is a region named `Properties`.
+- **Properties** (`properties`, the default): the fields show above the text, in the document's column, as the table [Editing properties](#front-matter) describes. A block that `parseFrontMatter` does not read as flat, such as a nested map, shows as written, in monospace. It is a region named `Properties`.
 - **Hidden** (`hidden`): only the text shows.
 - **Open raw** (`raw`): a note with front matter opens in the raw view rather than the rich text; switched to rich text, it shows as with **Hidden**. Tabs already open, and tabs restored with a session, keep their view.
 
-**Editing properties.** _Not built yet, for release 0.0.5 ([#122](https://github.com/gustavohrm/vista/issues/122)); until it is, the list above is read-only and the block is edited in the raw view._ **Properties** shows the fields as a table of two columns, **Property** and **Value**, and both can be edited in place:
+**Editing properties.** **Properties** shows the fields as a table of two columns, **Property** and **Value**, and both can be edited in place:
 
 - **Values as written.** A value shows exactly as the block writes it after `key:`, such as `true`, `2026-12-03`, `[draft, ideas]`, or `"A title: with a colon"`, and a value written over several lines, such as a list of `- item` lines, shows its lines as written, in a field that grows to fit them. Editing it edits that text: turning `true` into `false` means typing `false`. Fields by type, such as a checkbox or a date picker, can come later on top of this; showing the text as written needs no rules for reading types, and never shows a value differently from the way other tools read it.
 - **A change is committed** when the field loses focus or on Enter, Ctrl+Enter in a field of several lines, and Escape puts the field back as it was. Each committed change is one edit to the document's text, which marks the tab unsaved like any other edit and shows in the raw view.
@@ -224,6 +224,7 @@ How the block shows is the **Front matter in rich text** choice in the Files sec
 - **A value that makes the block unreadable is still saved.** It is the user's text, so it is written as typed; the block then shows as written, as below.
 - **Blocks Vista doesn't read as flat**, such as a nested map, still show as written, in monospace, read-only, with an **Edit in Raw** button that switches the tab to the raw view. Vista never rewrites a block it doesn't fully understand.
 - A read-only file shows the table read-only. A note without front matter has no table; front matter is started in the raw view.
+- The edits are in `packages/app/src/domain/properties.ts`, which finds each field's lines from the same reading `parseFrontMatter` makes. A field's lines are its key's line and, for a value written below the key, the lines to its last item; a comment or blank line after that belongs to no field and stays where it is. Until the text after the block is edited, an edit to the properties writes that text back as it was opened, not as the editor would write it.
 
 ### Raw editor
 
