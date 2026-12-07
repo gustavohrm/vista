@@ -183,6 +183,19 @@ describe("WorkspacePage", () => {
       expect(props.onChange).toHaveBeenCalledWith({ settings: { files: { maxOpenSizeMb: 200 } } });
     });
 
+    it("moves focus to the row's control once Use Vista's Setting removes the workspace's value", async () => {
+      const user = userEvent.setup();
+      const props = renderPage({ settings: { editor: { wordWrap: false }, files: { frontMatter: "hidden" } } });
+
+      await user.click(within(settingsGroup()).getByRole("button", { name: "Use Vista's Setting for Word wrap" }));
+      props.rerender({ settings: { files: { frontMatter: "hidden" } } });
+      expect(within(settingsGroup()).getByRole("switch", { name: "Word wrap" })).toHaveFocus();
+
+      await user.click(within(settingsGroup()).getByRole("button", { name: /Use Vista's Setting for Front matter/ }));
+      props.rerender({ settings: {} });
+      expect(within(settingsGroup()).getByRole("radio", { checked: true })).toHaveFocus();
+    });
+
     it("sets the workspace's value when a row changes, even to Vista's", async () => {
       const user = userEvent.setup();
       const props = renderPage({ settings: { files: { frontMatter: "hidden" } } });

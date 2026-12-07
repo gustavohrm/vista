@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { formatShortcut } from "../../commands";
 import {
@@ -605,18 +605,35 @@ function describedWithOwnership(description: ReactNode, { isSet }: RowOwnership)
   );
 }
 
+/** The control a row hands focus to: a switch, a field, or the chosen option of a choice. */
+const ROW_CONTROL_SELECTOR = '[role="switch"], input:not([type="radio"]), input[type="radio"]:checked';
+
 /** A row's control, after the button that gives the setting back to Vista's while the workspace sets it. */
 function OwnedControl({ ownership, label, children }: { ownership: RowOwnership; label: string; children: ReactNode }) {
   const { isSet, onUseVistaSetting } = ownership;
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const focusControlRef = useRef(false);
+  // The button goes away with the workspace's value, so focus moves to the row's control rather
+  // than falling back to the page; for a choice, to the option now in force.
+  useEffect(() => {
+    if (isSet || !focusControlRef.current) {
+      return;
+    }
+    focusControlRef.current = false;
+    wrapperRef.current?.querySelector<HTMLElement>(ROW_CONTROL_SELECTOR)?.focus();
+  }, [isSet]);
   // One wrapper either way, so the control stays the same element when the button comes and goes.
   return (
-    <div className="flex flex-none items-center gap-2">
+    <div ref={wrapperRef} className="flex flex-none items-center gap-2">
       {isSet && onUseVistaSetting && (
         <Tooltip text={t("settings.workspace.settings.useVistaSetting")} position="bottom" className="flex flex-none">
           {(bubbleId) => (
             <button
               type="button"
-              onClick={onUseVistaSetting}
+              onClick={() => {
+                focusControlRef.current = true;
+                onUseVistaSetting();
+              }}
               aria-label={t("settings.workspace.settings.useVistaSettingFor", { setting: label })}
               aria-describedby={bubbleId}
               className="icon-button size-6 text-[15px]"
