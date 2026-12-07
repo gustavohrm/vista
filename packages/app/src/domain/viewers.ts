@@ -1,28 +1,19 @@
 import type { ViewMode } from "../ports";
 import { fitsTable } from "./csv";
-import { getFileKind, normalizeExtension } from "./file-types";
+import { normalizeExtension } from "./file-types";
+import { getFormat, PLAIN_TEXT_VIEWER, type ViewerDefinition } from "./formats";
 import { splitFrontMatter } from "./search/front-matter";
 import type { FrontMatterDisplay } from "./settings";
 
-/** Rendered presentations a file can have in enriched mode. */
-export type EnrichedViewKind = "markdown" | "csv-table";
+export type { EnrichedViewKind, ViewerDefinition } from "./formats";
 
-/** What presentations a file format offers. Formats with no raw form, such as PDF, set `hasRaw: false`. */
-export interface ViewerDefinition {
-  hasRaw: boolean;
-  enriched?: EnrichedViewKind;
-  defaultMode: ViewMode;
-}
-
-const RAW_ONLY: ViewerDefinition = { hasRaw: true, defaultMode: "raw" };
-
-const VIEWERS_BY_KIND: Readonly<Partial<Record<ReturnType<typeof getFileKind>, ViewerDefinition>>> = {
-  markdown: { hasRaw: true, enriched: "markdown", defaultMode: "enriched" },
-  csv: { hasRaw: true, enriched: "csv-table", defaultMode: "enriched" },
-};
-
+/**
+ * What views a file offers, from its format's entry; a file with no format opens raw, as plain text.
+ *
+ * @param extension - Normalized file extension.
+ */
 export function getViewer(extension: string): ViewerDefinition {
-  return VIEWERS_BY_KIND[getFileKind(extension)] ?? RAW_ONLY;
+  return getFormat(extension)?.viewer ?? PLAIN_TEXT_VIEWER;
 }
 
 /**
