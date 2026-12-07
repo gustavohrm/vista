@@ -223,7 +223,7 @@ How the block shows is the **Front matter in rich text** choice in the Files sec
 - **Adding and removing.** A last row, **Add Property**, adds a field at the end of the block. A key is trimmed, and one that is empty, holds a colon, or is already in the block is refused with a hint under the field, such as `"tags" is already a property.` Each row ends with a **Remove {key}** icon button; removing the last field removes the whole block, with the blank lines after it.
 - **A value that makes the block unreadable is still saved.** It is the user's text, so it is written as typed; the block then shows as written, as below.
 - **Blocks Vista doesn't read as flat**, such as a nested map, still show as written, in monospace, read-only, with an **Edit in Raw** button that switches the tab to the raw view. Vista never rewrites a block it doesn't fully understand.
-- A read-only file shows the table read-only. A note without front matter has no table; front matter is started in the raw view.
+- A read-only file never shows the table: it opens in the raw view, which it can't leave, as [Opening a file](#opening-a-file) describes. A note without front matter has no table; front matter is started in the raw view.
 - The edits are in `packages/app/src/domain/properties.ts`, which finds each field's lines from the same reading `parseFrontMatter` makes. A field's lines are its key's line and, for a value written below the key, the lines to its last item; a comment or blank line after that belongs to no field and stays where it is. Until the text after the block is edited, an edit to the properties writes that text back as it was opened, not as the editor would write it.
 
 ### Raw editor
