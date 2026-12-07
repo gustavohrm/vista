@@ -3506,6 +3506,9 @@ function AppShell({ adapter }: AppProps) {
                       storage={pageTarget.workspace.storage}
                       canStoreInFolder={canStoreInFolder(pageTarget.workspace)}
                       lock={pageTarget.lock}
+                      settings={pageTarget.workspace.settings}
+                      vistaSettings={settings}
+                      wordWrapShortcut={commandShortcut(commands, "view.wordWrap")}
                       onOpen={() => {
                         void (async () => {
                           if (await handleOpenWorkspace(managedId)) {

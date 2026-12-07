@@ -5928,6 +5928,25 @@ describe("App", () => {
       expect(JSON.parse(localStorage.getItem("vista.settings") ?? "null")?.editor?.wordWrap).toBeUndefined();
     });
 
+    it("sets a setting for the workspace from its page, and gives it back to Vista's", async () => {
+      const user = userEvent.setup();
+      const { capability } = createFoldersCapability([{ folder: NOTES_FOLDER, files: { "a.txt": PLAIN_TEXT } }]);
+      render(<App adapter={{ platform: "web", workspace: capability }} />);
+      await findFileRows("a.txt");
+      await user.keyboard("{Control>},{/Control}");
+      const group = within(await screen.findByRole("region", { name: "Settings" })).getByRole("group", {
+        name: "Settings",
+      });
+
+      await user.click(within(group).getByRole("switch", { name: "Minimap" }));
+      await waitFor(() => expect(storedWorkspaceSettings()).toEqual({ editor: { minimap: true } }));
+      expect(JSON.parse(localStorage.getItem("vista.settings") ?? "null")?.editor?.minimap).toBeUndefined();
+      await user.click(within(group).getByRole("button", { name: "Use Vista's Setting for Minimap" }));
+
+      await waitFor(() => expect(storedWorkspaceSettings()).toBeUndefined());
+      expect(within(group).getByRole("switch", { name: "Minimap" })).not.toBeChecked();
+    });
+
     it("changes Vista's minimap from the palette when the workspace sets only word wrap", async () => {
       const user = userEvent.setup();
       const { capability } = createFoldersCapability([{ folder: NOTES_FOLDER, files: { "a.txt": PLAIN_TEXT } }]);

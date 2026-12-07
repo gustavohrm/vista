@@ -221,8 +221,14 @@
         },
         "folder": {
           "label": "Em {name}/.vista",
-          "description": "O nome, o ícone, a cor e a lista de pastas acompanham a pasta, por sincronização ou git. Suas abas abertas ficam neste dispositivo."
+          "description": "O nome, o ícone, a cor, a lista de pastas e as configurações acompanham a pasta, por sincronização ou git. Suas abas abertas ficam neste dispositivo."
         }
+      },
+      "settings": {
+        "heading": "Configurações",
+        "setForWorkspace": "Definido para este espaço de trabalho",
+        "useVistaSetting": "Usar a configuração do Vista",
+        "useVistaSettingFor": "Usar a configuração do Vista para {setting}"
       },
       "delete": {
         "label": "Excluir espaço de trabalho",

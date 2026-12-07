@@ -14,8 +14,11 @@ import {
   isValidOpenSizeMb,
   MAX_OPEN_SIZE_MB_LIMIT,
   MIN_OPEN_SIZE_MB,
+  settingsOf,
   type EditorSettings,
   type FrontMatterDisplay,
+  type RegistrySection,
+  type SettingDefinition,
   type Settings,
 } from "../../domain/settings";
 import { t, type Locale } from "../../i18n";
@@ -508,6 +511,255 @@ interface SettingsSectionProps {
   onChange: (changes: SettingsChanges) => void;
 }
 
+/** The settings of a registry section that show as rows of their own, in the order Settings lists them. */
+export function rowsOf(section: RegistrySection): readonly SettingDefinition[] {
+  return settingsOf(section).filter((definition) => definition.control !== null);
+}
+
+interface SettingRowsProps extends SettingsSectionProps {
+  /** The settings to show, each as a row drawn from its registry entry. */
+  definitions: readonly SettingDefinition[];
+  wordWrapShortcut?: string;
+  /** On a workspace's page: whether the workspace sets a setting for itself. */
+  isSetByWorkspace?: (definition: SettingDefinition) => boolean;
+  /** On a workspace's page: removes the workspace's value, so the setting follows Vista's again. */
+  onUseVistaSetting?: (definition: SettingDefinition) => void;
+}
+
+/**
+ * Rows for settings from the registry, each with the control its entry names. On a workspace's page,
+ * a row the workspace sets says so under its description and offers Vista's setting back.
+ *
+ * @param props - The settings to show, their values, and the ways to change them.
+ * @returns The rows, to go in a settings group.
+ */
+export function SettingRows({
+  definitions,
+  settings,
+  onChange,
+  wordWrapShortcut,
+  isSetByWorkspace,
+  onUseVistaSetting,
+}: SettingRowsProps) {
+  return definitions.map((definition) => {
+    const isSet = isSetByWorkspace?.(definition) ?? false;
+    const ownership: RowOwnership = {
+      isSet,
+      onUseVistaSetting: onUseVistaSetting && (() => onUseVistaSetting(definition)),
+    };
+    const rowKey = `${definition.section}.${definition.key}`;
+    if (definition.section === "editor") {
+      const option = editorOptions(wordWrapShortcut).find(({ name }) => name === definition.key);
+      return (
+        option && (
+          <SwitchRow
+            key={rowKey}
+            label={option.label}
+            description={option.description}
+            checked={settings.editor[definition.key]}
+            onChange={(checked) => onChange({ editor: { [definition.key]: checked } })}
+            ownership={ownership}
+          />
+        )
+      );
+    }
+    if (definition.section === "files" && definition.key === "maxOpenSizeMb") {
+      return (
+        <SizeLimitRow
+          key={rowKey}
+          value={settings.files.maxOpenSizeMb}
+          onChange={(maxOpenSizeMb) => onChange({ files: { maxOpenSizeMb } })}
+          ownership={ownership}
+        />
+      );
+    }
+    if (definition.section === "files" && definition.key === "frontMatter") {
+      return (
+        <FrontMatterRow
+          key={rowKey}
+          value={settings.files.frontMatter}
+          onChange={(frontMatter) => onChange({ files: { frontMatter } })}
+          ownership={ownership}
+        />
+      );
+    }
+    return null;
+  });
+}
+
+/** Whether a workspace sets a row's setting, and how to give it back to Vista's. */
+interface RowOwnership {
+  isSet: boolean;
+  onUseVistaSetting?: () => void;
+}
+
+/** A row's description, with the label that says the workspace sets it. */
+function describedWithOwnership(description: ReactNode, { isSet }: RowOwnership): ReactNode {
+  return isSet ? (
+    <>
+      {description}
+      <span className="text-text mt-0.5 block">{t("settings.workspace.settings.setForWorkspace")}</span>
+    </>
+  ) : (
+    description
+  );
+}
+
+/** A row's control, after the button that gives the setting back to Vista's while the workspace sets it. */
+function OwnedControl({ ownership, label, children }: { ownership: RowOwnership; label: string; children: ReactNode }) {
+  const { isSet, onUseVistaSetting } = ownership;
+  // One wrapper either way, so the control stays the same element when the button comes and goes.
+  return (
+    <div className="flex flex-none items-center gap-2">
+      {isSet && onUseVistaSetting && (
+        <Tooltip text={t("settings.workspace.settings.useVistaSetting")} position="bottom" className="flex flex-none">
+          {(bubbleId) => (
+            <button
+              type="button"
+              onClick={onUseVistaSetting}
+              aria-label={t("settings.workspace.settings.useVistaSettingFor", { setting: label })}
+              aria-describedby={bubbleId}
+              className="icon-button size-6 text-[15px]"
+            >
+              <i className="ic-rotate-ccw" aria-hidden="true" />
+            </button>
+          )}
+        </Tooltip>
+      )}
+      {children}
+    </div>
+  );
+}
+
+function SwitchRow({
+  label,
+  description,
+  checked,
+  onChange,
+  ownership,
+}: {
+  label: string;
+  description: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  ownership: RowOwnership;
+}) {
+  const id = useId();
+  return (
+    <SettingsRow
+      label={label}
+      htmlFor={id}
+      description={describedWithOwnership(description, ownership)}
+      descriptionId={`${id}-description`}
+    >
+      <OwnedControl ownership={ownership} label={label}>
+        <Switch id={id} checked={checked} onChange={onChange} describedBy={`${id}-description`} />
+      </OwnedControl>
+    </SettingsRow>
+  );
+}
+
+function SizeLimitRow({
+  value,
+  onChange,
+  ownership,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  ownership: RowOwnership;
+}) {
+  const id = useId();
+  const hintId = useId();
+  const label = t("settings.files.maxOpenSize.label");
+  const [draft, setDraft] = useState(String(value));
+  // The field follows a limit changed elsewhere, such as by Use Vista's Setting, and keeps what is
+  // being typed when the limit is the one it holds.
+  const [shownValue, setShownValue] = useState(value);
+  if (shownValue !== value) {
+    setShownValue(value);
+    if (Number(draft.trim()) !== value) {
+      setDraft(String(value));
+    }
+  }
+  const isValid = draft.trim() !== "" && isValidOpenSizeMb(Number(draft.trim()));
+
+  return (
+    <SettingsRow
+      label={label}
+      htmlFor={id}
+      descriptionId={hintId}
+      description={describedWithOwnership(
+        isValid ? (
+          t("settings.files.maxOpenSize.description")
+        ) : (
+          <span role="alert" className="text-destructive">
+            {t("settings.files.maxOpenSize.invalid", {
+              min: MIN_OPEN_SIZE_MB,
+              max: MAX_OPEN_SIZE_MB_LIMIT,
+              current: value,
+            })}
+          </span>
+        ),
+        ownership,
+      )}
+    >
+      <OwnedControl ownership={ownership} label={label}>
+        <input
+          id={id}
+          type="number"
+          inputMode="numeric"
+          min={MIN_OPEN_SIZE_MB}
+          max={MAX_OPEN_SIZE_MB_LIMIT}
+          step={1}
+          value={draft}
+          aria-invalid={!isValid || undefined}
+          aria-describedby={hintId}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            const next = Number(event.target.value.trim());
+            if (event.target.value.trim() !== "" && isValidOpenSizeMb(next)) {
+              onChange(next);
+            }
+          }}
+          className="ipt w-24 [appearance:textfield] text-[13px] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        />
+      </OwnedControl>
+    </SettingsRow>
+  );
+}
+
+function FrontMatterRow({
+  value,
+  onChange,
+  ownership,
+}: {
+  value: FrontMatterDisplay;
+  onChange: (value: FrontMatterDisplay) => void;
+  ownership: RowOwnership;
+}) {
+  const labelId = useId();
+  const hintId = useId();
+  const label = t("settings.files.frontMatter.label");
+  return (
+    <SettingsRow
+      label={label}
+      labelId={labelId}
+      description={describedWithOwnership(t("settings.files.frontMatter.description"), ownership)}
+      descriptionId={hintId}
+    >
+      <OwnedControl ownership={ownership} label={label}>
+        <SegmentedChoice
+          options={FRONT_MATTER_OPTIONS.map((option) => ({ value: option.value, label: option.label() }))}
+          value={value}
+          onChange={onChange}
+          labelId={labelId}
+          descriptionId={hintId}
+        />
+      </OwnedControl>
+    </SettingsRow>
+  );
+}
+
 /**
  * The raw editor's toggles.
  *
@@ -519,27 +771,16 @@ export function EditorSection({
   onChange,
   wordWrapShortcut,
 }: SettingsSectionProps & { wordWrapShortcut?: string }) {
-  const idPrefix = useId();
   return (
     <>
       <SectionHeading title={t("settings.editor.title")} lead={t("settings.editor.lead")} />
       <SettingsGroup>
-        {editorOptions(wordWrapShortcut).map(({ name, label, description }) => (
-          <SettingsRow
-            key={name}
-            label={label}
-            htmlFor={`${idPrefix}-${name}`}
-            description={description}
-            descriptionId={`${idPrefix}-${name}-description`}
-          >
-            <Switch
-              id={`${idPrefix}-${name}`}
-              checked={settings.editor[name]}
-              onChange={(checked) => onChange({ editor: { [name]: checked } })}
-              describedBy={`${idPrefix}-${name}-description`}
-            />
-          </SettingsRow>
-        ))}
+        <SettingRows
+          definitions={rowsOf("editor")}
+          settings={settings}
+          onChange={onChange}
+          wordWrapShortcut={wordWrapShortcut}
+        />
       </SettingsGroup>
     </>
   );
@@ -552,69 +793,11 @@ export function EditorSection({
  * @returns Section content.
  */
 export function FilesSection({ settings, onChange }: SettingsSectionProps) {
-  const sizeId = useId();
-  const sizeHintId = useId();
-  const frontMatterId = useId();
-  const frontMatterHintId = useId();
-  const [sizeDraft, setSizeDraft] = useState(String(settings.files.maxOpenSizeMb));
-  const isSizeValid = sizeDraft.trim() !== "" && isValidOpenSizeMb(Number(sizeDraft.trim()));
-
   return (
     <>
       <SectionHeading title={t("settings.files.title")} lead={t("settings.files.lead")} />
       <SettingsGroup>
-        <SettingsRow
-          label={t("settings.files.maxOpenSize.label")}
-          htmlFor={sizeId}
-          descriptionId={sizeHintId}
-          description={
-            isSizeValid ? (
-              t("settings.files.maxOpenSize.description")
-            ) : (
-              <span role="alert" className="text-destructive">
-                {t("settings.files.maxOpenSize.invalid", {
-                  min: MIN_OPEN_SIZE_MB,
-                  max: MAX_OPEN_SIZE_MB_LIMIT,
-                  current: settings.files.maxOpenSizeMb,
-                })}
-              </span>
-            )
-          }
-        >
-          <input
-            id={sizeId}
-            type="number"
-            inputMode="numeric"
-            min={MIN_OPEN_SIZE_MB}
-            max={MAX_OPEN_SIZE_MB_LIMIT}
-            step={1}
-            value={sizeDraft}
-            aria-invalid={!isSizeValid || undefined}
-            aria-describedby={sizeHintId}
-            onChange={(event) => {
-              setSizeDraft(event.target.value);
-              const value = Number(event.target.value.trim());
-              if (event.target.value.trim() !== "" && isValidOpenSizeMb(value)) {
-                onChange({ files: { maxOpenSizeMb: value } });
-              }
-            }}
-            className="ipt w-24 [appearance:textfield] text-[13px] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-          />
-        </SettingsRow>
-        <SettingsRow
-          label={t("settings.files.frontMatter.label")}
-          labelId={frontMatterId}
-          description={t("settings.files.frontMatter.description")}
-          descriptionId={frontMatterHintId}
-        >
-          <SegmentedChoice
-            options={FRONT_MATTER_OPTIONS.map((option) => ({ value: option.value, label: option.label() }))}
-            value={settings.files.frontMatter}
-            onChange={(frontMatter) => onChange({ files: { frontMatter } })}
-            labelId={frontMatterId}
-            descriptionId={frontMatterHintId}
-          />
-        </SettingsRow>
+        <SettingRows definitions={rowsOf("files")} settings={settings} onChange={onChange} />
       </SettingsGroup>
     </>
   );

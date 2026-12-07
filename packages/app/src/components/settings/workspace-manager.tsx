@@ -1,6 +1,14 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import {
+  isSetByWorkspace,
+  resolveSettings,
+  withWorkspaceSetting,
+  type SettingDefinition,
+  type Settings,
+  type WorkspaceSettings,
+} from "../../domain/settings";
+import {
   isPaletteColor,
   parseWorkspaceColor,
   validateWorkspaceName,
@@ -12,11 +20,13 @@ import {
   type WorkspaceStorage,
 } from "../../domain/workspaces";
 import { t } from "../../i18n";
+import type { SettingsChanges } from "../../state/settings";
 import type { WorkspaceDetails } from "../../state/workspaces";
 import { Tooltip } from "../feedback/tooltip";
 import { WorkspaceGlyph } from "../workspace/workspace-glyph";
 import type { RecentWorkspace } from "../workspace/workspace-switcher";
 import { GroupHeading, SectionHeading, SettingsGroup, SettingsRow } from "./settings-parts";
+import { rowsOf, SettingRows } from "./vista-sections";
 
 // Names are functions, so they are read in the interface language at each render.
 const ICON_LABELS: Record<WorkspaceIcon, () => string> = {
@@ -88,6 +98,11 @@ interface WorkspacePageProps {
   /** Whether the details may move into the home folder, which needs write access to it. */
   canStoreInFolder: boolean;
   lock: WorkspaceLock;
+  /** The settings the workspace sets for itself. */
+  settings: WorkspaceSettings;
+  /** Vista's settings, which the workspace follows for every setting it doesn't set. */
+  vistaSettings: Settings;
+  wordWrapShortcut?: string;
   onOpen: () => void;
   /** Asks for permission to the home folder, while it waits for it. */
   onAllowAccess: () => void;
@@ -99,8 +114,8 @@ interface WorkspacePageProps {
 }
 
 /**
- * A workspace's page in Settings: its name, icon, colour, folders, where its details are kept, and
- * Delete Workspace. Any workspace's page can be edited, open or not, and each change applies as soon
+ * A workspace's page in Settings: its name, icon, colour, folders, where its details are kept, the
+ * settings it may set for itself, and Delete Workspace. Any workspace's page can be edited, open or not, and each change applies as soon
  * as it is made and valid. While the details kept in the home folder can't be read, the fields are
  * disabled and say why, and Delete Workspace still works.
  *
@@ -113,6 +128,9 @@ export function WorkspacePage({
   storage,
   canStoreInFolder,
   lock,
+  settings,
+  vistaSettings,
+  wordWrapShortcut,
   onOpen,
   onAllowAccess,
   onChange,
@@ -348,6 +366,20 @@ export function WorkspacePage({
         </>
       )}
 
+      <fieldset disabled={isLocked} className="min-w-0 disabled:opacity-40">
+        <GroupHeading id={`${idPrefix}-settings`}>{t("settings.workspace.settings.heading")}</GroupHeading>
+        <SettingsGroup labelledBy={`${idPrefix}-settings`}>
+          <SettingRows
+            definitions={WORKSPACE_ROWS}
+            settings={resolveSettings(vistaSettings, settings)}
+            onChange={(changes) => onChange({ settings: withSettingsChanges(settings, changes) })}
+            wordWrapShortcut={wordWrapShortcut}
+            isSetByWorkspace={(definition) => isSetByDefinition(settings, definition)}
+            onUseVistaSetting={(definition) => onChange({ settings: withoutSetting(settings, definition) })}
+          />
+        </SettingsGroup>
+      </fieldset>
+
       {/* Last, in its own group, so it is never mistaken for one of the details. */}
       <div className="mt-8">
         <SettingsGroup>
@@ -363,6 +395,39 @@ export function WorkspacePage({
       </div>
     </>
   );
+}
+
+/** The rows of the settings a workspace may set for itself, in the order Vista's sections list them. */
+const WORKSPACE_ROWS = [...rowsOf("editor"), ...rowsOf("files")].filter((definition) => definition.isWorkspaceSettable);
+
+function isSetByDefinition(settings: WorkspaceSettings, definition: SettingDefinition): boolean {
+  if (definition.section === "editor") {
+    return isSetByWorkspace(settings, "editor", definition.key);
+  }
+  return definition.section === "files" && isSetByWorkspace(settings, "files", definition.key);
+}
+
+function withoutSetting(settings: WorkspaceSettings, definition: SettingDefinition): WorkspaceSettings {
+  if (definition.section === "editor") {
+    return withWorkspaceSetting(settings, "editor", definition.key, undefined);
+  }
+  return definition.section === "files" ? withWorkspaceSetting(settings, "files", definition.key, undefined) : settings;
+}
+
+// A change made on the page sets the workspace's value, even to the one Vista has, so it keeps it
+// when Vista's changes.
+function withSettingsChanges(settings: WorkspaceSettings, changes: SettingsChanges): WorkspaceSettings {
+  let next = settings;
+  for (const definition of WORKSPACE_ROWS) {
+    if (definition.section === "editor") {
+      const value = changes.editor?.[definition.key];
+      next = value === undefined ? next : withWorkspaceSetting(next, "editor", definition.key, value);
+    } else if (definition.section === "files") {
+      const value = changes.files?.[definition.key];
+      next = value === undefined ? next : withWorkspaceSetting(next, "files", definition.key, value);
+    }
+  }
+  return next;
 }
 
 interface StorageChoiceProps {

@@ -221,8 +221,14 @@
         },
         "folder": {
           "label": "En {name}/.vista",
-          "description": "El nombre, el icono, el color y la lista de carpetas viajan con la carpeta, mediante sincronización o git. Tus pestañas abiertas se quedan en este dispositivo."
+          "description": "El nombre, el icono, el color, la lista de carpetas y la configuración viajan con la carpeta, mediante sincronización o git. Tus pestañas abiertas se quedan en este dispositivo."
         }
+      },
+      "settings": {
+        "heading": "Configuración",
+        "setForWorkspace": "Definido para este espacio de trabajo",
+        "useVistaSetting": "Usar la configuración de Vista",
+        "useVistaSettingFor": "Usar la configuración de Vista para {setting}"
       },
       "delete": {
         "label": "Eliminar espacio de trabajo",

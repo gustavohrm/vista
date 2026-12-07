@@ -232,8 +232,14 @@ const en = {
         folder: {
           label: "In {name}/.vista",
           description:
-            "The name, icon, colour, and folder list travel with the folder, through sync or git. Your open tabs stay on this device.",
+            "The name, icon, colour, folder list, and settings travel with the folder, through sync or git. Your open tabs stay on this device.",
         },
+      },
+      settings: {
+        heading: "Settings",
+        setForWorkspace: "Set for this workspace",
+        useVistaSetting: "Use Vista's Setting",
+        useVistaSettingFor: "Use Vista's Setting for {setting}",
       },
       delete: {
         label: "Delete workspace",
