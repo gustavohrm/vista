@@ -1,5 +1,6 @@
 import { t } from "../i18n";
 import type { ViewMode } from "../ports";
+import { parseWorkspaceSettings, writeWorkspaceSettings, type WorkspaceSettings } from "./settings";
 
 /** Icons a workspace can show. Each needs a literal `ic-*` class where it renders. */
 export const WORKSPACE_ICONS = [
@@ -73,6 +74,11 @@ interface WorkspaceRecordFields {
   lastOpenedAt: number;
   /** Set once the workspace is removed from Recent, until it is opened again; absent otherwise. */
   hiddenFromRecent?: true;
+  /**
+   * The settings the workspace sets for itself, field by field; absent when it sets none. Stored here
+   * only for a workspace on the device: one kept in its folder takes them from its file.
+   */
+  settings?: WorkspaceSettings;
 }
 
 export type WorkspaceRecord = WorkspaceRecordFields &
@@ -152,13 +158,21 @@ function parseWorkspaceRecord(value: unknown): WorkspaceRecord | null {
     ...(value.hiddenFromRecent === true ? { hiddenFromRecent: true } : {}),
   };
   if (value.storage !== "folder") {
-    return { ...fields, storage: "device" };
+    return { ...fields, ...withSettings(parseWorkspaceSettings(value.settings)), storage: "device" };
   }
   return {
     ...fields,
     storage: "folder",
     locations: parseLocations(value.locations, fields.folderIds),
   };
+}
+
+/**
+ * The `settings` field of a workspace that sets these, or none when it sets none, so a workspace that
+ * sets nothing has no field.
+ */
+export function withSettings(settings: WorkspaceSettings | undefined): { settings?: WorkspaceSettings } {
+  return settings && Object.keys(settings).length > 0 ? { settings } : {};
 }
 
 // Keeps the locations that name one of the workspace's folders; the home location is always its first.
@@ -352,13 +366,22 @@ export interface WorkspaceFileDetails {
   color: WorkspaceColor;
   /** Relative locations with `/` separators; the first is always `.`, the home folder. */
   folders: string[];
+  /** The settings the workspace sets for itself; empty when it sets none. */
+  settings: WorkspaceSettings;
 }
 
 export const WORKSPACE_FILE_DIRECTORY = ".vista";
 export const WORKSPACE_FILE_PATH = ".vista/workspace.json";
 export const HOME_FOLDER_LOCATION = ".";
 
-export type WorkspaceFileRead = { status: "ok"; details: WorkspaceFileDetails } | { status: "unreadable" };
+export type WorkspaceFileRead =
+  | {
+      status: "ok";
+      details: WorkspaceFileDetails;
+      /** Every field of the file as read, known or not, so writing it back keeps what this Vista doesn't know. */
+      fields: Record<string, unknown>;
+    }
+  | { status: "unreadable" };
 
 /**
  * Reads `.vista/workspace.json`. A file that isn't JSON, or whose version this Vista doesn't know,
@@ -378,13 +401,26 @@ export function parseWorkspaceFile(text: string, homeFolderName: string): Worksp
       icon: parseIcon(value.icon),
       color: parseWorkspaceColor(value.color),
       folders,
+      settings: parseWorkspaceSettings(value.settings),
     },
+    fields: value,
   };
 }
 
-export function serializeWorkspaceFile(details: WorkspaceFileDetails): string {
+/**
+ * Writes `.vista/workspace.json`, which stays version 1 so earlier versions still read it. The fields
+ * the file held that this Vista doesn't know are kept, in their place, so a later version's additions
+ * survive; a field the file lacked comes after them.
+ *
+ * @param details - The workspace's details.
+ * @param fields - The file's fields as last read, if it was read.
+ * @returns The file's text.
+ */
+export function serializeWorkspaceFile(details: WorkspaceFileDetails, fields: Record<string, unknown> = {}): string {
   const { name, icon, color, folders } = details;
-  return `${JSON.stringify({ version: 1, name, icon, color, folders }, null, 2)}\n`;
+  const settings = writeWorkspaceSettings(fields.settings, details.settings);
+  return `${JSON.stringify({ ...fields, version: 1, name, icon, color, folders, settings }, null, 2)}
+`;
 }
 
 /** A location the file may name: relative, with `/` separators, and not a drive or absolute path. */

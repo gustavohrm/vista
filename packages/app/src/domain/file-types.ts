@@ -1,23 +1,15 @@
+import { getFormat, type FileIconCategory, type FormatId } from "./formats";
+
+export type { FileIconCategory } from "./formats";
+
 /** Supported file format kinds in Vista. */
-export type SupportedFileKind = "markdown" | "csv" | "text" | "unknown";
+export type SupportedFileKind = FormatId | "unknown";
 
-/** File extension mappings to supported file kinds. */
-const EXTENSION_KINDS: Readonly<Record<string, SupportedFileKind>> = {
-  md: "markdown",
-  markdown: "markdown",
-  csv: "csv",
-  txt: "text",
-};
-
-/** Icon family used to represent a file in the explorer tree. */
-export type FileIconCategory = "document" | "spreadsheet" | "data" | "image" | "code" | "generic";
-
-/** Icon category for each known extension. Extensions not listed fall back to the generic category. */
-const ICON_CATEGORY_BY_EXTENSION: ReadonlyMap<string, FileIconCategory> = new Map<string, FileIconCategory>([
-  ["md", "document"],
-  ["markdown", "document"],
-  ["txt", "document"],
-  ["csv", "spreadsheet"],
+/**
+ * Icon category for extensions Vista lists but has no format for; a format's own icon is in its
+ * entry in `formats.ts`. Extensions in neither fall back to the generic category.
+ */
+const ICON_CATEGORY_BY_OTHER_EXTENSION: ReadonlyMap<string, FileIconCategory> = new Map<string, FileIconCategory>([
   ["json", "data"],
   ["png", "image"],
   ["jpg", "image"],
@@ -71,7 +63,7 @@ export function normalizeExtension(pathOrExtension: string): string {
  * @returns The supported kind, or 'unknown'.
  */
 export function getFileKind(extension: string): SupportedFileKind {
-  return EXTENSION_KINDS[extension.toLowerCase()] ?? "unknown";
+  return getFormat(extension)?.id ?? "unknown";
 }
 
 /**
@@ -81,8 +73,7 @@ export function getFileKind(extension: string): SupportedFileKind {
  * @returns True if the format has a dedicated enriched view (e.g. Markdown preview or CSV table).
  */
 export function supportsEnrichedView(extension: string): boolean {
-  const kind = getFileKind(extension);
-  return kind === "markdown" || kind === "csv";
+  return getFormat(extension)?.viewer.enriched !== undefined;
 }
 
 /**
@@ -92,5 +83,5 @@ export function supportsEnrichedView(extension: string): boolean {
  * @returns The icon category for the extension.
  */
 export function getFileIconCategory(extension: string): FileIconCategory {
-  return ICON_CATEGORY_BY_EXTENSION.get(extension.toLowerCase()) ?? "generic";
+  return getFormat(extension)?.icon ?? ICON_CATEGORY_BY_OTHER_EXTENSION.get(extension.toLowerCase()) ?? "generic";
 }

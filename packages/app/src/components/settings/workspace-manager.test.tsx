@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_SETTINGS } from "../../domain/settings";
 import type { FolderStatus } from "../workspace/workspace-switcher";
 import { WorkspacePage, type WorkspaceLock } from "./workspace-manager";
 
@@ -19,6 +20,8 @@ function renderPage(overrides: Partial<ComponentProps<typeof WorkspacePage>> = {
     storage: "folder",
     canStoreInFolder: homeStatus === "ready",
     lock: null,
+    settings: {},
+    vistaSettings: DEFAULT_SETTINGS,
     onOpen: vi.fn(),
     onAllowAccess: vi.fn(),
     onChange: vi.fn(),
@@ -151,5 +154,71 @@ describe("WorkspacePage", () => {
 
     await user.type(name, "Lab");
     expect(props.onChange).toHaveBeenLastCalledWith({ name: "Lab" });
+  });
+
+  describe("settings", () => {
+    function settingsGroup() {
+      return screen.getByRole("group", { name: "Settings" });
+    }
+
+    it("shows Vista's values where the workspace sets none, with no label or reset", () => {
+      renderPage({ vistaSettings: { ...DEFAULT_SETTINGS, editor: { ...DEFAULT_SETTINGS.editor, minimap: true } } });
+
+      const group = settingsGroup();
+      expect(within(group).getByRole("switch", { name: "Minimap" })).toBeChecked();
+      expect(within(group).getByRole("spinbutton", { name: "Largest file to open (MB)" })).toHaveValue(10);
+      expect(within(group).queryByText("Set for this workspace")).not.toBeInTheDocument();
+      expect(within(group).queryByRole("button", { name: /Use Vista's Setting/ })).not.toBeInTheDocument();
+    });
+
+    it("shows the workspace's own value, says it is set here, and offers Vista's back", async () => {
+      const user = userEvent.setup();
+      const props = renderPage({ settings: { editor: { wordWrap: false }, files: { maxOpenSizeMb: 200 } } });
+
+      const group = settingsGroup();
+      expect(within(group).getByRole("switch", { name: "Word wrap" })).not.toBeChecked();
+      expect(within(group).getAllByText("Set for this workspace")).toHaveLength(2);
+      await user.click(within(group).getByRole("button", { name: "Use Vista's Setting for Word wrap" }));
+
+      expect(props.onChange).toHaveBeenCalledWith({ settings: { files: { maxOpenSizeMb: 200 } } });
+    });
+
+    it("moves focus to the row's control once Use Vista's Setting removes the workspace's value", async () => {
+      const user = userEvent.setup();
+      const props = renderPage({ settings: { editor: { wordWrap: false }, files: { frontMatter: "hidden" } } });
+
+      await user.click(within(settingsGroup()).getByRole("button", { name: "Use Vista's Setting for Word wrap" }));
+      props.rerender({ settings: { files: { frontMatter: "hidden" } } });
+      expect(within(settingsGroup()).getByRole("switch", { name: "Word wrap" })).toHaveFocus();
+
+      await user.click(within(settingsGroup()).getByRole("button", { name: /Use Vista's Setting for Front matter/ }));
+      props.rerender({ settings: {} });
+      expect(within(settingsGroup()).getByRole("radio", { checked: true })).toHaveFocus();
+    });
+
+    it("sets the workspace's value when a row changes, even to Vista's", async () => {
+      const user = userEvent.setup();
+      const props = renderPage({ settings: { files: { frontMatter: "hidden" } } });
+
+      await user.click(within(settingsGroup()).getByRole("radio", { name: "Properties" }));
+
+      expect(props.onChange).toHaveBeenCalledWith({ settings: { files: { frontMatter: "properties" } } });
+    });
+
+    it("shows the size limit in force again once the workspace's value is removed", () => {
+      const props = renderPage({ settings: { files: { maxOpenSizeMb: 200 } } });
+      const field = within(settingsGroup()).getByRole("spinbutton", { name: "Largest file to open (MB)" });
+      expect(field).toHaveValue(200);
+
+      props.rerender({ settings: {} });
+
+      expect(field).toHaveValue(10);
+    });
+
+    it("disables the settings while the workspace's details can't be changed", () => {
+      renderPage({ lock: "unreadable" });
+
+      expect(within(settingsGroup()).getByRole("switch", { name: "Line numbers" })).toBeDisabled();
+    });
   });
 });

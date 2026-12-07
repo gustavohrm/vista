@@ -58,7 +58,7 @@ const en = {
     },
     editor: {
       title: "Editor",
-      lead: "How the raw editor shows and edits text, in every workspace.",
+      lead: "How the raw editor shows and edits text, in every workspace that doesn't set its own.",
       lineNumbers: {
         label: "Line numbers",
         description: "Numbers each line.",
@@ -83,7 +83,7 @@ const en = {
     },
     files: {
       title: "Files",
-      lead: "Which files Vista opens, in every workspace.",
+      lead: "Which files Vista opens, in every workspace that doesn't set its own.",
       maxOpenSize: {
         label: "Largest file to open (MB)",
         description: "Larger files are not opened, so the editor stays responsive.",
@@ -173,7 +173,7 @@ const en = {
       seeAll: "See All",
     },
     workspace: {
-      lead: "These apply to this workspace only. Vista's own settings apply to every workspace.",
+      lead: "These apply to this workspace only. Vista's own settings apply wherever a workspace doesn't set its own.",
       needsAccess: {
         label: '"{name}" needs access',
         description: "The details are kept in this folder, so Vista reads them from there.",
@@ -232,8 +232,14 @@ const en = {
         folder: {
           label: "In {name}/.vista",
           description:
-            "The name, icon, colour, and folder list travel with the folder, through sync or git. Your open tabs stay on this device.",
+            "The name, icon, colour, folder list, and settings travel with the folder, through sync or git. Your open tabs stay on this device.",
         },
+      },
+      settings: {
+        heading: "Settings",
+        setForWorkspace: "Set for this workspace",
+        useVistaSetting: "Use Vista's Setting",
+        useVistaSettingFor: "Use Vista's Setting for {setting}",
       },
       delete: {
         label: "Delete workspace",

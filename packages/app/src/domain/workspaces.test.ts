@@ -316,6 +316,43 @@ describe("parseSession", () => {
   });
 });
 
+describe("the settings a workspace sets", () => {
+  it("reads them from a workspace on the device, field by field", () => {
+    const stored = JSON.stringify({
+      version: 1,
+      lastWorkspaceId: null,
+      workspaces: [
+        { ...research, settings: { editor: { wordWrap: false, vim: "yes" }, layout: { explorerWidth: 300 } } },
+      ],
+    });
+
+    expect(parseWorkspaceList(stored).list.workspaces[0]).toEqual({
+      ...research,
+      settings: { editor: { wordWrap: false } },
+    });
+  });
+
+  it("leaves them out when a workspace sets none it may set", () => {
+    const stored = JSON.stringify({
+      version: 1,
+      lastWorkspaceId: null,
+      workspaces: [{ ...research, settings: { updates: { checkAtStartup: true } } }],
+    });
+
+    expect(parseWorkspaceList(stored).list.workspaces[0]).toEqual(research);
+  });
+
+  it("ignores them on a workspace kept in its folder, whose file holds them", () => {
+    const stored = JSON.stringify({
+      version: 1,
+      lastWorkspaceId: null,
+      workspaces: [{ ...research, storage: "folder", locations: {}, settings: { editor: { vim: true } } }],
+    });
+
+    expect(parseWorkspaceList(stored).list.workspaces[0]).not.toHaveProperty("settings");
+  });
+});
+
 describe("parseWorkspaceFile", () => {
   it("reads the details and the folder locations", () => {
     const text = JSON.stringify({
@@ -328,7 +365,21 @@ describe("parseWorkspaceFile", () => {
 
     expect(parseWorkspaceFile(text, "home")).toEqual({
       status: "ok",
-      details: { name: "Research", icon: "book-open", color: "indigo", folders: [".", "../sources"] },
+      details: { name: "Research", icon: "book-open", color: "indigo", folders: [".", "../sources"], settings: {} },
+      fields: JSON.parse(text),
+    });
+  });
+
+  it("reads the settings the workspace sets, ignoring a field that fails its validation", () => {
+    const text = JSON.stringify({
+      version: 1,
+      name: "Logs",
+      folders: ["."],
+      settings: { editor: { wordWrap: false }, files: { maxOpenSizeMb: 200, frontMatter: "sideways" } },
+    });
+
+    expect(parseWorkspaceFile(text, "home")).toMatchObject({
+      details: { settings: { editor: { wordWrap: false }, files: { maxOpenSizeMb: 200 } } },
     });
   });
 
@@ -343,9 +394,9 @@ describe("parseWorkspaceFile", () => {
   it("names the workspace after its home folder when the name is bad, and keeps the other details", () => {
     const text = JSON.stringify({ version: 1, name: 42, icon: "star", color: "nope", folders: ["."] });
 
-    expect(parseWorkspaceFile(text, "home")).toEqual({
+    expect(parseWorkspaceFile(text, "home")).toMatchObject({
       status: "ok",
-      details: { name: "home", icon: "star", color: DEFAULT_WORKSPACE_COLOR, folders: ["."] },
+      details: { name: "home", icon: "star", color: DEFAULT_WORKSPACE_COLOR, folders: ["."], settings: {} },
     });
   });
 
@@ -369,12 +420,68 @@ describe("parseWorkspaceFile", () => {
 
 describe("serializeWorkspaceFile", () => {
   it("writes what parseWorkspaceFile reads back", () => {
-    const details: WorkspaceFileDetails = { name: "Research", icon: "code", color: "rose", folders: [".", "../b"] };
+    const details: WorkspaceFileDetails = {
+      name: "Research",
+      icon: "code",
+      color: "rose",
+      folders: [".", "../b"],
+      settings: { files: { maxOpenSizeMb: 200 } },
+    };
 
-    expect(parseWorkspaceFile(serializeWorkspaceFile(details), "home")).toEqual({
-      status: "ok",
-      details,
+    expect(parseWorkspaceFile(serializeWorkspaceFile(details), "home")).toMatchObject({ status: "ok", details });
+  });
+
+  it("writes no settings when the workspace sets none", () => {
+    const details: WorkspaceFileDetails = {
+      name: "Research",
+      icon: "code",
+      color: "rose",
+      folders: ["."],
+      settings: {},
+    };
+
+    expect(JSON.parse(serializeWorkspaceFile(details))).toEqual({
+      version: 1,
+      name: "Research",
+      icon: "code",
+      color: "rose",
+      folders: ["."],
     });
+  });
+
+  it("keeps the fields it doesn't know, in their place, and stays version 1", () => {
+    const fields = {
+      version: 1,
+      name: "Old",
+      pinned: ["a.md"],
+      folders: ["."],
+      settings: { editor: { vim: true, fontSize: 14 } },
+      theme: "dark",
+    };
+    const details: WorkspaceFileDetails = { name: "New", icon: "code", color: "rose", folders: ["."], settings: {} };
+
+    const written = serializeWorkspaceFile(details, fields);
+
+    expect(JSON.parse(written)).toEqual({
+      version: 1,
+      name: "New",
+      pinned: ["a.md"],
+      folders: ["."],
+      settings: { editor: { fontSize: 14 } },
+      theme: "dark",
+      icon: "code",
+      color: "rose",
+    });
+    expect(Object.keys(JSON.parse(written))).toEqual([
+      "version",
+      "name",
+      "pinned",
+      "folders",
+      "settings",
+      "theme",
+      "icon",
+      "color",
+    ]);
   });
 });
 

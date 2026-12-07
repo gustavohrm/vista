@@ -8,7 +8,7 @@ order: 6
 
 Settings holds every option Vista has. Open it with the gear at the bottom of the left rail, or with `Ctrl + ,`. On the start screen, choose **Settings**. Settings takes the document's place; your tabs stay as they were. Close it with the gear, the close button in its header, or Escape.
 
-The sections are in two groups. **Workspaces** lists your workspaces, each with its own page. The sections under **Vista** apply in every workspace. Every change applies at once.
+The sections are in two groups. **Workspaces** lists your workspaces, each with its own page. The sections under **Vista** apply in every workspace, except where a workspace sets its own value on its page. Every change applies at once.
 
 ## Workspaces
 

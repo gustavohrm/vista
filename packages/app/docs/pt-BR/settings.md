@@ -8,7 +8,7 @@ order: 6
 
 As Configurações reúnem todas as opções do Vista. Abra-as pela engrenagem embaixo da barra lateral esquerda ou com `Ctrl + ,`. Na tela inicial, escolha **Configurações**. As Configurações ocupam o lugar do documento; suas abas continuam como estavam. Feche-as pela engrenagem, pelo botão de fechar no cabeçalho delas ou com Escape.
 
-As seções ficam em dois grupos. **Espaços de trabalho** lista seus espaços de trabalho, cada um com a própria página. As seções em **Vista** valem para todos os espaços de trabalho. Toda alteração vale na hora.
+As seções ficam em dois grupos. **Espaços de trabalho** lista seus espaços de trabalho, cada um com a própria página. As seções em **Vista** valem para todos os espaços de trabalho, exceto onde um espaço de trabalho define o próprio valor na página dele. Toda alteração vale na hora.
 
 ## Espaços de trabalho
 

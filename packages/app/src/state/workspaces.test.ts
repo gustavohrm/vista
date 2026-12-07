@@ -240,6 +240,55 @@ describe("workspace details", () => {
 
     expect(store.updateDetails("missing", { name: "Research" })).toBeNull();
   });
+
+  it("keeps the settings a workspace on the device sets with its other details", () => {
+    const storage = memoryStorage();
+    const store = createWorkspaceStore(storage, options());
+    const workspace = store.openFolder(notes);
+
+    store.updateDetails(workspace.id, { settings: { files: { maxOpenSizeMb: 200 } } });
+
+    expect(stored(storage).workspaces[0].settings).toEqual({ files: { maxOpenSizeMb: 200 } });
+    expect(createWorkspaceStore(storage, options()).workspace(workspace.id)?.settings).toEqual({
+      files: { maxOpenSizeMb: 200 },
+    });
+  });
+
+  it("drops the settings field once a workspace sets none", () => {
+    const storage = memoryStorage();
+    const store = createWorkspaceStore(storage, options());
+    const workspace = store.openFolder(notes);
+    store.updateDetails(workspace.id, { settings: { editor: { vim: true } } });
+
+    store.updateDetails(workspace.id, { settings: {} });
+
+    expect(store.workspace(workspace.id)).not.toHaveProperty("settings");
+    expect(stored(storage).workspaces[0]).not.toHaveProperty("settings");
+  });
+
+  it("keeps a workspace's settings out of the device's store while its details live in its folder", () => {
+    const storage = memoryStorage();
+    const store = createWorkspaceStore(storage, options());
+    const workspace = store.openFolder(notes);
+    store.storeInFolder(workspace.id, {});
+
+    store.updateDetails(workspace.id, { settings: { editor: { vim: true } } });
+
+    expect(store.workspace(workspace.id)?.settings).toEqual({ editor: { vim: true } });
+    expect(stored(storage).workspaces[0]).not.toHaveProperty("settings");
+  });
+
+  it("keeps the settings a workspace had when its details move back to the device", () => {
+    const storage = memoryStorage();
+    const store = createWorkspaceStore(storage, options());
+    const workspace = store.openFolder(notes);
+    store.storeInFolder(workspace.id, {});
+    store.updateDetails(workspace.id, { settings: { editor: { vim: true } } });
+
+    store.storeOnDevice(workspace.id);
+
+    expect(stored(storage).workspaces[0].settings).toEqual({ editor: { vim: true } });
+  });
 });
 
 describe("where a workspace's details live", () => {
@@ -297,6 +346,7 @@ describe("workspaces read from a folder", () => {
     icon: "book-open",
     color: "rose",
     folders: [".", "../sources", "../gone"],
+    settings: {},
   } as const;
 
   it("creates a workspace stored in the folder the first time its file is opened, then finds it again", () => {
@@ -326,6 +376,20 @@ describe("workspaces read from a folder", () => {
     expect(found).toMatchObject({ id: plain.id, folderIds: ["f1"], storage: "folder", locations: { ".": "f1" } });
     expect(stored(storage).workspaces).toHaveLength(1);
     expect(store.loadSession(found.id)).toEqual(session);
+  });
+
+  it("takes the settings the file sets, and none when it sets none", () => {
+    const store = createWorkspaceStore(memoryStorage(), options());
+    const workspace = store.workspaceForFile(notes);
+    const folders = ["."];
+
+    expect(
+      store.applyWorkspaceFile(workspace.id, { ...details, folders, settings: { editor: { wordWrap: false } } }, {})
+        ?.workspace.settings,
+    ).toEqual({ editor: { wordWrap: false } });
+    expect(
+      store.applyWorkspaceFile(workspace.id, { ...details, folders, settings: {} }, {})?.workspace,
+    ).not.toHaveProperty("settings");
   });
 
   it("takes the file's details and the folders found for its locations, in the file's order", () => {

@@ -50,7 +50,7 @@
     },
     "editor": {
       "title": "Editor",
-      "lead": "Cómo el editor de texto sin formato muestra y edita el texto, en todos los espacios de trabajo.",
+      "lead": "Cómo el editor de texto sin formato muestra y edita el texto, en todo espacio de trabajo que no tenga configuración propia.",
       "lineNumbers": {
         "label": "Números de línea",
         "description": "Numera cada línea."
@@ -75,7 +75,7 @@
     },
     "files": {
       "title": "Archivos",
-      "lead": "Qué archivos abre Vista, en todos los espacios de trabajo.",
+      "lead": "Qué archivos abre Vista, en todo espacio de trabajo que no tenga configuración propia.",
       "maxOpenSize": {
         "label": "Archivo más grande que se abre (MB)",
         "description": "Los archivos más grandes no se abren, para que el editor siga respondiendo con fluidez.",
@@ -163,7 +163,7 @@
       "seeAll": "Ver todos"
     },
     "workspace": {
-      "lead": "Estos ajustes se aplican solo a este espacio de trabajo. La configuración propia de Vista se aplica a todos.",
+      "lead": "Estos ajustes se aplican solo a este espacio de trabajo. La configuración propia de Vista se aplica donde un espacio de trabajo no tiene la suya.",
       "needsAccess": {
         "label": "\"{name}\" necesita acceso",
         "description": "Los detalles se guardan en esta carpeta, así que Vista los lee desde allí.",
@@ -221,8 +221,14 @@
         },
         "folder": {
           "label": "En {name}/.vista",
-          "description": "El nombre, el icono, el color y la lista de carpetas viajan con la carpeta, mediante sincronización o git. Tus pestañas abiertas se quedan en este dispositivo."
+          "description": "El nombre, el icono, el color, la lista de carpetas y la configuración viajan con la carpeta, mediante sincronización o git. Tus pestañas abiertas se quedan en este dispositivo."
         }
+      },
+      "settings": {
+        "heading": "Configuración",
+        "setForWorkspace": "Definido para este espacio de trabajo",
+        "useVistaSetting": "Usar la configuración de Vista",
+        "useVistaSettingFor": "Usar la configuración de Vista para {setting}"
       },
       "delete": {
         "label": "Eliminar espacio de trabajo",

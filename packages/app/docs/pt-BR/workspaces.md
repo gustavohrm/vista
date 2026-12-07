@@ -60,6 +60,7 @@ A página de um espaço de trabalho tem:
 - **Ícone** e **Cor**. A última amostra de cor abre o seletor de cores do seu sistema.
 - **Pastas**, onde você pode adicionar ou remover pastas.
 - **Onde os detalhes ficam guardados**, descrito abaixo.
+- **Configurações**, onde o espaço de trabalho pode ter a própria quebra de linha, números de linha, minimapa, modo Vim, maior arquivo a abrir e exibição do front matter. Ao alterar uma delas, ela mostra **Definido para este espaço de trabalho**; o botão ao lado, **Usar a configuração do Vista**, volta ao valor do Vista. As demais configurações seguem as do Vista. Com o espaço de trabalho aberto, o menu de engrenagem do editor, `Alt + Z` e a paleta de comandos alteram o valor próprio dele para uma configuração que ele define.
 - **Excluir**, na linha **Excluir espaço de trabalho**, que faz o Vista esquecer o espaço de trabalho e as abas dele. Suas pastas e arquivos não são alterados.
 
 As alterações valem na hora, com o espaço de trabalho aberto ou não.

@@ -1,4 +1,5 @@
-import { getFileKind, normalizeExtension, type SupportedFileKind } from "../file-types";
+import { normalizeExtension } from "../file-types";
+import { FORMATS, getFormat, type FormatId } from "../formats";
 import { decodeText } from "../text-codec";
 import { contentField, fileFields, type SearchField } from "./fields";
 
@@ -21,29 +22,18 @@ export type SearchReading = { kind: "fields"; fields: SearchField[]; isReadOnly:
  */
 export type SearchReader = (file: SearchFile) => SearchReading;
 
-/**
- * Each format's reader, loaded the first time a file of its format is indexed, so a large library a
- * later format needs costs nothing in a workspace without that format. A format with a viewer adds
- * its reader here in the same change.
- */
-const READER_LOADERS: Readonly<Partial<Record<SupportedFileKind, () => Promise<SearchReader>>>> = {
-  markdown: async () => (await import("./read-markdown")).readMarkdown,
-  csv: async () => (await import("./read-csv")).readCsv,
-  text: async () => readText,
-};
-
 /** The formats that have a reader, which the Filters panel's **Type** lists. */
-export const SEARCHABLE_KINDS = Object.keys(READER_LOADERS) as SupportedFileKind[];
+export const SEARCHABLE_KINDS: readonly FormatId[] = FORMATS.map((format) => format.id);
 
 /**
- * Loads the reader for a file's format.
+ * Loads the reader for a file's format, which its entry in `formats.ts` names.
  *
  * @param path - The file's path, whose extension names its format.
- * @returns The format's reader, or null for a format with none, which the index skips.
+ * @returns The format's reader, or null for a file with no format, which the index skips.
  */
 export async function loadSearchReader(path: string): Promise<SearchReader | null> {
-  const load = READER_LOADERS[getFileKind(normalizeExtension(path))];
-  return load ? load() : null;
+  const format = getFormat(normalizeExtension(path));
+  return format ? format.loadReader() : null;
 }
 
 /**
