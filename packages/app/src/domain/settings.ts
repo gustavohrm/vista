@@ -58,30 +58,130 @@ export interface Settings {
 
 export const SETTINGS_STORAGE_KEY = "vista.settings";
 
-/** Suits prose and narrow screens, the common case for Markdown and plain-text notes. */
-export const DEFAULT_EDITOR_SETTINGS: EditorSettings = {
-  lineNumbers: true,
-  minimap: false,
-  vim: false,
-  wordWrap: true,
-};
-
 export const MIN_OPEN_SIZE_MB = 1;
 /** A file read whole into memory past this point risks the tab's memory limit in Chromium. */
 export const MAX_OPEN_SIZE_MB_LIMIT = 512;
 
-/** Far above a note or a spreadsheet export, and below where the editors stop responding. */
-export const DEFAULT_FILE_SETTINGS: FileSettings = { maxOpenSizeMb: 10, frontMatter: "properties" };
-
-export const DEFAULT_UPDATE_SETTINGS: UpdateSettings = { checkAtStartup: false, dismissedVersion: null };
-
 export const MIN_EXPLORER_WIDTH = 200;
 export const MAX_EXPLORER_WIDTH = 480;
 
-export const DEFAULT_LAYOUT_SETTINGS: LayoutSettings = { explorerWidth: 256 };
-
 /** Longer than any version Vista publishes, such as `1.2.3-beta.4`, and short enough to bound a damaged store. */
 const MAX_VERSION_LENGTH = 64;
+
+/** The sections of `vista.settings` whose fields the settings registry declares. */
+export type RegistrySection = "editor" | "files" | "updates" | "layout";
+
+/** How a setting shows as a row in its section of Settings, or null for one with no row of its own there. */
+export type SettingControl = "switch" | "number" | "choice" | null;
+
+/**
+ * One setting, declared once: its key, default, validation, the section and kind of row it shows
+ * in, and whether a workspace may set it for itself.
+ */
+export type SettingDefinition = {
+  [S in RegistrySection]: {
+    [K in keyof Settings[S] & string]: {
+      section: S;
+      key: K;
+      default: Settings[S][K];
+      /** Whether a stored value can be kept; anything else falls back, field by field. */
+      isValid: (value: unknown) => value is Settings[S][K];
+      control: SettingControl;
+      isWorkspaceSettable: boolean;
+    };
+  }[keyof Settings[S] & string];
+}[RegistrySection];
+
+const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
+
+/**
+ * Every setting of the editor, files, updates, and layout sections, in the order Settings lists
+ * them. Appearance and shortcuts are read on their own, and none of them is a workspace's to set:
+ * they belong to the user and the device, not to a folder.
+ */
+export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [
+  // The editor's defaults suit prose and narrow screens, the common case for Markdown and plain-text notes.
+  editorSwitch("lineNumbers", true),
+  editorSwitch("wordWrap", true),
+  editorSwitch("minimap", false),
+  editorSwitch("vim", false),
+  {
+    section: "files",
+    key: "maxOpenSizeMb",
+    // Far above a note or a spreadsheet export, and below where the editors stop responding.
+    default: 10,
+    isValid: isValidOpenSizeMb,
+    control: "number",
+    isWorkspaceSettable: true,
+  },
+  {
+    section: "files",
+    key: "frontMatter",
+    default: "properties",
+    isValid: (value): value is FrontMatterDisplay => FRONT_MATTER_DISPLAYS.some((display) => display === value),
+    control: "choice",
+    isWorkspaceSettable: true,
+  },
+  {
+    section: "updates",
+    key: "checkAtStartup",
+    // Off, so Vista makes no update request the user didn't ask for.
+    default: false,
+    isValid: isBoolean,
+    control: null,
+    isWorkspaceSettable: false,
+  },
+  {
+    section: "updates",
+    key: "dismissedVersion",
+    default: null,
+    isValid: (value): value is string =>
+      typeof value === "string" && value !== "" && value.length <= MAX_VERSION_LENGTH,
+    control: null,
+    isWorkspaceSettable: false,
+  },
+  {
+    section: "layout",
+    key: "explorerWidth",
+    default: 256,
+    isValid: isValidExplorerWidth,
+    control: null,
+    isWorkspaceSettable: false,
+  },
+];
+
+function editorSwitch(key: keyof EditorSettings, defaultValue: boolean): SettingDefinition {
+  return {
+    section: "editor",
+    key,
+    default: defaultValue,
+    isValid: isBoolean,
+    control: "switch",
+    isWorkspaceSettable: true,
+  };
+}
+
+/** The settings of one section, in the order Settings lists them. */
+export function settingsOf(section: RegistrySection): readonly SettingDefinition[] {
+  return SETTING_DEFINITIONS.filter((definition) => definition.section === section);
+}
+
+// Each section's fields from the registry: its stored value where valid, its default otherwise.
+function parseSection<S extends RegistrySection>(section: S, value: unknown): Settings[S] {
+  const stored = isRecord(value) ? value : {};
+  return Object.fromEntries(
+    settingsOf(section).map((definition) => {
+      const field = Object.hasOwn(stored, definition.key) ? stored[definition.key] : undefined;
+      return [definition.key, definition.isValid(field) ? field : definition.default];
+    }),
+    // The registry declares every field of the section, each with a value of its type.
+  ) as unknown as Settings[S];
+}
+
+export const DEFAULT_EDITOR_SETTINGS: EditorSettings = parseSection("editor", undefined);
+export const DEFAULT_FILE_SETTINGS: FileSettings = parseSection("files", undefined);
+export const DEFAULT_UPDATE_SETTINGS: UpdateSettings = parseSection("updates", undefined);
+export const DEFAULT_LAYOUT_SETTINGS: LayoutSettings = parseSection("layout", undefined);
 
 export const DEFAULT_SETTINGS: Settings = {
   version: 1,
@@ -125,63 +225,17 @@ export function parseSettings(stored: string | null): Settings {
   return {
     version: 1,
     appearance: parseAppearanceSettings(value.appearance),
-    editor: parseEditorSettings(value.editor),
-    files: parseFileSettings(value.files),
-    updates: parseUpdateSettings(value.updates),
-    layout: parseLayoutSettings(value.layout),
+    editor: parseSection("editor", value.editor),
+    files: parseSection("files", value.files),
+    updates: parseSection("updates", value.updates),
+    layout: parseSection("layout", value.layout),
     shortcuts: parseShortcutSettings(value.shortcuts),
-  };
-}
-
-function parseEditorSettings(value: unknown): EditorSettings {
-  if (!isRecord(value)) {
-    return DEFAULT_EDITOR_SETTINGS;
-  }
-  const pick = (name: keyof EditorSettings) =>
-    typeof value[name] === "boolean" ? value[name] : DEFAULT_EDITOR_SETTINGS[name];
-  return {
-    lineNumbers: pick("lineNumbers"),
-    minimap: pick("minimap"),
-    vim: pick("vim"),
-    wordWrap: pick("wordWrap"),
-  };
-}
-
-function parseFileSettings(value: unknown): FileSettings {
-  if (!isRecord(value)) {
-    return DEFAULT_FILE_SETTINGS;
-  }
-  const { maxOpenSizeMb, frontMatter } = value;
-  return {
-    maxOpenSizeMb: isValidOpenSizeMb(maxOpenSizeMb) ? maxOpenSizeMb : DEFAULT_FILE_SETTINGS.maxOpenSizeMb,
-    frontMatter: FRONT_MATTER_DISPLAYS.find((display) => display === frontMatter) ?? DEFAULT_FILE_SETTINGS.frontMatter,
-  };
-}
-
-function parseUpdateSettings(value: unknown): UpdateSettings {
-  if (!isRecord(value)) {
-    return DEFAULT_UPDATE_SETTINGS;
-  }
-  const { checkAtStartup, dismissedVersion } = value;
-  return {
-    checkAtStartup: typeof checkAtStartup === "boolean" ? checkAtStartup : DEFAULT_UPDATE_SETTINGS.checkAtStartup,
-    dismissedVersion:
-      typeof dismissedVersion === "string" && dismissedVersion !== "" && dismissedVersion.length <= MAX_VERSION_LENGTH
-        ? dismissedVersion
-        : DEFAULT_UPDATE_SETTINGS.dismissedVersion,
   };
 }
 
 /** Whether a value can be stored as the explorer's width. */
 export function isValidExplorerWidth(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) >= MIN_EXPLORER_WIDTH && (value as number) <= MAX_EXPLORER_WIDTH;
-}
-
-function parseLayoutSettings(value: unknown): LayoutSettings {
-  if (!isRecord(value) || !isValidExplorerWidth(value.explorerWidth)) {
-    return DEFAULT_LAYOUT_SETTINGS;
-  }
-  return { explorerWidth: value.explorerWidth };
 }
 
 /** Keeps each entry that is a list, and in it each key that is a non-empty string. */
@@ -194,6 +248,149 @@ function parseShortcutSettings(value: unknown): Record<string, string[]> {
       Array.isArray(keys) ? [[id, keys.filter((key): key is string => typeof key === "string" && key !== "")]] : [],
     ),
   );
+}
+
+/** The sections holding settings a workspace may set for itself. */
+export type WorkspaceSection = "editor" | "files";
+
+/**
+ * The settings a workspace sets for itself, field by field: only the fields it changed, each valid.
+ * Every other setting follows Vista's. Stored with the workspace's other details, on the device or in
+ * `.vista/workspace.json`, in the shape of `vista.settings`.
+ */
+export interface WorkspaceSettings {
+  editor?: Partial<EditorSettings>;
+  files?: Partial<FileSettings>;
+}
+
+type WorkspaceSettingDefinition = Extract<SettingDefinition, { section: WorkspaceSection }>;
+
+const WORKSPACE_SETTINGS = SETTING_DEFINITIONS.filter(
+  (definition): definition is WorkspaceSettingDefinition =>
+    definition.isWorkspaceSettable && (definition.section === "editor" || definition.section === "files"),
+);
+
+/**
+ * Reads the settings a workspace stored. A field that is not one a workspace may set, or that fails
+ * its setting's validation, is ignored, so the workspace follows Vista's value for it.
+ *
+ * @param value - The stored `settings` value.
+ * @returns The valid fields, by section; an empty object when there are none.
+ */
+export function parseWorkspaceSettings(value: unknown): WorkspaceSettings {
+  const parsed: Record<string, Record<string, unknown>> = {};
+  if (!isRecord(value)) {
+    return parsed;
+  }
+  for (const { section, key, isValid } of WORKSPACE_SETTINGS) {
+    const stored = Object.hasOwn(value, section) ? value[section] : undefined;
+    if (isRecord(stored) && Object.hasOwn(stored, key) && isValid(stored[key])) {
+      parsed[section] = { ...parsed[section], [key]: stored[key] };
+    }
+  }
+  return parsed;
+}
+
+/**
+ * The settings in force: Vista's, with each field the open workspace sets in its place. The app
+ * reads every setting through this, so a setting a workspace may set needs no other change to apply.
+ *
+ * @param vista - Vista's settings.
+ * @param workspace - The open workspace's settings, if any.
+ * @returns The settings in force; Vista's own object when the workspace sets none.
+ */
+export function resolveSettings(vista: Settings, workspace: WorkspaceSettings | undefined): Settings {
+  if (!workspace || (workspace.editor === undefined && workspace.files === undefined)) {
+    return vista;
+  }
+  return {
+    ...vista,
+    editor: { ...vista.editor, ...workspace.editor },
+    files: { ...vista.files, ...workspace.files },
+  };
+}
+
+/**
+ * Whether a workspace sets a setting for itself.
+ *
+ * @param settings - The workspace's settings.
+ * @param section - The setting's section.
+ * @param key - The setting's key.
+ */
+export function isSetByWorkspace<S extends WorkspaceSection>(
+  settings: WorkspaceSettings | undefined,
+  section: S,
+  key: keyof Settings[S] & string,
+): boolean {
+  const fields: Record<string, unknown> | undefined = settings?.[section];
+  return fields !== undefined && Object.hasOwn(fields, key);
+}
+
+/**
+ * A workspace's settings with one field set, even to Vista's value, so the workspace keeps it when
+ * Vista's changes; or removed, so it follows Vista's again.
+ *
+ * @param settings - The workspace's settings.
+ * @param section - The setting's section.
+ * @param key - The setting's key.
+ * @param value - The value to set, or undefined to remove the field.
+ * @returns New settings, without a section left empty.
+ */
+export function withWorkspaceSetting<S extends WorkspaceSection, K extends keyof Settings[S] & string>(
+  settings: WorkspaceSettings,
+  section: S,
+  key: K,
+  value: Settings[S][K] | undefined,
+): WorkspaceSettings {
+  const fields: Record<string, unknown> = { ...settings[section] };
+  const next: WorkspaceSettings = { ...settings };
+  if (value === undefined) {
+    delete fields[key];
+  } else {
+    fields[key] = value;
+  }
+  if (Object.keys(fields).length === 0) {
+    delete next[section];
+  } else {
+    next[section] = fields;
+  }
+  return next;
+}
+
+/**
+ * The `settings` to write into `.vista/workspace.json`: what the file held, with each field a workspace
+ * may set replaced by the workspace's value, or removed when it sets none. Fields this Vista doesn't
+ * know, and values it can't read, are kept as they were, so a later version's additions survive.
+ *
+ * @param stored - The `settings` value the file held when it was read, if any.
+ * @param settings - The workspace's settings.
+ * @returns The value to write, or undefined when there is nothing to write.
+ */
+export function writeWorkspaceSettings(stored: unknown, settings: WorkspaceSettings): unknown {
+  const isSettingAny = settings.editor !== undefined || settings.files !== undefined;
+  if (!isRecord(stored) && !isSettingAny) {
+    return stored;
+  }
+  const written: Record<string, unknown> = isRecord(stored) ? { ...stored } : {};
+  for (const { section, key, isValid } of WORKSPACE_SETTINGS) {
+    const fields: Record<string, unknown> | undefined = settings[section];
+    const value = fields?.[key];
+    const kept = written[section];
+    if (value !== undefined) {
+      written[section] = { ...(isRecord(kept) ? kept : {}), [key]: value };
+    } else if (isRecord(kept) && Object.hasOwn(kept, key) && isValid(kept[key])) {
+      // A value this Vista read was the workspace's, and the workspace no longer sets it.
+      const others = { ...kept };
+      delete others[key];
+      written[section] = others;
+    }
+  }
+  for (const [section, fields] of Object.entries(written)) {
+    if (isRecord(fields) && Object.keys(fields).length === 0) {
+      delete written[section];
+    }
+  }
+  return Object.keys(written).length === 0 ? undefined : written;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

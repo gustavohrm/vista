@@ -6,7 +6,13 @@ import {
   MAX_OPEN_SIZE_MB_LIMIT,
   MIN_EXPLORER_WIDTH,
   MIN_OPEN_SIZE_MB,
+  isSetByWorkspace,
   parseSettings,
+  parseWorkspaceSettings,
+  resolveSettings,
+  SETTING_DEFINITIONS,
+  withWorkspaceSetting,
+  writeWorkspaceSettings,
 } from "./settings";
 
 describe("parseSettings", () => {
@@ -171,5 +177,140 @@ describe("parseSettings", () => {
     ["a value that is not an object", "true"],
   ])("uses the defaults for %s", (_case, stored) => {
     expect(parseSettings(stored)).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+describe("SETTING_DEFINITIONS", () => {
+  it("lets a workspace set the four editor switches, the size limit, and front matter, and nothing else", () => {
+    expect(
+      SETTING_DEFINITIONS.filter((definition) => definition.isWorkspaceSettable).map(
+        (definition) => `${definition.section}.${definition.key}`,
+      ),
+    ).toEqual([
+      "editor.lineNumbers",
+      "editor.wordWrap",
+      "editor.minimap",
+      "editor.vim",
+      "files.maxOpenSizeMb",
+      "files.frontMatter",
+    ]);
+  });
+
+  it("declares each setting once, with a default its own validation accepts or null", () => {
+    const ids = SETTING_DEFINITIONS.map((definition) => `${definition.section}.${definition.key}`);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const definition of SETTING_DEFINITIONS) {
+      expect(definition.default === null || definition.isValid(definition.default)).toBe(true);
+      expect(DEFAULT_SETTINGS[definition.section]).toHaveProperty(definition.key, definition.default);
+    }
+  });
+});
+
+describe("parseWorkspaceSettings", () => {
+  it("keeps the valid fields a workspace may set", () => {
+    const value = { editor: { wordWrap: false, vim: true }, files: { maxOpenSizeMb: 200, frontMatter: "hidden" } };
+
+    expect(parseWorkspaceSettings(value)).toEqual(value);
+  });
+
+  it("ignores a field that fails its validation, keeping the others", () => {
+    const value = { editor: { wordWrap: "no", vim: true }, files: { maxOpenSizeMb: 513, frontMatter: "raw" } };
+
+    expect(parseWorkspaceSettings(value)).toEqual({ editor: { vim: true }, files: { frontMatter: "raw" } });
+  });
+
+  it("ignores settings a workspace may not set and unknown fields", () => {
+    const value = {
+      updates: { checkAtStartup: true },
+      layout: { explorerWidth: 300 },
+      editor: { fontSize: 14 },
+      files: { __proto__: { maxOpenSizeMb: 20 } },
+    };
+
+    expect(parseWorkspaceSettings(value)).toEqual({});
+  });
+
+  it.each([undefined, null, [], "editor", { editor: [] }])("reads %j as no settings", (value) => {
+    expect(parseWorkspaceSettings(value)).toEqual({});
+  });
+});
+
+describe("resolveSettings", () => {
+  it("gives Vista's settings when the workspace sets none", () => {
+    expect(resolveSettings(DEFAULT_SETTINGS, undefined)).toBe(DEFAULT_SETTINGS);
+    expect(resolveSettings(DEFAULT_SETTINGS, {})).toBe(DEFAULT_SETTINGS);
+  });
+
+  it("takes each field the workspace sets, and Vista's for every other", () => {
+    const vista = { ...DEFAULT_SETTINGS, editor: { ...DEFAULT_SETTINGS.editor, minimap: true } };
+
+    const resolved = resolveSettings(vista, { editor: { wordWrap: false }, files: { maxOpenSizeMb: 200 } });
+
+    expect(resolved.editor).toEqual({ lineNumbers: true, wordWrap: false, minimap: true, vim: false });
+    expect(resolved.files).toEqual({ maxOpenSizeMb: 200, frontMatter: "properties" });
+    expect(resolved.updates).toBe(vista.updates);
+  });
+});
+
+describe("withWorkspaceSetting", () => {
+  it("sets a field, even to Vista's value", () => {
+    expect(withWorkspaceSetting({}, "editor", "wordWrap", true)).toEqual({ editor: { wordWrap: true } });
+  });
+
+  it("removes a field, and its section once empty", () => {
+    const settings = { editor: { wordWrap: false }, files: { maxOpenSizeMb: 20, frontMatter: "raw" as const } };
+
+    expect(withWorkspaceSetting(settings, "editor", "wordWrap", undefined)).toEqual({ files: settings.files });
+    expect(withWorkspaceSetting(settings, "files", "frontMatter", undefined)).toEqual({
+      editor: settings.editor,
+      files: { maxOpenSizeMb: 20 },
+    });
+  });
+});
+
+describe("isSetByWorkspace", () => {
+  it("says whether the workspace sets a field", () => {
+    const settings = { editor: { vim: false } };
+
+    expect(isSetByWorkspace(settings, "editor", "vim")).toBe(true);
+    expect(isSetByWorkspace(settings, "editor", "minimap")).toBe(false);
+    expect(isSetByWorkspace(undefined, "files", "frontMatter")).toBe(false);
+  });
+});
+
+describe("writeWorkspaceSettings", () => {
+  it("writes the fields the workspace sets", () => {
+    expect(writeWorkspaceSettings(undefined, { editor: { wordWrap: false } })).toEqual({
+      editor: { wordWrap: false },
+    });
+  });
+
+  it("writes nothing when the workspace sets nothing and nothing else was stored", () => {
+    expect(writeWorkspaceSettings(undefined, {})).toBeUndefined();
+    expect(writeWorkspaceSettings({ editor: { wordWrap: false } }, {})).toBeUndefined();
+  });
+
+  it("keeps the fields it doesn't know, and values it can't read", () => {
+    const stored = {
+      editor: { wordWrap: false, fontSize: 14 },
+      files: { maxOpenSizeMb: 2048 },
+      search: { exclude: ["dist"] },
+    };
+
+    expect(writeWorkspaceSettings(stored, { files: { frontMatter: "hidden" } })).toEqual({
+      editor: { fontSize: 14 },
+      files: { maxOpenSizeMb: 2048, frontMatter: "hidden" },
+      search: { exclude: ["dist"] },
+    });
+  });
+
+  it("replaces a section that isn't an object when the workspace sets a field in it", () => {
+    expect(writeWorkspaceSettings({ editor: 5 }, { editor: { vim: true } })).toEqual({ editor: { vim: true } });
+    expect(writeWorkspaceSettings({ editor: 5 }, {})).toEqual({ editor: 5 });
+  });
+
+  it("replaces a value that isn't an object only when the workspace sets a field", () => {
+    expect(writeWorkspaceSettings(5, { files: { maxOpenSizeMb: 20 } })).toEqual({ files: { maxOpenSizeMb: 20 } });
+    expect(writeWorkspaceSettings(5, {})).toBe(5);
   });
 });
