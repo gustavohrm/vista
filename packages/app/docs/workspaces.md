@@ -60,6 +60,7 @@ A workspace's page holds:
 - **Icon** and **Colour**. The last colour swatch opens your system's colour picker.
 - **Folders**, where you can add or remove folders.
 - **Where its details are kept**, described below.
+- **Settings**, where the workspace can set its own word wrap, line numbers, minimap, Vim mode, largest file to open, and front matter display. Change one and it says **Set for this workspace**; the button beside it, **Use Vista's Setting**, goes back to Vista's value. Every other setting follows Vista's. While the workspace is open, the editor's gear menu, `Alt + Z`, and the command palette change its own value for a setting it sets.
 - **Delete**, on the **Delete workspace** row, which makes Vista forget the workspace and its tabs. Your folders and files are not changed.
 
 Changes apply at once, whether or not the workspace is open.

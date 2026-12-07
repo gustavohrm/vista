@@ -8,7 +8,7 @@ order: 6
 
 La Configuración contiene todas las opciones de Vista. Ábrela con el engranaje de la parte inferior de la barra de actividades, o con `Ctrl + ,`. En la pantalla de inicio, elige **Configuración**. La Configuración ocupa el lugar del documento; tus pestañas se quedan como estaban. Ciérrala con el engranaje, con el botón de cerrar de su cabecera o con Escape.
 
-Las secciones están en dos grupos. **Espacios de trabajo** muestra tus espacios de trabajo, cada uno con su propia página. Las secciones de **Vista** se aplican en todos los espacios de trabajo. Cada cambio se aplica al instante.
+Las secciones están en dos grupos. **Espacios de trabajo** muestra tus espacios de trabajo, cada uno con su propia página. Las secciones de **Vista** se aplican en todos los espacios de trabajo, salvo donde un espacio de trabajo define su propio valor en su página. Cada cambio se aplica al instante.
 
 ## Espacios de trabajo
 

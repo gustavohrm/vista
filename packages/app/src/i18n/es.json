@@ -50,7 +50,7 @@
     },
     "editor": {
       "title": "Editor",
-      "lead": "Cómo el editor de texto sin formato muestra y edita el texto, en todos los espacios de trabajo.",
+      "lead": "Cómo el editor de texto sin formato muestra y edita el texto, en todo espacio de trabajo que no tenga configuración propia.",
       "lineNumbers": {
         "label": "Números de línea",
         "description": "Numera cada línea."
@@ -75,7 +75,7 @@
     },
     "files": {
       "title": "Archivos",
-      "lead": "Qué archivos abre Vista, en todos los espacios de trabajo.",
+      "lead": "Qué archivos abre Vista, en todo espacio de trabajo que no tenga configuración propia.",
       "maxOpenSize": {
         "label": "Archivo más grande que se abre (MB)",
         "description": "Los archivos más grandes no se abren, para que el editor siga respondiendo con fluidez.",
@@ -163,7 +163,7 @@
       "seeAll": "Ver todos"
     },
     "workspace": {
-      "lead": "Estos ajustes se aplican solo a este espacio de trabajo. La configuración propia de Vista se aplica a todos.",
+      "lead": "Estos ajustes se aplican solo a este espacio de trabajo. La configuración propia de Vista se aplica donde un espacio de trabajo no tiene la suya.",
       "needsAccess": {
         "label": "\"{name}\" necesita acceso",
         "description": "Los detalles se guardan en esta carpeta, así que Vista los lee desde allí.",

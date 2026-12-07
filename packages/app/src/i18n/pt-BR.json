@@ -50,7 +50,7 @@
     },
     "editor": {
       "title": "Editor",
-      "lead": "Como o editor de texto bruto mostra e edita o texto, em todos os espaços de trabalho.",
+      "lead": "Como o editor de texto bruto mostra e edita o texto, em todo espaço de trabalho que não tenha configuração própria.",
       "lineNumbers": {
         "label": "Números de linha",
         "description": "Numera cada linha."
@@ -75,7 +75,7 @@
     },
     "files": {
       "title": "Arquivos",
-      "lead": "Quais arquivos o Vista abre, em todos os espaços de trabalho.",
+      "lead": "Quais arquivos o Vista abre, em todo espaço de trabalho que não tenha configuração própria.",
       "maxOpenSize": {
         "label": "Maior arquivo a abrir (MB)",
         "description": "Arquivos maiores não são abertos, para que o editor continue ágil.",
@@ -163,7 +163,7 @@
       "seeAll": "Ver todos"
     },
     "workspace": {
-      "lead": "Estas valem apenas para este espaço de trabalho. As configurações do próprio Vista valem para todos.",
+      "lead": "Estas valem apenas para este espaço de trabalho. As configurações do próprio Vista valem onde um espaço de trabalho não tem a sua.",
       "needsAccess": {
         "label": "\"{name}\" precisa de acesso",
         "description": "Os detalhes ficam guardados nesta pasta, então o Vista os lê de lá.",
