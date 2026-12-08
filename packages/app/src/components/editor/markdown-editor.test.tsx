@@ -170,6 +170,19 @@ describe("MarkdownEditor", () => {
       expect(onChange).toHaveBeenLastCalledWith(`${FRONT_MATTER}Notes`);
     });
 
+    it("keeps a field of several lines, and its focus, while its value is cleared to be retyped", async () => {
+      const { onChange } = await renderNote("---\ntags:\n  - a\n  - b\n---\n\nNotes");
+      const tags = screen.getByRole("textbox", { name: "Value of tags" });
+
+      await userEvent.clear(tags);
+      expect(tags).toBeInTheDocument();
+      expect(tags).toHaveFocus();
+      await userEvent.keyboard("  - c");
+
+      expect(tags).toHaveValue("  - c");
+      expect(onChange).toHaveBeenLastCalledWith("---\ntags:\n  - c\n---\n\nNotes");
+    });
+
     it("writes a value that would make the front matter unreadable only once its field loses focus", async () => {
       const { onChange } = await renderNote("---\ntags:\n  - a\n---\n\nNotes");
       const tags = screen.getByRole("textbox", { name: "Value of tags" });

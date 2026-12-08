@@ -163,7 +163,11 @@ function PropertyRow({ block, property, focusValue, onChange }: PropertyRowProps
   const [valueDraft, setValueDraft] = useState<string | null>(null);
   // The front matter as it was when the value field took focus, which Escape puts back.
   const blockAtFocusRef = useRef<string | null>(null);
+  // Whether the value field took focus as a field of several lines. It stays one until it loses
+  // focus, so clearing its value to retype it doesn't swap it for a one-line field mid-edit.
+  const [isMultilineAtFocus, setIsMultilineAtFocus] = useState(false);
   const value = valueDraft ?? property.value;
+  const isMultiline = isMultilineAtFocus || property.isMultiline || value.includes("\n");
 
   const commitKey = () => {
     if (name.draft === null) {
@@ -216,10 +220,12 @@ function PropertyRow({ block, property, focusValue, onChange }: PropertyRowProps
     className: "ipt ghost edgeless inline-field w-full",
     onFocus: () => {
       blockAtFocusRef.current = block;
+      setIsMultilineAtFocus(isMultiline);
     },
     onBlur: () => {
       commitValue();
       blockAtFocusRef.current = null;
+      setIsMultilineAtFocus(false);
     },
   };
 
@@ -250,7 +256,7 @@ function PropertyRow({ block, property, focusValue, onChange }: PropertyRowProps
         <KeyHint id={name.hintId} text={name.hint} />
       </td>
       <td>
-        {property.isMultiline || value.includes("\n") ? (
+        {isMultiline ? (
           <textarea
             {...valueProps}
             rows={value.split("\n").length}
