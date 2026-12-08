@@ -46,6 +46,8 @@ interface EditorPaneProps {
   loadImage?: (src: string) => Promise<string | Blob | null>;
   /** Whether a Markdown note's front matter shows above its rich text; see `MarkdownEditor`. */
   showFrontMatter?: boolean;
+  /** Switches the active tab to the raw view; see `MarkdownEditor`. */
+  onEditRaw?: () => void;
   /** Shown in place of an editor while no tab is open. */
   emptyState?: ReactNode;
 }
@@ -67,6 +69,7 @@ export function EditorPane({
   contextMenuItems,
   loadImage,
   showFrontMatter,
+  onEditRaw,
   emptyState,
 }: EditorPaneProps) {
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
@@ -155,6 +158,7 @@ export function EditorPane({
                 onReady={() => setMarkdownRenders((count) => count + 1)}
                 loadImage={loadImage}
                 showFrontMatter={showFrontMatter}
+                onEditRaw={onEditRaw}
                 textEditorRef={renderedEditorRef}
               />
             ) : (

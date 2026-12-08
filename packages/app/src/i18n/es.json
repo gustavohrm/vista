@@ -703,7 +703,17 @@
     "markNotDone": "Marcar tarea como no hecha",
     "image": "imagen",
     "imageNotShown": "Imagen no mostrada: {name}",
-    "properties": "Propiedades"
+    "properties": "Propiedades",
+    "property": "Propiedad",
+    "value": "Valor",
+    "propertyName": "Nombre de {key}",
+    "propertyValue": "Valor de {key}",
+    "addProperty": "Añadir propiedad",
+    "removeProperty": "Quitar {key}",
+    "editInRaw": "Editar sin formato",
+    "propertyEmpty": "Una propiedad necesita un nombre.",
+    "propertyColon": "El nombre de una propiedad no puede tener dos puntos.",
+    "propertyTaken": "\"{key}\" ya es una propiedad."
   },
   "csv": {
     "row": "Fila",

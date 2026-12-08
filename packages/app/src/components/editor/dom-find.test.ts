@@ -186,4 +186,20 @@ describe("createDomFindTarget", () => {
 
     expect(root.querySelector("[data-find-match]")).toBeNull();
   });
+
+  it("returns focus to the editable text before a field above it, such as a note's properties", () => {
+    const { root, target } = mount('<input value="title" /><div contenteditable="true">Text</div>');
+
+    target.focus();
+
+    expect(document.activeElement).toBe(root.querySelector("[contenteditable]"));
+  });
+
+  it("returns focus to the first field when there is no editable text", () => {
+    const { root, target } = mount('<input value="a" /><input value="b" />');
+
+    target.focus();
+
+    expect(document.activeElement).toBe(root.querySelector("input"));
+  });
 });
