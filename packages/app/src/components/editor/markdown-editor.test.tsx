@@ -127,7 +127,7 @@ describe("MarkdownEditor", () => {
       expect(screen.getByRole("textbox", { name: "Value of tags" })).toHaveValue("[travel, work]");
     });
 
-    it("rewrites only the edited value's line on Enter, leaving the rest of the note as it was", async () => {
+    it("rewrites only the edited value's line, leaving the rest of the note as it was", async () => {
       const body = "Some *notes*\n\n+ a list   \n";
       const { onChange } = await renderNote(`---\n# kept\ntitle:  Trip\ntags: [travel, work]\n---\n\n${body}`);
       const title = screen.getByRole("textbox", { name: "Value of title" });
@@ -135,22 +135,31 @@ describe("MarkdownEditor", () => {
       await userEvent.clear(title);
       await userEvent.type(title, "Hike{Enter}");
 
-      expect(onChange).toHaveBeenCalledTimes(1);
       expect(onChange).toHaveBeenLastCalledWith(`---\n# kept\ntitle:  Hike\ntags: [travel, work]\n---\n\n${body}`);
       expect(title).toHaveFocus();
     });
 
-    it("commits a value when its field loses focus", async () => {
+    it("writes a value to the note as it is typed", async () => {
       const { onChange } = await renderNote(`${FRONT_MATTER}Notes`);
 
       await userEvent.type(screen.getByRole("textbox", { name: "Value of title" }), "s");
-      expect(onChange).not.toHaveBeenCalled();
-      await userEvent.tab();
 
       expect(onChange).toHaveBeenLastCalledWith("---\ntitle: Trips\ntags: [travel, work]\n---\n\nNotes");
     });
 
-    it("puts a field back as it was on Escape", async () => {
+    it("keeps a space being typed in the field while the note gets the value without it", async () => {
+      const { onChange } = await renderNote(`${FRONT_MATTER}Notes`);
+      const title = screen.getByRole("textbox", { name: "Value of title" });
+
+      await userEvent.type(title, " ");
+      expect(title).toHaveValue("Trip ");
+      await userEvent.type(title, "to");
+
+      expect(title).toHaveValue("Trip to");
+      expect(onChange).toHaveBeenLastCalledWith("---\ntitle: Trip to\ntags: [travel, work]\n---\n\nNotes");
+    });
+
+    it("puts a field and the note back as they were on Escape", async () => {
       const { onChange } = await renderNote(`${FRONT_MATTER}Notes`);
       const title = screen.getByRole("textbox", { name: "Value of title" });
 
@@ -158,10 +167,22 @@ describe("MarkdownEditor", () => {
       await userEvent.tab();
 
       expect(title).toHaveValue("Trip");
-      expect(onChange).not.toHaveBeenCalled();
+      expect(onChange).toHaveBeenLastCalledWith(`${FRONT_MATTER}Notes`);
     });
 
-    it("edits a value of several lines in a field that grows, committed with Ctrl+Enter", async () => {
+    it("writes a value that would make the front matter unreadable only once its field loses focus", async () => {
+      const { onChange } = await renderNote("---\ntags:\n  - a\n---\n\nNotes");
+      const tags = screen.getByRole("textbox", { name: "Value of tags" });
+
+      await userEvent.type(tags, "{Enter}---");
+      expect(tags).toHaveFocus();
+      expect(onChange).not.toHaveBeenCalledWith("---\ntags:\n  - a\n---\n---\n\nNotes");
+      await userEvent.tab();
+
+      expect(onChange).toHaveBeenLastCalledWith("---\ntags:\n  - a\n---\n---\n\nNotes");
+    });
+
+    it("edits a value of several lines in a field that grows", async () => {
       const { onChange } = await renderNote("---\r\ntags:\r\n  - a\r\n  - b\r\n---\r\n\r\nNotes\r\n");
       const tags = screen.getByRole("textbox", { name: "Value of tags" });
 
@@ -169,9 +190,7 @@ describe("MarkdownEditor", () => {
       expect(tags).toHaveValue("  - a\n  - b");
       expect(tags).toHaveAttribute("rows", "2");
       await userEvent.type(tags, "{Enter}  - c");
-      expect(onChange).not.toHaveBeenCalled();
       expect(tags).toHaveAttribute("rows", "3");
-      await userEvent.keyboard("{Control>}{Enter}{/Control}");
 
       expect(onChange).toHaveBeenLastCalledWith("---\r\ntags:\r\n  - a\r\n  - b\r\n  - c\r\n---\r\n\r\nNotes\r\n");
     });

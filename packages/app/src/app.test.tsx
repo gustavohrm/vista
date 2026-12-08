@@ -602,6 +602,20 @@ describe("App", () => {
     ]);
   });
 
+  it("asks before closing a note whose property is being typed", async () => {
+    const user = userEvent.setup();
+    const mockWorkspace = createMemoryWorkspace({ "trip.md": "---\ntitle: Trip\n---\n\nNotes\n" });
+    render(<App adapter={{ platform: "web", workspace: mockWorkspace }} />);
+    await openFolderFromWelcome(user, "trip.md");
+    await user.click(screen.getByText("trip.md"));
+
+    await user.type(await screen.findByRole("textbox", { name: "Value of title" }), " to Lisbon");
+    await user.keyboard("{Alt>}w{/Alt}");
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(getTab("trip.md")).toBeInTheDocument();
+  });
+
   it("switches a note to the raw view from front matter the properties can't edit", async () => {
     const user = userEvent.setup();
     const mockWorkspace = createMemoryWorkspace({ "trip.md": "---\nplace:\n  city: Lisbon\n---\nNotes" });

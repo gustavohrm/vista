@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
 
 import {
   addProperty,
@@ -33,8 +33,7 @@ export function FrontMatterProperties({ block, onChange, onEditRaw }: FrontMatte
   // The key of a property just added, whose value takes focus once its row shows.
   const [addedKey, setAddedKey] = useState<string | null>(null);
   const split = splitFrontMatter(block);
-  // An edit can leave a line that closes the block early; what follows it is then no field.
-  const isWhole = split?.block === block;
+  const isWhole = isWholeBlock(block);
   const properties = isWhole ? readProperties(block) : null;
 
   const change = (next: string) => {
@@ -102,6 +101,16 @@ export function FrontMatterProperties({ block, onChange, onEditRaw }: FrontMatte
   );
 }
 
+// An edit can leave a line that closes the block early; what follows it is then no field.
+function isWholeBlock(block: string): boolean {
+  return splitFrontMatter(block)?.block === block;
+}
+
+/** Whether front matter still shows as the table, rather than as written. */
+function isEditableBlock(block: string): boolean {
+  return isWholeBlock(block) && readProperties(block) !== null;
+}
+
 const PROBLEM_HINTS = {
   empty: () => t("markdown.propertyEmpty"),
   colon: () => t("markdown.propertyColon"),
@@ -150,7 +159,10 @@ interface PropertyRowProps {
 
 function PropertyRow({ block, property, focusValue, onChange }: PropertyRowProps) {
   const name = useKeyDraft();
+  // What the value field shows while it is typed in, which can hold a trailing space the note doesn't.
   const [valueDraft, setValueDraft] = useState<string | null>(null);
+  // The front matter as it was when the value field took focus, which Escape puts back.
+  const blockAtFocusRef = useRef<string | null>(null);
   const value = valueDraft ?? property.value;
 
   const commitKey = () => {
@@ -166,12 +178,34 @@ function PropertyRow({ block, property, focusValue, onChange }: PropertyRowProps
     onChange(renameProperty(block, property.key, name.draft));
   };
 
+  // A value is written as it is typed, so closing or leaving the note never loses it; one that
+  // would make the front matter unreadable waits for the field to lose focus, since the table
+  // would otherwise give way to the block as written mid-word.
+  // Each write starts from the front matter as it was when the field took focus, so a value
+  // cleared on the way to a new one doesn't lose the spacing its line was written with.
+  const withValue = (text: string) => setPropertyValue(blockAtFocusRef.current ?? block, property.key, text);
+
+  const typeValue = (text: string) => {
+    setValueDraft(text);
+    const next = withValue(text);
+    if (isEditableBlock(next)) {
+      onChange(next);
+    }
+  };
+
   const commitValue = () => {
     if (valueDraft === null) {
       return;
     }
     setValueDraft(null);
-    onChange(setPropertyValue(block, property.key, valueDraft));
+    onChange(withValue(valueDraft));
+  };
+
+  const revertValue = () => {
+    setValueDraft(null);
+    if (blockAtFocusRef.current !== null) {
+      onChange(blockAtFocusRef.current);
+    }
   };
 
   const valueProps = {
@@ -180,7 +214,13 @@ function PropertyRow({ block, property, focusValue, onChange }: PropertyRowProps
     spellCheck: false,
     "aria-label": t("markdown.propertyValue", { key: property.key }),
     className: "ipt ghost edgeless inline-field w-full",
-    onBlur: commitValue,
+    onFocus: () => {
+      blockAtFocusRef.current = block;
+    },
+    onBlur: () => {
+      commitValue();
+      blockAtFocusRef.current = null;
+    },
   };
 
   return (
@@ -215,13 +255,9 @@ function PropertyRow({ block, property, focusValue, onChange }: PropertyRowProps
             {...valueProps}
             rows={value.split("\n").length}
             className={`${valueProps.className} resize-none`}
-            onChange={(event) => setValueDraft(event.target.value)}
+            onChange={(event) => typeValue(event.target.value)}
             onKeyDown={(event) => {
-              if (
-                !handleEscape(event, () => setValueDraft(null)) &&
-                event.key === "Enter" &&
-                (event.ctrlKey || event.metaKey)
-              ) {
+              if (!handleEscape(event, revertValue) && event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
                 event.preventDefault();
                 commitValue();
               }
@@ -232,9 +268,9 @@ function PropertyRow({ block, property, focusValue, onChange }: PropertyRowProps
             {...valueProps}
             type="text"
             autoComplete="off"
-            onChange={(event) => setValueDraft(event.target.value)}
+            onChange={(event) => typeValue(event.target.value)}
             onKeyDown={(event) => {
-              if (!handleEscape(event, () => setValueDraft(null)) && event.key === "Enter") {
+              if (!handleEscape(event, revertValue) && event.key === "Enter") {
                 event.preventDefault();
                 commitValue();
               }
