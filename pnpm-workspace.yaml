@@ -13,19 +13,19 @@ catalog:
   "@codemirror/view": 6.44.2
   "@codenhub/error": 0.4.0
   "@codenhub/i18n": 0.7.0
-  "@codenhub/icons": 0.4.0
-  "@codenhub/styles": 0.12.0
+  "@codenhub/icons": 0.7.1
+  "@codenhub/styles": 0.15.0
   "@codenhub/theme": 0.4.1
   "@codenhub/toaster": 0.4.0
-  "@fontsource-variable/inter": 5.3.0
+  "@fontsource-variable/inter": 5.3.1
   "@lezer/common": 1.5.7
   "@lezer/highlight": 1.2.5
-  "@milkdown/core": 7.23.1
-  "@milkdown/plugin-history": 7.23.1
-  "@milkdown/plugin-listener": 7.23.1
-  "@milkdown/preset-commonmark": 7.23.1
-  "@milkdown/preset-gfm": 7.23.1
-  "@playwright/test": 1.65.1
+  "@milkdown/core": 7.24.0
+  "@milkdown/plugin-history": 7.24.0
+  "@milkdown/plugin-listener": 7.24.0
+  "@milkdown/preset-commonmark": 7.24.0
+  "@milkdown/preset-gfm": 7.24.0
+  "@playwright/test": 1.65.2
   "@replit/codemirror-minimap": 0.5.2
   "@replit/codemirror-vim": 6.4.0
   "@tailwindcss/vite": 4.3.5
@@ -40,26 +40,26 @@ catalog:
   "@testing-library/dom": 10.4.2
   "@testing-library/jest-dom": 8.0.0
   "@testing-library/react": 16.3.3
-  "@testing-library/user-event": 14.6.13
+  "@testing-library/user-event": 14.6.14
   "@types/papaparse": 5.5.2
   "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
-  "@vitejs/plugin-react": 6.3.0
+  "@vitejs/plugin-react": 6.3.1
   "@vitest/coverage-v8": ^5.1.2
   jsdom: 31.0.1
   motion: 14.14.0
-  oxfmt: ^0.81.0
-  oxlint: ^1.96.0
+  oxfmt: ^0.82.0
+  oxlint: ^1.97.0
   papaparse: 5.7.1
-  prettier: ^3.10.1
+  prettier: ^3.10.2
   react-dom: 19.3.1
   react: 19.3.1
   tailwindcss: 4.3.5
   typescript: ^7.0.2
-  vite: ^8.4.0
+  vite: ^8.4.1
   vitest: ^5.1.2
-  wrangler: 4.169.1
-  astro: 7.4.13
+  wrangler: 4.171.1
+  astro: 7.4.14
 
 # Replaces a transitive version that a dependency pins exactly, for a fix the dependency has not shipped yet.
 # Each entry names the advisory and is removed once the dependency's own range includes the fix.
