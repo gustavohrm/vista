@@ -33,7 +33,7 @@ jobs:
       # The pinned Node.js, without the workspace install: the changelog check loads the app's TypeScript
       # parser through Node's type stripping, which the runner's own Node.js may lack.
       - name: Install Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
@@ -235,7 +235,7 @@ jobs:
 
       # The pinned Node.js, for the changelog script's type stripping; no dependencies are installed.
       - name: Install Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
