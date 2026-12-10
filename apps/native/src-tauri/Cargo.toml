@@ -31,7 +31,7 @@ tauri-plugin-updater = "2"
 # Opens Snap Layouts from Vista's own Maximize button, since the window has no system frame. The
 # version Tauri uses, so a window handle from Tauri is the same type here.
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   "Win32_System_Registry",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_WindowsAndMessaging",
