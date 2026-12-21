@@ -67,6 +67,10 @@ overrides:
   # GHSA-37g9-w4hg-h9qr: ws < 8.23.0 (memory exhaustion through unbounded pong replies). Wrangler's local runtime,
   # miniflare, pins ws 8.21.0, up to miniflare 5.20261129.0-beta. Dev only: the deployed Worker has no ws.
   "miniflare>ws": 8.23.1
+  # css-what < 8.1.0: deeply nested selectors overflow the call stack, and raw delimiters are re-emitted (Dependabot
+  # alerts 27 to 29). Astro's svgo 4.1.0 and its css-select 6 allow css-what 7 only. Build only: svgo optimizes the
+  # site's own SVGs, with no outside input. Drop this once svgo allows css-what 8.1.
+  css-what: 8.1.0
 
 # Supply-chain rules, applied to every install, local and in CI alike.
 # Refuses a transitive dependency that resolves to a git repository or a tarball URL instead of the registry.
