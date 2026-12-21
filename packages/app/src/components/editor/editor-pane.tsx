@@ -40,6 +40,12 @@ interface EditorPaneProps {
   /** A position in the active document to move the raw editor's cursor to. */
   pendingJump: EditorPosition | null;
   onJumpApplied: () => void;
+  /** Opens a link in a Markdown note, as `MarkdownEditor` describes. */
+  onOpenLink?: (href: string) => void;
+  /** A heading the rich Markdown view scrolls to once it shows, by its anchor; see `MarkdownEditor`. */
+  pendingHeading?: string | null;
+  /** Called once the rich view has scrolled to `pendingHeading`. */
+  onHeadingApplied?: () => void;
   /** Items of the editor's right-click menu. */
   contextMenuItems: readonly MenuEntry[];
   /** Loads an image a Markdown document links to; see `MarkdownEditor`. */
@@ -70,6 +76,9 @@ export function EditorPane({
   onFindClose,
   pendingJump,
   onJumpApplied,
+  onOpenLink,
+  pendingHeading,
+  onHeadingApplied,
   contextMenuItems,
   loadImage,
   showFrontMatter,
@@ -168,6 +177,10 @@ export function EditorPane({
                 copyText={copyText}
                 propertiesShownAsText={shownAsTextOf(propertiesShownAsText, doc.key)}
                 textEditorRef={renderedEditorRef}
+                documentPath={doc.path}
+                onOpenLink={onOpenLink}
+                pendingHeading={pendingHeading}
+                onHeadingApplied={onHeadingApplied}
               />
             ) : (
               // One table per tab: a row drag lands its move after the row slides into place, and a table
