@@ -160,10 +160,11 @@ describe("CsvTableEditor keys and selection", () => {
     await user.click(cell("3"));
     await user.keyboard("{/Shift}");
     expect(cell("5")).toHaveAttribute("aria-selected", "true");
-    await user.click(screen.getByRole("button", { name: "Move row 2" }));
+    // Row 1 is not wholly selected, so pressing its number selects it alone.
+    await user.click(screen.getByRole("button", { name: "Move row 1" }));
 
-    expect(cell("3")).toHaveAttribute("aria-selected", "true");
-    expect(cell("4")).toHaveAttribute("aria-selected", "true");
+    expect(cell("1")).toHaveAttribute("aria-selected", "true");
+    expect(cell("2")).toHaveAttribute("aria-selected", "true");
     expect(selectedCount()).toBe(2);
   });
 

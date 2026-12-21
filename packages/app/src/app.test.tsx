@@ -582,6 +582,34 @@ describe("App", () => {
     expect(writtenTexts(mockWorkspace, "data.csv")).toEqual(["Name,Age\nAlicia,30\nBob,25"]);
   });
 
+  it("runs the Table commands on the table shown, and says in the status bar what a filter hides", async () => {
+    const user = userEvent.setup();
+    const mockWorkspace = createMockWorkspaceCapability();
+    render(<App adapter={{ platform: "web", workspace: mockWorkspace }} />);
+    await openFolderFromWelcome(user);
+    await user.click(screen.getByText("data.csv"));
+    await user.click(await screen.findByRole("gridcell", { name: "Alice" }));
+
+    await runFromPalette(user, "Table: Sort Z to A");
+    await runFromPalette(user, "Table: Align Right");
+    await user.keyboard("{Control>}s{/Control}");
+    expect(writtenTexts(mockWorkspace, "data.csv")).toEqual(["Name,Age\nBob,25\nAlice,30"]);
+    expect(JSON.parse(localStorage.getItem("vista.tables") ?? "null").files).toHaveProperty(["workspace-1/data.csv"]);
+
+    await runFromPalette(user, "Table: Filter");
+    await user.click(
+      within(screen.getByRole("dialog", { name: "Filter Name" })).getByRole("checkbox", { name: "Bob" }),
+    );
+    const statusBar = screen.getByRole("contentinfo", { name: "Status Bar" });
+    expect(within(statusBar).getByText("1 of 2 rows")).toBeInTheDocument();
+
+    // In the raw view the Table commands are off.
+    await user.click(screen.getByRole("button", { name: "Raw" }));
+    expect(within(statusBar).queryByText("1 of 2 rows")).not.toBeInTheDocument();
+    await user.keyboard("{Control>}{Shift>}p{/Shift}{/Control}");
+    expect(screen.getByRole("option", { name: /^Table: Sort A to Z/ })).toHaveAttribute("aria-disabled", "true");
+  });
+
   it("saves an edited property with the rest of the note as it was", async () => {
     const user = userEvent.setup();
     const note = "---\r\ntitle: Trip\r\n# kept\r\ndraft: true\r\n---\r\n\r\n+ pack  \r\n";
@@ -4648,6 +4676,7 @@ describe("App", () => {
         "Tabs",
         "Edit",
         "Selection",
+        "Table",
         "View",
         "Format",
         "Go",
