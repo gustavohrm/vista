@@ -16,6 +16,8 @@ import {
   type Command,
 } from "./commands";
 import { findCodeMirrorView, runEditingAction, type EditingAction } from "./commands/editing";
+import { runTableAction, TABLE_ACTIONS } from "./commands/table";
+import type { TableStatus } from "./components/editor/csv-table-editor";
 import { DocumentActions } from "./components/editor/document-actions";
 import { EditorPane, type FindRequest } from "./components/editor/editor-pane";
 import type { FindMode } from "./components/editor/find-bar";
@@ -114,6 +116,7 @@ import { loadFile } from "./state/load-file";
 import { replaceInFiles } from "./state/replace-in-files";
 import { useSettings } from "./state/settings";
 import { loadSettingsPage, saveSettingsPage } from "./state/settings-page";
+import { createTableStore } from "./state/tables";
 import { useWorkspaceSearch, type SearchableBuffer, type SearchableFolder } from "./state/use-workspace-search";
 import { browserStorage, checkFolderOverlap, createWorkspaceStore, type WorkspaceDetails } from "./state/workspaces";
 import { useApplyAppearance } from "./theme/appearance";
@@ -212,6 +215,8 @@ const EDITOR_MENU = [
   "find.replace",
 ];
 const RAW_EDITOR_MENU = [...EDITOR_MENU, "goto.line"];
+/** The clipboard items the CSV table's right-click menu starts with. */
+const TABLE_CLIPBOARD_MENU = ["edit.cut", "edit.copy", "edit.paste"];
 
 /**
  * Renders the shared Vista application for a platform host.
@@ -295,6 +300,9 @@ function AppShell({ adapter }: AppProps) {
   // The folders of each workspace other than the open one, as last seen, by workspace id.
   const [recentFolders, setRecentFolders] = useState<ReadonlyMap<string, RecentWorkspace["folders"]>>(() => new Map());
   const [workspaceStore] = useState(() => createWorkspaceStore(browserStorage, { now: Date.now, newId: randomId }));
+  const [tableStore] = useState(() => createTableStore({ storage: browserStorage, now: Date.now }));
+  // The shown table's rows under a filter and its selection's figures, for the status bar.
+  const [tableStatus, setTableStatus] = useState<TableStatus | null>(null);
   // Folders picked through the browser's folder input, which the host can't remember, kept for the
   // run, so a workspace holding one, kept for the session only, opens again in it, as from its page.
   const sessionFoldersRef = useRef(new Map<string, WorkspaceFolder>());
@@ -2259,6 +2267,10 @@ function AppShell({ adapter }: AppProps) {
             } else {
               dispatchDocuments({ type: "diskChanged", key: doc.key, stat });
             }
+            if (stat === null) {
+              // The file is gone, so what the device keeps about its table goes too.
+              tableStore.remove({ folderId: doc.folderId, path: doc.path });
+            }
             if (current.externalChange === null) {
               marked.push(current);
             }
@@ -2272,7 +2284,7 @@ function AppShell({ adapter }: AppProps) {
         toast.show({ kind: "info", text: describeExternalChanges(marked) });
       }
     }
-  }, [adapter.workspace, isStillOpen, setFolderTree, settingsInForce.files.maxOpenSizeMb, toast]);
+  }, [adapter.workspace, isStillOpen, setFolderTree, settingsInForce.files.maxOpenSizeMb, tableStore, toast]);
 
   useEffect(() => {
     const handleFocus = () => void recheckDisk();
@@ -2363,6 +2375,7 @@ function AppShell({ adapter }: AppProps) {
       try {
         await adapter.workspace.move(folder, fromPath, toPath);
         dispatchDocuments({ type: "move", folderId, fromPath, toPath });
+        tableStore.move({ folderId, from: fromPath, to: toPath });
         searchMoved(folder, fromPath, toPath);
         await refreshTree(folder);
       } catch (err) {
@@ -2370,7 +2383,7 @@ function AppShell({ adapter }: AppProps) {
         toast.show({ kind: "error", text: failureText(t("failures.operations.rename", { name: fromPath }), err) });
       }
     },
-    [adapter.workspace, readyFolder, refreshTree, searchMoved, toast],
+    [adapter.workspace, readyFolder, refreshTree, searchMoved, tableStore, toast],
   );
 
   const handleDelete = useCallback(
@@ -2398,6 +2411,7 @@ function AppShell({ adapter }: AppProps) {
           return;
         }
         await adapter.workspace.remove(folder, path);
+        tableStore.remove({ folderId, path });
         searchRemoved(folder, path);
         const deletedDocuments = findAffectedDocuments(documentsRef.current, { folderId, path });
         if (deletedDocuments.length > 0) {
@@ -2410,7 +2424,7 @@ function AppShell({ adapter }: AppProps) {
         toast.show({ kind: "error", text: failureText(t("failures.operations.delete", { name: path }), err) });
       }
     },
-    [adapter.workspace, readyFolder, refreshTree, searchRemoved, toast],
+    [adapter.workspace, readyFolder, refreshTree, searchRemoved, tableStore, toast],
   );
 
   const openFind = useCallback((mode: FindMode) => {
@@ -2726,6 +2740,7 @@ function AppShell({ adapter }: AppProps) {
   const canToggleView = activeViewer !== null && activeViewer.hasRaw && activeViewer.enriched !== undefined;
   const isRawShown =
     documentInView !== null && (documentInView.viewMode !== "enriched" || activeViewer?.enriched === undefined);
+  const isTableShown = documentInView !== null && !isRawShown && activeViewer?.enriched === "csv-table";
   const isSettingsShown = settingsSection !== null;
   // From `md` up Settings takes the explorer's place, so the two never show as two screens at once;
   // closing Settings brings the explorer back as it was. Below `md` the drawer opens over Settings.
@@ -3198,6 +3213,13 @@ function AppShell({ adapter }: AppProps) {
         label: t("commands.help.about"),
         run: () => setSettingsSection("about"),
       },
+      ...TABLE_ACTIONS.map((action) => ({
+        id: `table.${action}`,
+        category: "Table" as const,
+        label: t(`commands.table.${action}`),
+        isEnabled: isTableShown,
+        run: () => void runTableAction(action),
+      })),
     ],
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- every label's t() reads the language, which the rule can't see
     [
@@ -3227,6 +3249,7 @@ function AppShell({ adapter }: AppProps) {
       isLoading,
       isPromptingForUnsavedChanges,
       isRawShown,
+      isTableShown,
       isExplorerShown,
       canToggleExplorer,
       isStatusBarShown,
@@ -3246,6 +3269,7 @@ function AppShell({ adapter }: AppProps) {
     () => resolveShortcuts(defaultCommands, settings.shortcuts, adapter.platform),
     [adapter.platform, defaultCommands, settings.shortcuts],
   );
+  const tableClipboardMenuItems = useMemo(() => commandMenuEntries(TABLE_CLIPBOARD_MENU, commands), [commands]);
   const editorMenuItems = useMemo(
     () => commandMenuEntries(isRawShown ? RAW_EDITOR_MENU : EDITOR_MENU, commands),
     [commands, isRawShown],
@@ -3619,6 +3643,9 @@ function AppShell({ adapter }: AppProps) {
                 pendingJump={pendingJump?.key === activeDocumentKey ? pendingJump.position : null}
                 onJumpApplied={handleJumpApplied}
                 contextMenuItems={editorMenuItems}
+                tableClipboardMenuItems={tableClipboardMenuItems}
+                tableStore={tableStore}
+                onTableStatusChange={setTableStatus}
                 loadImage={loadImage}
                 showFrontMatter={settingsInForce.files.frontMatter === "properties"}
                 onEditRaw={() => handleViewModeChange("raw")}
@@ -3658,6 +3685,7 @@ function AppShell({ adapter }: AppProps) {
                   cursor={activeCursor}
                   vimMode={activeVimMode}
                   onGoToLine={() => setGoToQuery(":")}
+                  table={isTableShown ? tableStatus : null}
                 />
               </ShellReveal>
             )}

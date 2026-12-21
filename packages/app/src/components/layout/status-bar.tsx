@@ -8,6 +8,7 @@ import { canShowEnriched, getViewer } from "../../domain/viewers";
 import { i18n, t, useLocale } from "../../i18n";
 import type { FileDocument } from "../../ports";
 import type { OpenDocument } from "../../state/documents";
+import type { TableStatus } from "../editor/csv-table-editor";
 import type { CursorInfo } from "../editor/raw-editor";
 import { Tooltip } from "../feedback/tooltip";
 
@@ -31,6 +32,8 @@ interface StatusBarProps {
   vimMode?: string | null;
   /** Opens go-to-line; the cursor position is a button for it when set. */
   onGoToLine?: () => void;
+  /** The table view's rows shown under a filter and the selection's figures, or null when no table shows. */
+  table?: TableStatus | null;
 }
 
 /**
@@ -51,6 +54,7 @@ export function StatusBar({
   cursor,
   vimMode,
   onGoToLine,
+  table,
 }: StatusBarProps) {
   return (
     <footer
@@ -90,6 +94,7 @@ export function StatusBar({
             ) : (
               <span>{describeCursor(cursor)}</span>
             ))}
+          {table && <TableFacts status={table} />}
           <DocumentFacts file={activeFile} />
         </div>
       )}
@@ -269,6 +274,21 @@ function DocumentNote({ text, title }: { text: string; title: string }) {
     <span className="text-text-muted ml-2 flex-none" title={title}>
       {text}
     </span>
+  );
+}
+
+function TableFacts({ status: { rows, figures } }: { status: TableStatus }) {
+  return (
+    <>
+      {figures && (
+        <>
+          <span>{t("statusBar.sum", { value: i18n.formatNumber(figures.sum) })}</span>
+          <span>{t("statusBar.average", { value: i18n.formatNumber(figures.average) })}</span>
+          <span>{t("statusBar.count", { value: i18n.formatNumber(figures.count) })}</span>
+        </>
+      )}
+      {rows && <span>{t("statusBar.rowsShown", rows)}</span>}
+    </>
   );
 }
 

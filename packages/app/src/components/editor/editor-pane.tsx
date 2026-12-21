@@ -4,8 +4,9 @@ import type { EditorSettings } from "../../domain/settings";
 import { getViewer } from "../../domain/viewers";
 import { t } from "../../i18n";
 import type { OpenDocument } from "../../state/documents";
+import { tableKey, type TableStore } from "../../state/tables";
 import { Menu, type MenuEntry } from "../menu/menu";
-import { CsvTableEditor } from "./csv-table-editor";
+import { CsvTableEditor, type TableStatus } from "./csv-table-editor";
 import { createDomFindTarget, type RenderedTextEditor } from "./dom-find";
 import { FindBar, type FindMode } from "./find-bar";
 import type { FindTarget } from "./find-target";
@@ -42,6 +43,12 @@ interface EditorPaneProps {
   onJumpApplied: () => void;
   /** Items of the editor's right-click menu. */
   contextMenuItems: readonly MenuEntry[];
+  /** The clipboard items the CSV table's right-click menu starts with. */
+  tableClipboardMenuItems?: readonly MenuEntry[];
+  /** Where each CSV file's alignments, widths, and wrapped columns are kept on the device. */
+  tableStore?: TableStore;
+  /** Called with the CSV table's rows under a filter and selection figures, and with null when it goes. */
+  onTableStatusChange?: (status: TableStatus | null) => void;
   /** Loads an image a Markdown document links to; see `MarkdownEditor`. */
   loadImage?: (src: string) => Promise<string | Blob | null>;
   /** Whether a Markdown note's front matter shows above its rich text; see `MarkdownEditor`. */
@@ -69,6 +76,9 @@ export function EditorPane({
   pendingJump,
   onJumpApplied,
   contextMenuItems,
+  tableClipboardMenuItems,
+  tableStore,
+  onTableStatusChange,
   loadImage,
   showFrontMatter,
   onEditRaw,
@@ -182,6 +192,10 @@ export function EditorPane({
                 content={doc.content}
                 onChange={onContentChange}
                 findTargetRef={tableFindTargetRef}
+                clipboardMenuItems={tableClipboardMenuItems}
+                store={tableStore}
+                storeKey={tableKey(doc.folderId, doc.path)}
+                onStatusChange={onTableStatusChange}
               />
             )}
           </div>
