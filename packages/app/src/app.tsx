@@ -3615,6 +3615,7 @@ function AppShell({ adapter }: AppProps) {
                 loadImage={loadImage}
                 showFrontMatter={settingsInForce.files.frontMatter === "properties"}
                 onEditRaw={() => handleViewModeChange("raw")}
+                copyText={copyText}
                 emptyState={
                   // Blank while a restored tab reads its file.
                   pendingActive ? null : (

@@ -48,6 +48,8 @@ interface EditorPaneProps {
   showFrontMatter?: boolean;
   /** Switches the active tab to the raw view; see `MarkdownEditor`. */
   onEditRaw?: () => void;
+  /** Copies text, such as a code block's; see `MarkdownEditor`. */
+  copyText?: (text: string) => Promise<boolean>;
   /** Shown in place of an editor while no tab is open. */
   emptyState?: ReactNode;
 }
@@ -70,6 +72,7 @@ export function EditorPane({
   loadImage,
   showFrontMatter,
   onEditRaw,
+  copyText,
   emptyState,
 }: EditorPaneProps) {
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
@@ -159,6 +162,7 @@ export function EditorPane({
                 loadImage={loadImage}
                 showFrontMatter={showFrontMatter}
                 onEditRaw={onEditRaw}
+                copyText={copyText}
                 textEditorRef={renderedEditorRef}
               />
             ) : (
