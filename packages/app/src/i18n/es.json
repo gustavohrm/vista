@@ -776,12 +776,14 @@
   "csv": {
     "row": "Fila",
     "column": "Columna {column, number}",
-    "columnName": "Nombre de la columna {column, number}",
     "addColumn": "Añadir columna",
     "addRow": "Añadir fila",
     "moveRow": "Mover fila {row, number}",
     "moveRowHint": "Arrastra para mover la fila, o pulsa Shift + Up o Shift + Down",
-    "cell": "{column}, fila {row, number}"
+    "grid": "Tabla",
+    "location": "{column} · {row, number}",
+    "headerLocation": "{column} · Encabezado",
+    "cellValue": "Valor de {location}"
   },
   "findBar": {
     "region": "Buscar en el archivo",
