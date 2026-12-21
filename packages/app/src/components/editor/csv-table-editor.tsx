@@ -216,7 +216,7 @@ function movedTo(lines: readonly number[], map: readonly number[] | undefined): 
  * it shows and edits the active cell's whole value, and its buttons align and wrap the selection. A
  * column's chevron opens its menu, a row's number its own, and a right click one for the selection.
  * Rows and columns move by dragging their number or grip, or with Shift and an arrow while it has
- * focus; filters hide rows in the view only; alignments, widths, and wrapped columns are kept on the
+ * focus, which Left from a row's first cell or Up from a column's header gives it; filters hide rows in the view only; alignments, widths, and wrapped columns are kept on the
  * device.
  *
  * @param props - CsvTableEditor properties.
@@ -764,17 +764,46 @@ export function CsvTableEditor({
     [columnCount, moveColumnsTo],
   );
 
-  useEffect(() => {
+  /** Focuses the number or grip `movedLineRef` names, once it is drawn. */
+  const focusMovedLine = useCallback(() => {
     const moved = movedLineRef.current;
-    if (moved !== null) {
-      movedLineRef.current = null;
-      const selector =
-        moved.axis === "row"
-          ? `[data-row-key="${moved.index}"] [data-row-handle]`
-          : `[data-column-key="${moved.index}"] [data-column-handle]`;
-      gridRef.current?.querySelector<HTMLElement>(selector)?.focus();
+    if (moved === null) {
+      return;
     }
-  }, [rows]);
+    const selector =
+      moved.axis === "row"
+        ? `[data-row="${moved.index}"] [data-row-handle]`
+        : `[data-column-key="${moved.index}"] [data-column-handle]`;
+    const handle = gridRef.current?.querySelector<HTMLElement>(selector);
+    if (handle) {
+      movedLineRef.current = null;
+      handle.focus();
+    }
+  }, []);
+  useEffect(focusMovedLine, [focusMovedLine, rows, selection]);
+
+  /**
+   * Moves focus to a row's number or a column's grip, making its first cell or its header the active
+   * cell unless `isSelecting` is false, as when focus comes from that cell.
+   */
+  const focusHandle = (line: { axis: "row" | "column"; index: number }, isSelecting = true) => {
+    movedLineRef.current = line;
+    if (isSelecting) {
+      const cell = line.axis === "row" ? { row: line.index, column: 0 } : { row: 0, column: line.index };
+      table.select(selectCell(cell));
+      reveal(cell);
+    }
+    focusMovedLine();
+  };
+
+  /** Returns focus from a number or a grip to the cells, at `cell`. */
+  const leaveHandle = (cell: CellPosition) => {
+    const { active } = table.read().selection;
+    if (active.row !== cell.row || active.column !== cell.column) {
+      table.select(selectCell(cell));
+    }
+    focusGrid();
+  };
 
   const handleAddRow = () => {
     commitEdit();
@@ -1212,6 +1241,47 @@ export function CsvTableEditor({
         movedLineRef.current = { axis: "column", index: landed[block.indexOf(column)]! };
       }
       return;
+    }
+    const isPlain = !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey;
+    if (isPlain && (isRowHandle || isColumnHandle) && /^(Arrow(Up|Down|Left|Right)|Escape)$/.test(event.key)) {
+      // The numbers are a column before the first, and the grips a row above the header: the arrows
+      // move along them, and back into the cells, where Escape also returns.
+      event.preventDefault();
+      if (isRowHandle) {
+        const row = Number(target.closest<HTMLElement>("[data-row]")?.dataset.row);
+        if (event.key === "ArrowRight" || event.key === "Escape") {
+          leaveHandle({ row, column: 0 });
+        } else if (event.key !== "ArrowLeft") {
+          const next = toRecord(toView(row) + (event.key === "ArrowDown" ? 1 : -1));
+          if (next >= 1 && next !== row) {
+            focusHandle({ axis: "row", index: next });
+          }
+        }
+      } else {
+        const column = Number(target.closest<HTMLElement>("[data-column-key]")?.dataset.columnKey);
+        if (event.key === "ArrowDown" || event.key === "Escape") {
+          leaveHandle({ row: 0, column });
+        } else if (event.key !== "ArrowUp") {
+          const next = column + (event.key === "ArrowRight" ? 1 : -1);
+          if (next >= 0 && next < columnCount) {
+            focusHandle({ axis: "column", index: next });
+          }
+        }
+      }
+      return;
+    }
+    if (isPlain && target === gridRef.current && !edit) {
+      const { active } = table.read().selection;
+      if (event.key === "ArrowLeft" && active.column === 0 && active.row > 0) {
+        event.preventDefault();
+        focusHandle({ axis: "row", index: active.row }, false);
+        return;
+      }
+      if (event.key === "ArrowUp" && active.row === 0 && !isTouch) {
+        event.preventDefault();
+        focusHandle({ axis: "column", index: active.column }, false);
+        return;
+      }
     }
     const action = resolveGridKey(event);
     if (!action) {

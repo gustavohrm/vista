@@ -200,6 +200,42 @@ describe("CsvTableEditor moving columns", () => {
     expect(onChange).toHaveBeenLastCalledWith("Name,Age,City\nAda,36,Rio");
   });
 
+  it("reaches a row's number with Left from its first cell, and moves the row from there", async () => {
+    const { user, onChange } = setup("N,M\na,1\nb,2\nc,3");
+
+    await user.click(cell("1"));
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(rowNumber(1)).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(rowNumber(2)).toHaveFocus();
+    await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    expect(onChange).toHaveBeenLastCalledWith("N,M\na,1\nc,3\nb,2");
+    expect(rowNumber(3)).toHaveFocus();
+
+    await user.keyboard("{ArrowRight}");
+    expect(grid()).toHaveFocus();
+    expect(cell("b")).toHaveAttribute("data-active");
+    await user.keyboard("{ArrowLeft}{Escape}");
+    expect(grid()).toHaveFocus();
+  });
+
+  it("reaches a column's grip with Up from its header, and moves the column from there", async () => {
+    const { user, onChange } = setup("Name,Age,City\nAda,36,Rio");
+
+    await user.click(cell("36"));
+    await user.keyboard("{ArrowUp}{ArrowUp}");
+    expect(screen.getByRole("button", { name: "Move Age" })).toHaveFocus();
+    await user.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("button", { name: "Move Name" })).toHaveFocus();
+    await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    expect(onChange).toHaveBeenLastCalledWith("Age,Name,City\n36,Ada,Rio");
+    expect(screen.getByRole("button", { name: "Move Name" })).toHaveFocus();
+
+    await user.keyboard("{ArrowDown}");
+    expect(grid()).toHaveFocus();
+    expect(header("Name")).toHaveAttribute("data-active");
+  });
+
   it("moves the selected rows together", async () => {
     const { user, onChange } = setup("N\na\nb\nc\nd");
 
