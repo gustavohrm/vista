@@ -77,7 +77,7 @@ export function FilterPanel({ columnName, values, isComplete, filter, onChange, 
       aria-labelledby={titleId}
       onKeyDown={handleKeyDown}
       style={{ left, top: y, width: PANEL_WIDTH_PX }}
-      className="vista-pop card soft floating fixed z-50 flex max-h-[min(420px,calc(100vh-16px))] flex-col gap-2 p-2 text-[13px] leading-5 [--ui-radius-surface:8px]"
+      className="vista-pop card soft floating flat fixed z-50 flex max-h-[min(420px,calc(100vh-16px))] flex-col gap-2 p-2 text-[13px] leading-5 [--ui-radius-surface:8px]"
     >
       <h2 id={titleId} className="text-text-strong truncate px-1 font-semibold">
         {t("csv.filterPanel", { column: columnName })}

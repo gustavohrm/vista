@@ -188,11 +188,11 @@ describe("CsvTableEditor right-click menu", () => {
 });
 
 describe("CsvTableEditor moving columns", () => {
-  it("moves a column with Shift+Right and Shift+Left on its grip, header included", async () => {
+  it("moves a column with Shift+Right and Shift+Left on its handle, header included", async () => {
     const { user, onChange } = setup("Name,Age,City\nAda,36,Rio");
 
-    await user.click(screen.getByRole("button", { name: "Move Name" }));
-    await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    await user.click(screen.getByRole("columnheader", { name: "Name" }));
+    await user.keyboard("{ArrowUp}{Shift>}{ArrowRight}{/Shift}");
     expect(onChange).toHaveBeenLastCalledWith("Age,Name,City\n36,Ada,Rio");
     expect(screen.getByRole("button", { name: "Move Name" })).toHaveFocus();
 
@@ -219,7 +219,7 @@ describe("CsvTableEditor moving columns", () => {
     expect(grid()).toHaveFocus();
   });
 
-  it("reaches a column's grip with Up from its header, and moves the column from there", async () => {
+  it("reaches a column's handle with Up from its header, and moves the column from there", async () => {
     const { user, onChange } = setup("Name,Age,City\nAda,36,Rio");
 
     await user.click(cell("36"));
@@ -388,8 +388,8 @@ describe("CsvTableEditor alignment and widths", () => {
     await user.click(cell("Ada"));
     await user.click(screen.getByRole("button", { name: "Wrap Text" }));
     expect(screen.getByRole("button", { name: "Wrap Text" })).toHaveAttribute("aria-pressed", "true");
-    await user.click(screen.getByRole("button", { name: "Move Name" }));
-    await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    await user.click(screen.getByRole("columnheader", { name: "Name" }));
+    await user.keyboard("{ArrowUp}{Shift>}{ArrowRight}{/Shift}");
 
     expect(JSON.parse(storage.values.get(TABLES_STORAGE_KEY)!).files["folder/data.csv"].columns).toEqual({
       "1": { wrap: true },

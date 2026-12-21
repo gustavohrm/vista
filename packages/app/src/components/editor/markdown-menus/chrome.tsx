@@ -638,7 +638,7 @@ export function MarkdownChrome({
       {controls && (
         <div
           className="absolute z-10 flex items-center gap-0.5"
-          style={{ left: controls.left, top: controls.top, height: CONTROLS_HEIGHT_PX }}
+          style={{ left: controls.left, width: controls.width, top: controls.top, height: CONTROLS_HEIGHT_PX }}
         >
           <Tooltip text={t("markdown.addBlock")} position="bottom">
             {(bubbleId) => (
@@ -820,7 +820,11 @@ function imageBox(view: EditorView, at: number): Box {
 }
 
 /** Where the + and the handle go: left of the block, centred on its first line. */
-function placeControls(view: EditorView, column: HTMLElement, block: Block): { left: number; top: number } | null {
+function placeControls(
+  view: EditorView,
+  column: HTMLElement,
+  block: Block,
+): { left: number; width: number; top: number } | null {
   const dom = view.nodeDOM(block.pos);
   if (!(dom instanceof HTMLElement)) {
     return null;
@@ -843,11 +847,17 @@ function placeControls(view: EditorView, column: HTMLElement, block: Block): { l
     lineCenter = (local.top + local.bottom) / 2;
   }
   const marker = block.node.type.name === "list_item" ? LIST_MARKER_PX : 0;
-  return { left: rect.left - marker - CONTROLS_WIDTH_PX, top: lineCenter - CONTROLS_HEIGHT_PX / 2 };
+  // The box runs from the controls to the block's edge, past the marker, so the pointer stays over the
+  // column, and the block stays hovered, all the way from the text to the buttons.
+  return {
+    left: rect.left - marker - CONTROLS_WIDTH_PX,
+    width: marker + CONTROLS_WIDTH_PX,
+    top: lineCenter - CONTROLS_HEIGHT_PX / 2,
+  };
 }
 
 const POPOVER_CLASS =
-  "card soft floating absolute z-20 flex items-center gap-0.5 p-1 text-[13px] leading-5 [--ui-radius-surface:8px]";
+  "card soft floating flat absolute z-20 flex items-center gap-0.5 p-1 text-[13px] leading-5 [--ui-radius-surface:8px]";
 
 interface SlashMenuProps {
   view: EditorView;
@@ -875,7 +885,7 @@ function SlashMenu({ view, id, items, index, at, onChoose }: SlashMenuProps) {
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the editor's popup listbox; a native select can't hold rich options or follow the editor's arrow keys
       role="listbox"
       aria-label={t("markdown.insertBlock")}
-      className="card soft floating absolute z-20 flex max-h-72 min-w-56 flex-col overflow-y-auto p-1 text-[13px] leading-5 [--ui-radius-surface:8px]"
+      className="card soft floating flat absolute z-20 flex max-h-72 min-w-56 flex-col overflow-y-auto p-1 text-[13px] leading-5 [--ui-radius-surface:8px]"
       style={{ left: at.left, top: at.bottom + 4 }}
     >
       {items.map((item, itemIndex) => (
@@ -1235,9 +1245,10 @@ interface MarkdownOutlineProps {
 }
 
 /**
- * The note's outline in the margin right of the column: a dash per heading, indented by its level,
- * that widens into the headings' names under the pointer or focus, the heading in view marked.
- * Shown for two headings or more; the stylesheet shows it only where the margin has room.
+ * The note's outline at the view's right edge: a dash per heading, shorter for each deeper level,
+ * that opens into the headings' names under the pointer or focus, the heading in view marked.
+ * Shown for two headings or more in a note longer than its view, which has somewhere to go; the
+ * stylesheet shows it only where the margin has room.
  *
  * @param props - The editor it follows, and the container the note scrolls in.
  * @returns The outline, or nothing.
@@ -1245,6 +1256,7 @@ interface MarkdownOutlineProps {
 export function MarkdownOutline({ store, scrollRef }: MarkdownOutlineProps) {
   const view = useView(store);
   const [active, setActive] = useState(0);
+  const [isLong, setIsLong] = useState(false);
   const headings = view ? headingsOf(view.state) : [];
   const headingsRef = useRef(headings);
   headingsRef.current = headings;
@@ -1271,16 +1283,27 @@ export function MarkdownOutline({ store, scrollRef }: MarkdownOutlineProps) {
     };
     follow();
     scroller.addEventListener("scroll", follow, { passive: true });
-    return () => scroller.removeEventListener("scroll", follow);
+    // The note is long when it scrolls; its height changes as it is typed, and the view's as it resizes.
+    const measure = () => setIsLong(scroller.scrollHeight > scroller.clientHeight + 1);
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(scroller);
+    for (const child of scroller.children) {
+      observer?.observe(child);
+    }
+    return () => {
+      scroller.removeEventListener("scroll", follow);
+      observer?.disconnect();
+    };
   }, [scrollRef, store, headings.length]);
 
-  if (!view || headings.length < 2) {
+  if (!view || headings.length < 2 || !isLong) {
     return null;
   }
   const topLevel = Math.min(...headings.map((heading) => heading.level));
   return (
-    <div className="markdown-outline-anchor sticky top-14 z-10 h-0">
-      <div className="relative mx-auto max-w-[700px]">
+    <div className="markdown-outline-anchor sticky top-0 z-10 h-0">
+      <div className="relative">
         <nav aria-label={t("markdown.outline")} className="markdown-outline">
           <ul>
             {headings.map((heading, index) => (
