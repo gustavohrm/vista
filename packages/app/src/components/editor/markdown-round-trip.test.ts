@@ -35,17 +35,9 @@ describe("Markdown round-trip fidelity", () => {
     expect(result.trim()).toBe("# Title\n\n## Subtitle");
   });
 
-  it("preserves nested list structure and item text, normalizing the bullet marker to *", async () => {
-    // The serializer normalizes every bullet marker to `*` regardless of source style. This is
-    // intentional normalization, not data loss, so it's whitelisted here rather than silently
-    // tolerated; nesting depth and item text are what actually matter for fidelity.
-    const source = "- one\n  - nested one\n  - nested two\n- two\n";
-    const result = await roundTrip(source);
-    expect(result).toContain("* one");
-    expect(result).toContain("* nested one");
-    expect(result).toContain("* nested two");
-    expect(result).toContain("* two");
-    expect(result).not.toContain("- ");
+  it.each(["-", "*", "+"])("preserves nested list structure, item text, and the %s bullet marker", async (marker) => {
+    const source = `${marker} one\n  ${marker} nested one\n  ${marker} nested two\n${marker} two\n`;
+    expect(await roundTrip(source)).toBe(source);
   });
 
   it("preserves links", async () => {
