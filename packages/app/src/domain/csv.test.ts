@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { fitsTable, MAX_TABLE_CELLS, parseCsv, serializeCsv } from "./csv";
+import { moveColumns, sortRows } from "./table/edits";
 
 describe("parseCsv", () => {
   it("does not read the final line break as an empty last record", () => {
@@ -44,6 +45,33 @@ describe("serializeCsv round trips", () => {
     const document = parseCsv(content);
     expect(document.rows[0]).toHaveLength(content.split("\n")[0]!.split(delimiter).length);
     expect(serializeCsv(document.rows, document)).toBe(content);
+  });
+});
+
+describe("table edits round trip", () => {
+  const content = 'Name,Note\r\n"Lovelace, Ada","said ""hi"""\r\nBabbage,"two\r\nlines"\r\n';
+
+  it("writes a sorted table back with its quotes and line breaks", () => {
+    const document = parseCsv(content);
+    const { rows } = sortRows(document.rows, {
+      column: 0,
+      direction: "ascending",
+      compareText: (a, b) => a.localeCompare(b),
+      decimalComma: false,
+    });
+    const text = serializeCsv(rows, document);
+
+    expect(text).toBe('Name,Note\r\nBabbage,"two\r\nlines"\r\n"Lovelace, Ada","said ""hi"""\r\n');
+    expect(parseCsv(text).rows).toEqual(rows);
+  });
+
+  it("writes a table with moved columns back as it reads", () => {
+    const document = parseCsv(content);
+    const { rows } = moveColumns(document.rows, { indexes: [1], to: 0 });
+    const text = serializeCsv(rows, document);
+
+    expect(text).toBe('Note,Name\r\n"said ""hi""","Lovelace, Ada"\r\n"two\r\nlines",Babbage\r\n');
+    expect(parseCsv(text).rows).toEqual(rows);
   });
 });
 

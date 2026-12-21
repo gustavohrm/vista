@@ -127,7 +127,7 @@ A field shows as text when its value is anything else, including a date with a t
 
 ## Dependencies
 
-The rich view gains Milkdown's own plugins for the slash, tooltip, block, and clipboard behaviour, at the version of `@milkdown/core`; `@codemirror/language-data` for code highlighting; and `katex` with `remark-math` for math. Each grammar and KaTeX load when a note first needs them, so a note with neither costs nothing more to open.
+The insert menu, block handle, format bar, and popovers are built on the ProseMirror that Milkdown already carries, through `@milkdown/prose` and `@milkdown/utils` at the version of `@milkdown/core`, rather than on Milkdown's slash, tooltip, and block plugins, whose fixed markup and positioning the app's own menus would have to undo; Milkdown's clipboard plugin, at the same version, may serve pasting. The rich view also gains `@codemirror/language-data` for code highlighting; and `katex` with `remark-math` for math. Each grammar and KaTeX load when a note first needs them, so a note with neither costs nothing more to open.
 
 ## Testing
 

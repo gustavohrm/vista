@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { columnLefts, revealCell, visibleWindow, type GridLayout } from "./grid-window";
+import { cellAt, columnLefts, revealCell, rowHeightOf, rowTopOf, visibleWindow, type GridLayout } from "./grid-window";
 
 // A header and rows 30px tall, row numbers 50px wide, and columns 100px wide.
 const layout: GridLayout = {
@@ -78,5 +78,50 @@ describe("revealCell", () => {
 
   it("scrolls only sideways for a header cell, which is always in view", () => {
     expect(revealCell({ row: 0, column: 4 }, viewport, layout)).toEqual({ scrollTop: 300, scrollLeft: 300 });
+  });
+});
+
+describe("rows of different heights", () => {
+  // A 30px header, then rows 30, 90, 30, 30… tall, as wrapped cells make them.
+  const heights = [30, 30, 90, ...Array.from({ length: 97 }, () => 30)];
+  const tall: GridLayout = { ...layout, rowTops: columnLefts(heights) };
+
+  it("draws the rows whose boxes are in view", () => {
+    const viewport = { scrollTop: 60, scrollLeft: 0, width: 350, height: 150 };
+
+    expect(visibleWindow({ viewport, rowCount: 100, layout: tall, overscan: { rows: 0, columns: 0 } })).toMatchObject({
+      firstRow: 2,
+      lastRow: 4,
+    });
+  });
+
+  it("scrolls a tall row into view whole", () => {
+    const viewport = { scrollTop: 0, scrollLeft: 0, width: 350, height: 120 };
+
+    expect(revealCell({ row: 2, column: 0 }, viewport, tall).scrollTop).toBe(30);
+  });
+
+  it("gives each row's top and height", () => {
+    expect(rowTopOf(tall, 3)).toBe(150);
+    expect(rowHeightOf(tall, 2)).toBe(90);
+    expect(rowTopOf(layout, 3)).toBe(90);
+  });
+});
+
+describe("cellAt", () => {
+  it("finds the shown row and the column under a point, keeping it inside the table", () => {
+    expect(cellAt(layout, { x: 55, y: 10 }, 100)).toEqual({ row: 0, column: 0 });
+    expect(cellAt(layout, { x: 260, y: 95 }, 100)).toEqual({ row: 3, column: 2 });
+    expect(cellAt(layout, { x: 10, y: 9000 }, 100)).toEqual({ row: 99, column: 0 });
+    expect(cellAt(layout, { x: 99_999, y: 40 }, 100)).toEqual({ row: 1, column: 19 });
+  });
+
+  it("follows rows of their own heights", () => {
+    const tall: GridLayout = {
+      ...layout,
+      rowTops: columnLefts([30, 30, 90, 30, ...Array.from({ length: 96 }, () => 30)]),
+    };
+
+    expect(cellAt(tall, { x: 60, y: 100 }, 100)).toEqual({ row: 2, column: 0 });
   });
 });

@@ -76,4 +76,62 @@ test.describe("CSV table", () => {
     await expect(page.locator("[data-row-dragging]")).toHaveCount(0);
     expect(await firstColumn(page)).toEqual(["Ada", "Grace", "Linus"]);
   });
+
+  test("sorts a column from its menu, as one edit that undo takes back", async ({ page }) => {
+    await openTable(page);
+    await page.getByRole("columnheader", { name: "Role" }).hover();
+    await page.getByRole("button", { name: "Actions for Role" }).click();
+    await page.getByRole("menuitem", { name: "Sort A to Z" }).click();
+
+    await expect.poll(() => firstColumn(page)).toEqual(["Grace", "Ada", "Linus"]);
+    await page.keyboard.press("Control+z");
+    await expect.poll(() => firstColumn(page)).toEqual(["Ada", "Grace", "Linus"]);
+  });
+
+  test("filters rows in the view and says how many show", async ({ page }) => {
+    await openTable(page);
+    await page.getByRole("columnheader", { name: "Name" }).hover();
+    await page.getByRole("button", { name: "Actions for Name" }).click();
+    await page.getByRole("menuitem", { name: "Filter…" }).click();
+    const panel = page.getByRole("dialog", { name: "Filter Name" });
+    await panel.getByRole("checkbox", { name: "Grace" }).uncheck();
+    await panel.getByRole("searchbox", { name: "Contains" }).fill("a");
+    await page.keyboard.press("Escape");
+
+    await expect.poll(() => firstColumn(page)).toEqual(["Ada"]);
+    await expect(page.getByRole("contentinfo", { name: "Status Bar" })).toContainText("1 of 3 rows");
+    await expect(page.getByRole("columnheader", { name: "Name" }).getByRole("img", { name: "Filtered" })).toBeVisible();
+
+    await page.getByRole("columnheader", { name: "Name" }).hover();
+    await page.getByRole("button", { name: "Actions for Name" }).click();
+    await page.getByRole("menuitem", { name: "Clear Filter" }).click();
+    await expect.poll(() => firstColumn(page)).toEqual(["Ada", "Grace", "Linus"]);
+    await expect(page.getByRole("contentinfo", { name: "Status Bar" })).not.toContainText("of 3 rows");
+  });
+
+  test("drags a column by its grip past the next one, and Escape puts it back", async ({ page }) => {
+    await openTable(page);
+    const name = page.getByRole("columnheader", { name: "Name" });
+    const role = await page.getByRole("columnheader", { name: "Role" }).boundingBox();
+    await name.hover();
+    const grip = await page.getByRole("button", { name: "Move Name" }).boundingBox();
+    expect(grip && role).toBeTruthy();
+    const y = grip!.y + grip!.height / 2;
+
+    await page.mouse.move(grip!.x + grip!.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(role!.x + role!.width / 2 + 8, y, { steps: 8 });
+    await expect(page.locator("[data-column-dragging]").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    await expect(page.locator("[data-column-dragging]")).toHaveCount(0);
+    expect(await firstColumn(page)).toEqual(["Ada", "Grace", "Linus"]);
+
+    await name.hover();
+    await page.mouse.move(grip!.x + grip!.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(role!.x + role!.width / 2 + 8, y, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(() => firstColumn(page)).toEqual(["Engineer", "Admiral", "Maintainer"]);
+  });
 });

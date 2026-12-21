@@ -9,50 +9,103 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
+  type ReactNode,
   type RefObject,
 } from "react";
 import { flushSync } from "react-dom";
 
 import { registerEditingHandler, type EditingAction } from "../../commands/editing";
+import { registerTableHandler, type TableAction } from "../../commands/table";
 import {
   addCellToSelection,
   addColumn,
   addLinesToSelection,
   addRow,
-  clearCells,
+  cellAt,
   columnLefts,
+  columnWidthOf,
   copySelection,
+  deleteColumns,
+  deleteRows,
+  distinctValues,
   extendSelection,
+  fillWrites,
+  insertColumns,
+  insertRows,
+  isCellSelected,
+  isColumnWrapped,
+  MAX_FITTED_WIDTH_PX,
   moveCell,
-  moveRow,
+  moveColumns,
+  moveRows,
   parseClipboard,
   pasteValues,
   rangeBounds,
+  readsDecimalComma,
   resolveGridKey,
   revealCell,
+  rowHeightOf,
+  rowTopOf,
   selectAll,
   selectCell,
   selectColumns,
+  selectedCells,
+  selectionAlignment,
+  selectionColumns,
+  selectionFigures,
+  selectionRows,
   selectRows,
+  setAlignment,
   setCell,
+  setColumnWidth,
+  setWrap,
+  sortRows,
   visibleWindow,
+  wholeColumns,
+  wholeRows,
+  wrappedLineCount,
+  writeCells,
+  type Alignment,
+  type CellBounds,
   type CellPosition,
   type ClipboardContent,
+  type ColumnFilter,
   type GridLayout,
   type GridMotion,
   type GridViewport,
+  type LineMaps,
+  type SelectionFigures,
+  type SortDirection,
+  type StructuralEdit,
   type TableSelection,
 } from "../../domain/table";
-import { t } from "../../i18n";
+import { t, useLocale } from "../../i18n";
+import type { TableStore } from "../../state/tables";
 import { useReducedMotion } from "../../theme/appearance";
+import { Menu, type MenuEntry } from "../menu/menu";
 import { useReorderDrag } from "../use-reorder-drag";
 import { CellBar } from "./csv-table/cell-bar";
 import { useCellTooltip } from "./csv-table/cell-tooltip";
-import { COLUMN_WIDTH_PX, GridRow, gridCellId, ROW_HEIGHT_PX, ROW_NUMBER_WIDTH_PX } from "./csv-table/grid-row";
+import { FilterPanel } from "./csv-table/filter-panel";
+import {
+  CELL_PADDING_X_PX,
+  CELL_PADDING_Y_PX,
+  GridRow,
+  gridCellId,
+  LINE_HEIGHT_PX,
+  ROW_HEIGHT_PX,
+  ROW_NUMBER_WIDTH_PX,
+  shownValue,
+} from "./csv-table/grid-row";
 import { insertLineBreak } from "./csv-table/line-break";
 import { readClipboardCells, writeCellsToClipboard } from "./csv-table/table-clipboard";
 import { createTableFindTarget, type TableFindState } from "./csv-table/table-find-target";
+import { cellMenuEntries, columnMenuEntries, rowMenuEntries, type TableOperations } from "./csv-table/table-menus";
+import { approximateMeasure, createTextMeasure, type MeasureText } from "./csv-table/text-measure";
+import { useCoarsePointer } from "./csv-table/use-coarse-pointer";
 import { useCsvTable } from "./csv-table/use-csv-table";
+import { useTableFilter } from "./csv-table/use-table-filter";
+import { useTableLook } from "./csv-table/use-table-look";
 import type { FindTarget } from "./find-target";
 
 /** The width of the end of the header that holds Add column, in pixels. */
@@ -63,6 +116,19 @@ const OVERSCAN = { rows: 8, columns: 3 } as const;
 const UNMEASURED_VIEWPORT = { width: 1280, height: 800 } as const;
 /** Body rows run down the table; each row carries its record index. */
 const ROW_DRAG_OPTIONS = { axis: "y", itemAttribute: "data-row-key" } as const;
+/** Columns run across it; each header cell carries its column index. */
+const COLUMN_DRAG_OPTIONS = { axis: "x", itemAttribute: "data-column-key" } as const;
+/** The room a header's grip and chevron take beside its name, in pixels. */
+const HEADER_CONTROLS_PX = 28;
+/** How far a press may move, in pixels, and still be a click that opens a row's menu. */
+const CLICK_SLOP_PX = 4;
+
+/** What the status bar shows about the table: the rows a filter leaves, and the selection's figures. */
+export interface TableStatus {
+  /** The rows shown and all the rows below the header, while a filter is set. */
+  rows: { shown: number; total: number } | null;
+  figures: SelectionFigures | null;
+}
 
 interface CsvTableEditorProps {
   /** Raw CSV string content. */
@@ -71,6 +137,13 @@ interface CsvTableEditorProps {
   onChange: (newContent: string) => void;
   /** Set to the table's find target while it is shown, so the find bar searches every record. */
   findTargetRef?: RefObject<FindTarget | null>;
+  /** Cut, Copy, and Paste as the app's commands, which open the right-click menu. */
+  clipboardMenuItems?: readonly MenuEntry[];
+  /** The device's store of each file's alignments, widths, and wrapped columns, and this file's key in it. */
+  store?: TableStore;
+  storeKey?: string;
+  /** Receives what the status bar shows about the table, and null when the table closes. */
+  onStatusChange?: (status: TableStatus | null) => void;
 }
 
 /** A cell being edited: in the cell itself or in the cell bar, and the value it had before. */
@@ -79,6 +152,16 @@ interface CellEdit {
   value: string;
   original: string;
   source: "cell" | "bar";
+}
+
+/** A menu the table opened, and where. */
+interface OpenMenu {
+  label: string;
+  /** Where focus goes as it closes: the grid, unless the menu is a row number's, which keeps it. */
+  returnFocusTo?: Element | null;
+  items: readonly MenuEntry[];
+  x: number;
+  y: number;
 }
 
 const cellKey = (cell: CellPosition) => `${cell.row}:${cell.column}`;
@@ -104,21 +187,65 @@ function drawnIndexes(from: number, to: number, extra: readonly number[]): numbe
   return indexes.sort((a, b) => a - b);
 }
 
+/** The lines a move takes, given those selected and the one pressed: the selection when it holds the line. */
+function linesToMove(selected: readonly number[], line: number): number[] {
+  return selected.includes(line) ? [...selected] : [line];
+}
+
+/**
+ * Where a block of lines lands when it is dragged onto `target`, as `moveRows` and `moveColumns`
+ * take it: just past the target moving forward, just before it moving back.
+ */
+function dropIndex(block: readonly number[], dragged: number, target: number): number {
+  const place = target - block.filter((line) => line < target).length;
+  return target > dragged ? place + 1 : place;
+}
+
+/** The lines' new places after an edit that moved them, in order. */
+function movedTo(lines: readonly number[], map: readonly number[] | undefined): number[] {
+  return lines.map((line) => map?.[line] ?? line).sort((a, b) => a - b);
+}
+
 /**
  * The table view of a CSV file, a grid that works like a spreadsheet's while the file stays plain
  * CSV, as the CSV table spec defines. It draws only the rows and columns in view, so its cost follows
  * the window. The first record is the header, edited like any cell, and the header and the row
  * numbers stay in view. The grid takes focus as one control, at its active cell; the cell bar above
- * it shows and edits the active cell's whole value. A row moves by dragging its number, or with
- * Shift+Up and Shift+Down while its number has focus; the header stays first.
+ * it shows and edits the active cell's whole value, and its buttons align and wrap the selection. A
+ * column's chevron opens its menu, a row's number its own, and a right click one for the selection.
+ * Rows and columns move by dragging their number or grip, or with Shift and an arrow while it has
+ * focus; filters hide rows in the view only; alignments, widths, and wrapped columns are kept on the
+ * device.
  *
  * @param props - CsvTableEditor properties.
  * @returns Tabular CSV editing interface.
  */
-export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEditorProps) {
-  const table = useCsvTable(content, onChange);
+export function CsvTableEditor({
+  content,
+  onChange,
+  findTargetRef,
+  clipboardMenuItems = [],
+  store,
+  storeKey,
+  onStatusChange,
+}: CsvTableEditorProps) {
+  const linesMovedRef = useRef<(lines: LineMaps) => void>(undefined);
+  const handleLinesMoved = useCallback((lines: LineMaps) => linesMovedRef.current?.(lines), []);
+  const table = useCsvTable(content, onChange, handleLinesMoved);
   const { rows, selection, columnCount } = table;
   const rowCount = rows.length;
+  const { look, update: updateLook, follow: followLook } = useTableLook(store, storeKey);
+  const view = useTableFilter(rows, table.revision);
+  linesMovedRef.current = (lines) => {
+    followLook(lines);
+    view.follow(lines);
+  };
+  const delimiter = table.format.delimiter;
+  const reading = useMemo(() => ({ decimalComma: readsDecimalComma(delimiter) }), [delimiter]);
+  const locale = useLocale();
+  const compareText = useMemo(() => new Intl.Collator(locale, { sensitivity: "accent" }).compare, [locale]);
+  const isTouch = useCoarsePointer();
+
   const gridId = useId();
   const scrollRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -131,22 +258,66 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
   const [viewport, setViewport] = useState<GridViewport>({ scrollTop: 0, scrollLeft: 0, ...UNMEASURED_VIEWPORT });
   const viewportRef = useRef(viewport);
   viewportRef.current = viewport;
+  const [menu, setMenu] = useState<OpenMenu | null>(null);
+  const [filterColumn, setFilterColumn] = useState<number | null>(null);
   const tooltip = useCellTooltip();
   const isReducedMotion = useReducedMotion();
+  const [measure, setMeasure] = useState<MeasureText>(() => approximateMeasure);
+
+  // Text is measured in the grid's own font once it shows.
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    const font = grid ? getComputedStyle(grid).font : "";
+    if (font) {
+      setMeasure(() => createTextMeasure(font));
+    }
+  }, []);
+
+  // Layout
+
+  const widths = useMemo(
+    () => Array.from({ length: columnCount }, (_, column) => columnWidthOf(look, column)),
+    [columnCount, look],
+  );
+  const lefts = useMemo(() => columnLefts(widths), [widths]);
+  const wrappedColumns = useMemo(
+    () => [...look.columns].filter(([column, value]) => value.wrap && column < columnCount).map(([column]) => column),
+    [columnCount, look.columns],
+  );
+  const { shownCount, toRecord, toView, isShown, setFilter, clearAll: clearAllFilters } = view;
+  // Rows are as tall as their tallest wrapped value; without a wrapped column every row is one line.
+  const rowTops = useMemo(() => {
+    if (wrappedColumns.length === 0) {
+      return undefined;
+    }
+    const tops = [0];
+    for (let index = 0; index < shownCount; index++) {
+      const record = rows[toRecord(index)] ?? [];
+      let height = ROW_HEIGHT_PX;
+      for (const column of wrappedColumns) {
+        const room = widths[column]! - 2 * CELL_PADDING_X_PX - (index === 0 ? HEADER_CONTROLS_PX : 0);
+        const lines = wrappedLineCount(record[column] ?? "", { width: Math.max(room, 1), measure });
+        height = Math.max(height, lines * LINE_HEIGHT_PX + 2 * CELL_PADDING_Y_PX);
+      }
+      tops.push(tops.at(-1)! + height);
+    }
+    return tops;
+  }, [measure, rows, shownCount, toRecord, widths, wrappedColumns]);
 
   const layout = useMemo<GridLayout>(
     () => ({
-      headerHeight: ROW_HEIGHT_PX,
+      headerHeight: rowTops ? rowTops[1]! : ROW_HEIGHT_PX,
       rowHeight: ROW_HEIGHT_PX,
       rowNumberWidth: ROW_NUMBER_WIDTH_PX,
-      columnLefts: columnLefts(Array.from({ length: columnCount }, () => COLUMN_WIDTH_PX)),
+      columnLefts: lefts,
+      rowTops,
     }),
-    [columnCount],
+    [lefts, rowTops],
   );
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
-  const gridWidth = ROW_NUMBER_WIDTH_PX + (layout.columnLefts.at(-1) ?? 0);
-  const gridHeight = ROW_HEIGHT_PX * rowCount;
+  const gridWidth = ROW_NUMBER_WIDTH_PX + (lefts.at(-1) ?? 0);
+  const gridHeight = rowTopOf(layout, shownCount);
 
   // The view's size, measured before the first paint and again whenever it changes.
   useLayoutEffect(() => {
@@ -154,7 +325,7 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
     if (!scroller) {
       return undefined;
     }
-    const measure = () => {
+    const measureView = () => {
       if (scroller.clientWidth > 0 && scroller.clientHeight > 0) {
         setViewport((previous) =>
           previous.width === scroller.clientWidth && previous.height === scroller.clientHeight
@@ -163,11 +334,11 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
         );
       }
     };
-    measure();
+    measureView();
     if (typeof ResizeObserver === "undefined") {
       return undefined;
     }
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(measureView);
     observer.observe(scroller);
     return () => observer.disconnect();
   }, []);
@@ -189,13 +360,17 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
   };
   useEffect(() => () => cancelAnimationFrame(scrollFrameRef.current), []);
 
+  const toViewRef = useRef(toView);
+  toViewRef.current = toView;
+
   /** Scrolls a cell into view, drawing at once the rows and columns it brings into view. */
   const reveal = useCallback((cell: CellPosition) => {
     const scroller = scrollRef.current;
     if (!scroller) {
       return;
     }
-    const next = revealCell(cell, viewportRef.current, layoutRef.current);
+    const shown = { row: toViewRef.current(cell.row), column: cell.column };
+    const next = revealCell(shown, viewportRef.current, layoutRef.current);
     if (next.scrollTop === viewportRef.current.scrollTop && next.scrollLeft === viewportRef.current.scrollLeft) {
       return;
     }
@@ -257,32 +432,72 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
 
   const bounds = useMemo(() => ({ rowCount, columnCount }), [rowCount, columnCount]);
   const pageRows = Math.max(Math.floor((viewport.height - ROW_HEIGHT_PX) / ROW_HEIGHT_PX), 1);
+  // The rows the view shows, in its order, which the keys move through.
+  const shownRows = useMemo(() => (view.shown ? view.shown.map((record) => rows[record]!) : rows), [rows, view.shown]);
+
+  /** A range's edges in the view: from its first shown row to its last, or null when it shows none. */
+  const toViewBounds = useCallback(
+    (range: CellBounds): CellBounds | null => {
+      const top = toView(range.top);
+      const bottom = isShown(range.bottom) ? toView(range.bottom) : toView(range.bottom) - 1;
+      return bottom < top ? null : { ...range, top, bottom };
+    },
+    [isShown, toView],
+  );
 
   const move = useCallback(
     (motion: GridMotion, isExtending: boolean) => {
       const state = table.read();
-      const motionTable = { rows: state.rows, columnCount, pageRows };
+      const motionTable = { rows: shownRows, columnCount, pageRows };
+      const inView = (cell: CellPosition) => ({ row: toView(cell.row), column: cell.column });
+      const toCell = (cell: CellPosition) => ({ row: toRecord(cell.row), column: cell.column });
       if (isExtending) {
         const from = state.selection.ranges.at(-1)?.focus ?? state.selection.active;
-        const focus = moveCell(from, motion, motionTable);
+        const focus = toCell(moveCell(inView(from), motion, motionTable));
         table.select(extendSelection(state.selection, focus));
         reveal(focus);
         return;
       }
-      const to = moveCell(state.selection.active, motion, motionTable);
+      const to = toCell(moveCell(inView(state.selection.active), motion, motionTable));
       table.select(selectCell(to));
       reveal(to);
     },
-    [columnCount, pageRows, reveal, table],
+    [columnCount, pageRows, reveal, shownRows, table, toRecord, toView],
   );
 
   // Clipboard and history
 
-  const copy = useCallback(() => copySelection(table.read().rows, table.read().selection), [table]);
+  /** The selection as the view shows it, so a copy leaves out the rows a filter hides. */
+  const copy = useCallback(() => {
+    const state = table.read();
+    if (!view.shown) {
+      return copySelection(state.rows, state.selection);
+    }
+    const ranges = state.selection.ranges.flatMap((range) => {
+      const shown = toViewBounds(rangeBounds(range));
+      return shown
+        ? [{ anchor: { row: shown.top, column: shown.left }, focus: { row: shown.bottom, column: shown.right } }]
+        : [];
+    });
+    const active = { row: toView(state.selection.active.row), column: state.selection.active.column };
+    return copySelection(shownRows, {
+      active,
+      ranges: ranges.length > 0 ? ranges : [{ anchor: active, focus: active }],
+    });
+  }, [shownRows, table, toView, toViewBounds, view.shown]);
 
   const clearSelection = useCallback(
-    () => table.apply((state) => ({ rows: clearCells(state.rows, state.selection), selection: state.selection })),
-    [table],
+    () =>
+      table.apply((state) => ({
+        rows: writeCells(
+          state.rows,
+          [...selectedCells(state.selection)]
+            .filter((cell) => isShown(cell.row))
+            .map((cell) => ({ ...cell, value: "" })),
+        ),
+        selection: state.selection,
+      })),
+    [isShown, table],
   );
 
   const paste = useCallback(
@@ -293,12 +508,15 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
     [table],
   );
 
-  /** Whether focus is the grid's: on the grid, or on a row's number inside it. */
+  /** Whether focus is the grid's: on the grid, or on a row's number or a column's grip inside it. */
   const hasGridFocus = useCallback(() => {
     const focused = document.activeElement;
     const grid = gridRef.current;
     return (
-      !!grid && (focused === grid || (grid.contains(focused) && focused?.hasAttribute("data-row-handle") === true))
+      !!grid &&
+      (focused === grid ||
+        (grid.contains(focused) &&
+          (focused?.hasAttribute("data-row-handle") === true || focused?.hasAttribute("data-column-handle") === true)))
     );
   }, []);
 
@@ -405,35 +623,141 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
   const currentMatch = found.matches[found.current];
   const currentMatchKey = currentMatch ? cellKey(currentMatch) : null;
 
-  // Rows
+  // Rows and columns
 
-  // Set when a row is moved from the keyboard, so its number takes focus again in its new place.
-  const movedRowRef = useRef<number | null>(null);
+  // Set when a row or column is moved from the keyboard, so its number or grip takes focus again in its new place.
+  const movedLineRef = useRef<{ axis: "row" | "column"; index: number } | null>(null);
 
-  const applyRowMove = useCallback(
-    (from: number, to: number) => {
-      const target = Math.min(Math.max(to, 1), table.read().rows.length - 1);
+  /** Makes an edit that moves, inserts, or deletes lines, as one step, and selects what it gives. */
+  const applyStructural = useCallback(
+    (
+      edit: (state: {
+        rows: typeof rows;
+        selection: TableSelection;
+      }) => (StructuralEdit & { selection: TableSelection }) | null,
+    ) => {
+      commitEdit();
       table.apply((state) => {
-        const next = moveRow(state.rows, { from, to: target });
-        return next === state.rows ? null : { rows: next, selection: selectRows({ from: target, to: target }, bounds) };
+        const next = edit(state);
+        return next && next.rows !== state.rows ? next : null;
       });
-      return target !== from && from >= 1;
     },
+    [commitEdit, table],
+  );
+
+  /** Moves rows below the header together so they land just past or before `target`, as a drag does. */
+  const moveRowsTo = useCallback(
+    (block: readonly number[], dragged: number, target: number) => {
+      let landed: number[] = [];
+      applyStructural((state) => {
+        const next = moveRows(state.rows, { indexes: block, to: dropIndex(block, dragged, target) });
+        landed = movedTo(block, next.lines.rows);
+        const nextBounds = { rowCount: next.rows.length, columnCount };
+        return {
+          ...next,
+          selection: selectRows({ from: landed[0]!, to: landed.at(-1)! }, nextBounds),
+        };
+      });
+      return landed;
+    },
+    [applyStructural, columnCount],
+  );
+
+  const moveColumnsTo = useCallback(
+    (block: readonly number[], dragged: number, target: number) => {
+      let landed: number[] = [];
+      applyStructural((state) => {
+        const next = moveColumns(state.rows, { indexes: block, to: dropIndex(block, dragged, target) });
+        landed = movedTo(block, next.lines.columns);
+        return {
+          ...next,
+          selection: selectColumns(
+            { from: landed[0]!, to: landed.at(-1)! },
+            { rowCount: next.rows.length, columnCount },
+          ),
+        };
+      });
+      return landed;
+    },
+    [applyStructural, columnCount],
+  );
+
+  /** The rows a drag or a key moves: the selected rows when they hold `row`, else `row` alone. */
+  const rowBlock = useCallback(
+    (row: number) =>
+      linesToMove(
+        wholeRows(table.read().selection, bounds).filter((index) => index > 0),
+        row,
+      ),
+    [bounds, table],
+  );
+  const columnBlock = useCallback(
+    (column: number) => linesToMove(wholeColumns(table.read().selection, bounds), column),
     [bounds, table],
   );
 
   const { drag, startDrag } = useReorderDrag(
     scrollRef,
-    (key, _toIndex, toKey) => applyRowMove(Number(key), Number(toKey)),
+    (key, _toIndex, toKey) => {
+      const row = Number(key);
+      const target = Number(toKey);
+      const block = rowBlock(row);
+      if (!block.includes(target)) {
+        moveRowsTo(block, row, target);
+      }
+    },
     isReducedMotion,
     ROW_DRAG_OPTIONS,
   );
 
+  const { drag: columnDrag, startDrag: startColumnDrag } = useReorderDrag(
+    scrollRef,
+    (key, _toIndex, toKey) => {
+      const column = Number(key);
+      const target = Number(toKey);
+      const block = columnBlock(column);
+      if (!block.includes(target)) {
+        moveColumnsTo(block, column, target);
+      }
+    },
+    isReducedMotion,
+    COLUMN_DRAG_OPTIONS,
+  );
+
+  /** Moves lines one place, past the next row shown or the next column, as Shift and an arrow do. */
+  const stepRows = useCallback(
+    (block: readonly number[], step: -1 | 1) => {
+      const edge = step > 0 ? Math.max(...block) : Math.min(...block);
+      const target = toRecord(toView(edge) + step);
+      if (target < 1 || target === edge || block.includes(target)) {
+        return null;
+      }
+      return moveRowsTo(block, edge, target);
+    },
+    [moveRowsTo, toRecord, toView],
+  );
+
+  const stepColumns = useCallback(
+    (block: readonly number[], step: -1 | 1) => {
+      const edge = step > 0 ? Math.max(...block) : Math.min(...block);
+      const target = edge + step;
+      if (target < 0 || target >= columnCount) {
+        return null;
+      }
+      return moveColumnsTo(block, edge, target);
+    },
+    [columnCount, moveColumnsTo],
+  );
+
   useEffect(() => {
-    const moved = movedRowRef.current;
+    const moved = movedLineRef.current;
     if (moved !== null) {
-      movedRowRef.current = null;
-      gridRef.current?.querySelector<HTMLElement>(`[data-row-key="${moved}"] [data-row-handle]`)?.focus();
+      movedLineRef.current = null;
+      const selector =
+        moved.axis === "row"
+          ? `[data-row-key="${moved.index}"] [data-row-handle]`
+          : `[data-column-key="${moved.index}"] [data-column-handle]`;
+      gridRef.current?.querySelector<HTMLElement>(selector)?.focus();
     }
   }, [rows]);
 
@@ -454,21 +778,423 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
     });
   };
 
+  // A filter that hides the active cell's row moves it to the next row shown.
+  useEffect(() => {
+    const { active } = table.read().selection;
+    if (!isShown(active.row)) {
+      table.select(selectCell({ row: toRecord(toView(active.row)), column: active.column }));
+    }
+  }, [isShown, table, toRecord, toView]);
+
+  // The table's operations, which the menus, the cell bar, and the Table commands run.
+
+  const operations = useMemo<TableOperations>(
+    () => ({
+      insertRows: (where, lines) => {
+        const at = where === "above" ? Math.max(Math.min(...lines), 1) : Math.max(...lines) + 1;
+        const count = lines.length;
+        applyStructural((state) => {
+          const next = insertRows(state.rows, { at, count });
+          return {
+            ...next,
+            selection: selectRows({ from: at, to: at + count - 1 }, { rowCount: next.rows.length, columnCount }),
+          };
+        });
+      },
+      insertColumns: (where, lines) => {
+        const at = where === "left" ? Math.min(...lines) : Math.max(...lines) + 1;
+        const count = lines.length;
+        applyStructural((state) => {
+          const next = insertColumns(state.rows, { at, count });
+          return {
+            ...next,
+            selection: selectColumns(
+              { from: at, to: at + count - 1 },
+              { rowCount: next.rows.length, columnCount: columnCount + count },
+            ),
+          };
+        });
+      },
+      deleteRows: (lines) =>
+        applyStructural((state) => {
+          const next = deleteRows(state.rows, lines);
+          const row = Math.min(Math.min(...lines), next.rows.length - 1);
+          return { ...next, selection: selectCell({ row, column: state.selection.active.column }) };
+        }),
+      deleteColumns: (lines) => {
+        if (lines.length >= columnCount) {
+          return;
+        }
+        applyStructural((state) => {
+          const next = deleteColumns(state.rows, lines);
+          const column = Math.min(Math.min(...lines), columnCount - lines.length - 1);
+          return { ...next, selection: selectCell({ row: state.selection.active.row, column }) };
+        });
+      },
+      sort: (column, direction: SortDirection) =>
+        applyStructural((state) => ({
+          ...sortRows(state.rows, { column, direction, compareText, decimalComma: reading.decimalComma }),
+          selection: state.selection,
+        })),
+      openFilter: (column) => {
+        commitEdit();
+        reveal({ row: 0, column });
+        setMenu(null);
+        setFilterColumn(column);
+      },
+      clearFilter: (column) => setFilter(column, null),
+      clearAllFilters,
+      align: (align: Alignment) =>
+        updateLook((current) => setAlignment(current, { selection: table.read().selection, bounds, align })),
+      toggleWrap: () => {
+        const columns = selectionColumns(table.read().selection);
+        updateLook((current) =>
+          setWrap(current, { columns, wrap: !columns.every((column) => isColumnWrapped(current, column)) }),
+        );
+      },
+      moveRows: (lines, step) => void stepRows(lines, step),
+      moveColumns: (lines, step) => void stepColumns(lines, step),
+    }),
+    [
+      applyStructural,
+      bounds,
+      columnCount,
+      commitEdit,
+      compareText,
+      reading.decimalComma,
+      reveal,
+      stepColumns,
+      stepRows,
+      table,
+      updateLook,
+      clearAllFilters,
+      setFilter,
+    ],
+  );
+
+  // The Table commands act on the selection of the table shown.
+  useEffect(
+    () =>
+      registerTableHandler((action: TableAction) => {
+        const state = table.read();
+        const lines = { rows: selectionRows(state.selection), columns: selectionColumns(state.selection) };
+        const bodyRows = lines.rows.filter((row) => row > 0);
+        const column = state.selection.active.column;
+        switch (action) {
+          case "insertRowAbove":
+            if (!lines.rows.includes(0)) {
+              operations.insertRows("above", bodyRows);
+            }
+            return;
+          case "insertRowBelow":
+            operations.insertRows("below", lines.rows);
+            return;
+          case "insertColumnLeft":
+            operations.insertColumns("left", lines.columns);
+            return;
+          case "insertColumnRight":
+            operations.insertColumns("right", lines.columns);
+            return;
+          case "deleteRows":
+            if (bodyRows.length > 0) {
+              operations.deleteRows(bodyRows);
+            }
+            return;
+          case "deleteColumns":
+            operations.deleteColumns(lines.columns);
+            return;
+          case "sortAscending":
+            operations.sort(column, "ascending");
+            return;
+          case "sortDescending":
+            operations.sort(column, "descending");
+            return;
+          case "filter":
+            operations.openFilter(column);
+            return;
+          case "clearAllFilters":
+            operations.clearAllFilters();
+            return;
+          case "alignLeft":
+            operations.align("left");
+            return;
+          case "alignCenter":
+            operations.align("center");
+            return;
+          case "alignRight":
+            operations.align("right");
+            return;
+          case "wrapText":
+            operations.toggleWrap();
+            return;
+        }
+      }),
+    [operations, table],
+  );
+
+  // Menus
+
+  const menuContext = { operations, rowCount, columnCount, isTouch };
+  const alignment = useMemo(
+    () => selectionAlignment(look, { rows, selection, reading }),
+    [look, reading, rows, selection],
+  );
+  const isSelectionWrapped = selectionColumns(selection).every((column) => isColumnWrapped(look, column));
+  const filteredColumns = useMemo(() => new Set(view.filters.keys()), [view.filters]);
+
+  const openColumnMenu = (column: number, at: { x: number; y: number }) =>
+    setMenu({
+      label: t("csv.columnActions", { column: columnName(column) }),
+      items: columnMenuEntries(menuContext, {
+        columns: columnBlock(column),
+        column,
+        isFiltered: filteredColumns.has(column),
+      }),
+      returnFocusTo: gridRef.current,
+      ...at,
+    });
+
+  const openRowMenu = (row: number, at: { x: number; y: number }) =>
+    setMenu({ label: t("csv.rowActions"), items: rowMenuEntries(menuContext, rowBlock(row)), ...at });
+
+  const openCellMenu = (at: { x: number; y: number }) => {
+    const state = table.read();
+    setMenu({
+      label: t("csv.tableActions"),
+      items: cellMenuEntries(menuContext, {
+        rows: selectionRows(state.selection),
+        columns: selectionColumns(state.selection),
+        column: state.selection.active.column,
+        alignment: selectionAlignment(look, { rows: state.rows, selection: state.selection, reading }),
+        isWrapped: selectionColumns(state.selection).every((column) => isColumnWrapped(look, column)),
+        isFiltered: view.isFiltered,
+        clipboard: clipboardMenuItems,
+      }),
+      returnFocusTo: gridRef.current,
+      ...at,
+    });
+  };
+
+  /** Where a menu opened from the keyboard goes: under the element, or the grid's corner when it isn't drawn. */
+  const anchorOf = (element: Element | null | undefined) => {
+    const box = (element ?? gridRef.current)?.getBoundingClientRect();
+    return { x: box?.left ?? 0, y: box?.bottom ?? 0 };
+  };
+
+  const handleContextMenu = (event: MouseEvent<HTMLDivElement>) => {
+    // Shift keeps the browser's own menu, as everywhere in the editor.
+    if (event.shiftKey) {
+      return;
+    }
+    const element = event.target as HTMLElement;
+    if (element.closest("textarea")) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    commitEdit();
+    tooltip.hide();
+    const at = { x: event.clientX, y: event.clientY };
+    const handle = element.closest<HTMLElement>("[data-row-handle]");
+    if (handle) {
+      const row = Number(handle.closest<HTMLElement>("[data-row]")?.dataset.row);
+      if (!wholeRows(table.read().selection, bounds).includes(row)) {
+        table.select(selectRows({ from: row, to: row }, bounds));
+      }
+      openRowMenu(row, at);
+      return;
+    }
+    const cell = parseCellKey(element.closest<HTMLElement>("[data-cell]")?.dataset.cell);
+    if (cell && !isCellSelected(table.read().selection, cell)) {
+      table.select(selectCell(cell));
+    }
+    focusGrid();
+    openCellMenu(at);
+  };
+
+  // Filters
+
+  const filterPanel = (() => {
+    if (filterColumn === null || filterColumn >= columnCount) {
+      return null;
+    }
+    const scroller = scrollRef.current?.getBoundingClientRect();
+    const grid = gridRef.current?.getBoundingClientRect();
+    const x = (grid?.left ?? 0) + ROW_NUMBER_WIDTH_PX + lefts[filterColumn]!;
+    const y = (scroller?.top ?? 0) + layout.headerHeight + 2;
+    return { column: filterColumn, x, y };
+  })();
+  const filterValues = useMemo(
+    () => (filterColumn === null ? null : distinctValues(rows, { column: filterColumn, compareText })),
+    // The list is read once as the panel opens, so it doesn't move under the pointer as rows hide.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    [filterColumn],
+  );
+
+  const closeFilter = useCallback(() => {
+    setFilterColumn(null);
+    focusGrid();
+  }, [focusGrid]);
+
+  // Widths
+
+  /** Fits a column to its widest value among the rows drawn, header included, up to 600 pixels. */
+  const fitColumn = (column: number, drawnRows: readonly number[]) => {
+    let widest = measure(shownValue(rows[0]?.[column] ?? "")) + HEADER_CONTROLS_PX;
+    for (const row of drawnRows) {
+      widest = Math.max(widest, measure(shownValue(rows[row]?.[column] ?? "")));
+    }
+    const width = Math.min(Math.ceil(widest + 2 * CELL_PADDING_X_PX + 2), MAX_FITTED_WIDTH_PX);
+    updateLook((current) => setColumnWidth(current, { column, width }));
+  };
+
+  const startResize = (column: number, event: PointerEvent<HTMLElement>) => {
+    const startX = event.clientX;
+    const startWidth = widths[column] ?? 0;
+    const pointerId = event.pointerId;
+    const handleMove = (move: globalThis.PointerEvent) => {
+      if (move.pointerId === pointerId) {
+        updateLook((current) => setColumnWidth(current, { column, width: startWidth + move.clientX - startX }), {
+          isDraft: true,
+        });
+      }
+    };
+    const handleUp = (up: globalThis.PointerEvent) => {
+      if (up.pointerId !== pointerId) {
+        return;
+      }
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+      window.removeEventListener("pointercancel", handleUp);
+      // Kept once, as the edge is let go.
+      updateLook((current) => current);
+    };
+    window.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleUp);
+    window.addEventListener("pointercancel", handleUp);
+  };
+
+  // The fill handle
+
+  const [fillTarget, setFillTarget] = useState<CellBounds | null>(null);
+
+  const startFill = (event: PointerEvent<HTMLElement>) => {
+    const state = table.read();
+    const range = state.selection.ranges[0];
+    if (!range || state.selection.ranges.length !== 1) {
+      return;
+    }
+    const source = rangeBounds(range);
+    const pointerId = event.pointerId;
+    let target: CellBounds | null = null;
+    const targetAt = (pointer: globalThis.PointerEvent): CellBounds | null => {
+      const box = gridRef.current?.getBoundingClientRect();
+      const shown = cellAt(
+        layoutRef.current,
+        { x: pointer.clientX - (box?.left ?? 0), y: pointer.clientY - (box?.top ?? 0) },
+        shownCount,
+      );
+      const sourceBottom = toView(source.bottom);
+      const down = shown.row - sourceBottom;
+      const right = shown.column - source.right;
+      if (down > 0 && down >= right) {
+        return { ...source, bottom: toRecord(shown.row) };
+      }
+      return right > 0 ? { ...source, right: shown.column } : null;
+    };
+    const handleMove = (move: globalThis.PointerEvent) => {
+      if (move.pointerId === pointerId) {
+        target = targetAt(move);
+        setFillTarget(target);
+      }
+    };
+    const handleUp = (up: globalThis.PointerEvent) => {
+      if (up.pointerId !== pointerId) {
+        return;
+      }
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+      window.removeEventListener("pointercancel", handleUp);
+      target = up.type === "pointercancel" ? null : (targetAt(up) ?? target);
+      setFillTarget(null);
+      if (target) {
+        fill(source, target);
+      }
+    };
+    window.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleUp);
+    window.addEventListener("pointercancel", handleUp);
+  };
+
+  /** Fills from the selection to `target` through the rows shown, as one step, and selects both. */
+  const fill = (source: CellBounds, target: CellBounds) => {
+    const shownSource = toViewBounds(source);
+    const shownTarget = toViewBounds(target);
+    if (!shownSource || !shownTarget) {
+      return;
+    }
+    table.apply((state) => {
+      const writes = fillWrites(view.shown ? view.shown.map((record) => state.rows[record]!) : state.rows, {
+        source: shownSource,
+        target: shownTarget,
+        decimalComma: reading.decimalComma,
+      }).map((write) => ({ ...write, row: toRecord(write.row) }));
+      return {
+        rows: writeCells(state.rows, writes),
+        selection: {
+          active: state.selection.active,
+          ranges: [
+            {
+              anchor: { row: target.top, column: target.left },
+              focus: { row: target.bottom, column: target.right },
+            },
+          ],
+        },
+      };
+    });
+  };
+
   // Keys
 
   const handleGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
-    if (target !== gridRef.current && !target.hasAttribute("data-row-handle")) {
+    const isRowHandle = target.hasAttribute("data-row-handle");
+    const isColumnHandle = target.hasAttribute("data-column-handle");
+    if (target !== gridRef.current && !isRowHandle && !isColumnHandle) {
       return;
     }
     tooltip.hide();
-    if (target.hasAttribute("data-row-handle") && event.shiftKey && /^Arrow(Up|Down)$/.test(event.key)) {
-      // Moves the row one place, stopping at the ends of the table.
+    if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
       event.preventDefault();
-      const rowIndex = Number(target.closest<HTMLElement>("[data-row]")?.dataset.row);
-      const to = rowIndex + (event.key === "ArrowDown" ? 1 : -1);
-      if (to >= 1 && to < table.read().rows.length && applyRowMove(rowIndex, to)) {
-        movedRowRef.current = to;
+      commitEdit();
+      if (isRowHandle) {
+        openRowMenu(Number(target.closest<HTMLElement>("[data-row]")?.dataset.row), anchorOf(target));
+      } else if (isColumnHandle) {
+        openColumnMenu(Number(target.closest<HTMLElement>("[data-column-key]")?.dataset.columnKey), anchorOf(target));
+      } else {
+        const { active } = table.read().selection;
+        openCellMenu(anchorOf(document.getElementById(gridCellId(gridId, active.row, active.column))));
+      }
+      return;
+    }
+    if (isRowHandle && event.shiftKey && /^Arrow(Up|Down)$/.test(event.key)) {
+      // Moves the row, or the selected rows with it, one place, stopping at the ends of the table.
+      event.preventDefault();
+      const row = Number(target.closest<HTMLElement>("[data-row]")?.dataset.row);
+      const block = rowBlock(row);
+      const landed = stepRows(block, event.key === "ArrowDown" ? 1 : -1);
+      if (landed) {
+        movedLineRef.current = { axis: "row", index: landed[block.indexOf(row)]! };
+      }
+      return;
+    }
+    if (isColumnHandle && event.shiftKey && /^Arrow(Left|Right)$/.test(event.key)) {
+      event.preventDefault();
+      const column = Number(target.closest<HTMLElement>("[data-column-key]")?.dataset.columnKey);
+      const block = columnBlock(column);
+      const landed = stepColumns(block, event.key === "ArrowRight" ? 1 : -1);
+      if (landed) {
+        movedLineRef.current = { axis: "column", index: landed[block.indexOf(column)]! };
       }
       return;
     }
@@ -560,6 +1286,8 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
 
   // A drag across cells or headers extends the selection from where it started.
   const pointerDragRef = useRef<"cells" | "columns" | null>(null);
+  // Where a press on a row's number started, to tell a click, which opens its menu, from a drag.
+  const pressRef = useRef<{ x: number; y: number; isPlain: boolean } | null>(null);
   useEffect(() => {
     const end = () => {
       pointerDragRef.current = null;
@@ -578,19 +1306,45 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
     if (event.button !== 0 || element.closest("textarea")) {
       return;
     }
+    const isAdding = event.ctrlKey || event.metaKey;
+    pressRef.current = { x: event.clientX, y: event.clientY, isPlain: !event.shiftKey && !isAdding };
+    if (element.closest("[data-fill-handle]")) {
+      event.preventDefault();
+      commitEdit();
+      startFill(event);
+      return;
+    }
+    const headerColumn = Number(element.closest<HTMLElement>("[data-column-key]")?.dataset.columnKey);
+    if (element.closest("[data-column-resize]")) {
+      event.preventDefault();
+      commitEdit();
+      startResize(headerColumn, event);
+      return;
+    }
+    if (element.closest("[data-column-menu]") || element.closest("[data-column-handle]")) {
+      commitEdit();
+      // Pressing a column that is not selected selects it; pressing a selected one keeps the selection.
+      if (!wholeColumns(table.read().selection, bounds).includes(headerColumn)) {
+        table.select(selectColumns({ from: headerColumn, to: headerColumn }, bounds));
+      }
+      if (element.closest("[data-column-handle]")) {
+        startColumnDrag(String(headerColumn), event);
+      }
+      return;
+    }
     const handle = element.closest<HTMLElement>("[data-row-handle]");
     if (handle) {
       commitEdit();
       const row = Number(handle.closest<HTMLElement>("[data-row]")?.dataset.row);
       const state = table.read();
-      const isAdding = event.ctrlKey || event.metaKey;
-      table.select(
-        event.shiftKey
-          ? selectRows({ from: state.selection.active.row, to: row }, bounds)
-          : isAdding
-            ? addLinesToSelection(state.selection, { axis: "row", index: row }, bounds)
-            : selectRows({ from: row, to: row }, bounds),
-      );
+      const selected = wholeRows(state.selection, bounds);
+      if (event.shiftKey) {
+        table.select(selectRows({ from: state.selection.active.row, to: row }, bounds));
+      } else if (isAdding) {
+        table.select(addLinesToSelection(state.selection, { axis: "row", index: row }, bounds));
+      } else if (!selected.includes(row)) {
+        table.select(selectRows({ from: row, to: row }, bounds));
+      }
       startDrag(String(row), event);
       return;
     }
@@ -602,7 +1356,6 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
     commitEdit();
     focusGrid();
     const state = table.read();
-    const isAdding = event.ctrlKey || event.metaKey;
     let next: TableSelection;
     if (cell.row === 0) {
       // A column's header selects the column, its name the active cell, so typing still renames it.
@@ -624,6 +1377,28 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
     table.select(next);
   };
 
+  const handleClick = (event: MouseEvent<HTMLDivElement>) => {
+    const element = event.target as HTMLElement;
+    const press = pressRef.current;
+    // A click from the keyboard, Enter or Space on a focused button, has no press.
+    const isClick =
+      !press ||
+      (press.isPlain &&
+        Math.abs(event.clientX - press.x) < CLICK_SLOP_PX &&
+        Math.abs(event.clientY - press.y) < CLICK_SLOP_PX);
+    pressRef.current = null;
+    const menuButton = element.closest<HTMLElement>("[data-column-menu]");
+    if (menuButton) {
+      const column = Number(menuButton.closest<HTMLElement>("[data-column-key]")?.dataset.columnKey);
+      openColumnMenu(column, anchorOf(menuButton));
+      return;
+    }
+    const handle = element.closest<HTMLElement>("[data-row-handle]");
+    if (handle && isClick) {
+      openRowMenu(Number(handle.closest<HTMLElement>("[data-row]")?.dataset.row), anchorOf(handle));
+    }
+  };
+
   const handlePointerOver = (event: PointerEvent<HTMLDivElement>) => {
     const element = (event.target as HTMLElement).closest<HTMLElement>("[data-cell]");
     const cell = parseCellKey(element?.dataset.cell);
@@ -633,7 +1408,10 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
     const state = table.read();
     const value = state.rows[cell.row]?.[cell.column] ?? "";
     if (!pointerDragRef.current) {
-      if (editRef.current?.cell.row !== cell.row || editRef.current.cell.column !== cell.column) {
+      if (
+        !isColumnWrapped(look, cell.column) &&
+        (editRef.current?.cell.row !== cell.row || editRef.current.cell.column !== cell.column)
+      ) {
         tooltip.rest(element.querySelector<HTMLElement>("[data-cell-text]") ?? element, value);
       }
       return;
@@ -650,27 +1428,22 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
     }
   };
 
-  const handleDoubleClick = (event: MouseEvent<HTMLDivElement>) => {
-    const cell = parseCellKey((event.target as HTMLElement).closest<HTMLElement>("[data-cell]")?.dataset.cell);
-    if (cell) {
-      table.select(selectCell(cell));
-      startEdit({ cell, source: "cell" });
-    }
-  };
-
   // Drawing
 
-  const drawn = visibleWindow({ viewport, rowCount, layout, overscan: OVERSCAN });
+  const drawn = visibleWindow({ viewport, rowCount: shownCount, layout, overscan: OVERSCAN });
   const { active } = selection;
   const editedCell = edit?.source === "cell" ? edit.cell : null;
   // The active cell, the one edited, and the row dragged stay drawn when they scroll out of view, so
   // focus and the drag stay with them.
-  const extraRows = [active.row, editedCell?.row ?? -1, drag ? Number(drag.key) : -1].filter((row) => row >= 1);
-  const bodyRows = drawnIndexes(drawn.firstRow, drawn.lastRow, extraRows);
+  const extraRows = [active.row, editedCell?.row ?? -1, drag ? Number(drag.key) : -1]
+    .filter((row) => row >= 1 && isShown(row))
+    .map(toView);
+  const bodyRows = drawnIndexes(drawn.firstRow, drawn.lastRow, extraRows).map(toRecord);
   // Kept while the drawn columns stay the same, so a vertical scroll draws only the rows it brings in.
   const columnsKey = drawnIndexes(drawn.firstColumn, drawn.lastColumn, [
     active.column,
     editedCell?.column ?? -1,
+    columnDrag ? Number(columnDrag.key) : -1,
   ]).join();
   const columns = useMemo(() => columnsKey.split(",").map(Number), [columnsKey]);
   const touchedColumns = useMemo(() => {
@@ -691,12 +1464,36 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
       return row >= top && row <= bottom;
     });
   const isActiveDrawn = active.row === 0 || bodyRows.includes(active.row);
-  const columnName = (column: number) => rows[0]?.[column]?.trim() || t("csv.column", { column: column + 1 });
+  function columnName(column: number) {
+    return rows[0]?.[column]?.trim() || t("csv.column", { column: column + 1 });
+  }
   const activeValue = rows[active.row]?.[active.column] ?? "";
   const location =
     active.row === 0
       ? t("csv.headerLocation", { column: columnName(active.column) })
       : t("csv.location", { column: columnName(active.column), row: active.row });
+
+  // The status bar's facts: the rows a filter leaves, and the selection's figures.
+  const figures = useMemo(
+    () => selectionFigures(rows, selection, { ...reading, isRowShown: isShown }),
+    [isShown, reading, rows, selection],
+  );
+  const shownBody = shownCount - 1;
+  const totalBody = rowCount - 1;
+  const statusKey = `${view.isFiltered ? `${shownBody}/${totalBody}` : ""}|${
+    figures ? `${figures.sum}/${figures.average}/${figures.count}` : ""
+  }`;
+  const onStatusChangeRef = useRef(onStatusChange);
+  onStatusChangeRef.current = onStatusChange;
+  useEffect(() => {
+    onStatusChangeRef.current?.({
+      rows: view.isFiltered ? { shown: shownBody, total: totalBody } : null,
+      figures,
+    });
+    // Reported when what it says changes, not on every new object.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusKey]);
+  useEffect(() => () => onStatusChangeRef.current?.(null), []);
 
   const cellEditor = edit && editedCell && (
     <textarea
@@ -715,20 +1512,60 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
   );
 
   /** The props every drawn row shares, which change only with the table, the selection, or find. */
-  const rowProps = (row: number) => ({
-    row,
-    values: rows[row] ?? [],
-    columns,
-    columnLefts: layout.columnLefts,
-    width: gridWidth,
-    gridId,
-    selection,
-    activeColumn: active.row === row ? active.column : -1,
-    isTouched: row > 0 && touchesRow(row),
-    foundKeys,
-    currentMatchKey,
-    ...(editedCell?.row === row ? { editor: cellEditor, editorColumn: editedCell.column } : {}),
-  });
+  const rowProps = (row: number) => {
+    const index = toView(row);
+    return {
+      row,
+      top: rowTopOf(layout, index),
+      height: rowHeightOf(layout, index),
+      values: rows[row] ?? [],
+      columns,
+      columnLefts: lefts,
+      width: gridWidth,
+      gridId,
+      selection,
+      look,
+      reading,
+      activeColumn: active.row === row ? active.column : -1,
+      isTouched: row > 0 && touchesRow(row),
+      canDrag: !isTouch,
+      foundKeys,
+      currentMatchKey,
+      columnDrag,
+      ...(editedCell?.row === row ? { editor: cellEditor, editorColumn: editedCell.column } : {}),
+    };
+  };
+
+  // The fill handle sits on the selection's bottom-right corner, and a fill's reach is outlined.
+  const fillSource = selection.ranges.length === 1 && !edit && !isTouch ? rangeBounds(selection.ranges[0]!) : null;
+  const fillCorner = fillSource &&
+    isShown(fillSource.bottom) && {
+      x: ROW_NUMBER_WIDTH_PX + lefts[fillSource.right + 1]!,
+      y: rowTopOf(layout, toView(fillSource.bottom) + 1),
+    };
+  const fillOutline = fillTarget && {
+    left: ROW_NUMBER_WIDTH_PX + lefts[fillTarget.left]!,
+    top: rowTopOf(layout, toView(fillTarget.top)),
+    width: lefts[fillTarget.right + 1]! - lefts[fillTarget.left]!,
+    height: rowTopOf(layout, toView(fillTarget.bottom) + 1) - rowTopOf(layout, toView(fillTarget.top)),
+  };
+
+  const alignButton = (align: Alignment, label: string, icon: ReactNode) => (
+    <button
+      key={align}
+      type="button"
+      aria-pressed={alignment === align}
+      aria-label={label}
+      title={label}
+      onClick={() => {
+        operations.align(align);
+        focusGrid();
+      }}
+      className="icon-button text-text-muted size-6 text-[15px]"
+    >
+      {icon}
+    </button>
+  );
 
   return (
     <div className="csv-table text-text flex h-full w-full flex-col">
@@ -757,6 +1594,38 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
             commitEdit();
           }
         }}
+        actions={
+          <>
+            {alignButton(
+              "left",
+              t("commands.table.alignLeft"),
+              <i className="ic-text-align-start" aria-hidden="true" />,
+            )}
+            {alignButton(
+              "center",
+              t("commands.table.alignCenter"),
+              <i className="ic-text-align-center" aria-hidden="true" />,
+            )}
+            {alignButton(
+              "right",
+              t("commands.table.alignRight"),
+              <i className="ic-text-align-end" aria-hidden="true" />,
+            )}
+            <button
+              type="button"
+              aria-pressed={isSelectionWrapped}
+              aria-label={t("commands.table.wrapText")}
+              title={t("commands.table.wrapText")}
+              onClick={() => {
+                operations.toggleWrap();
+                focusGrid();
+              }}
+              className="icon-button text-text-muted size-6 text-[15px]"
+            >
+              <i className="ic-wrap-text" aria-hidden="true" />
+            </button>
+          </>
+        }
       />
       {/* No top padding: the cell bar above already leaves 6px, the same as the 6px at the frame's edges. */}
       <div ref={scrollRef} onScroll={handleScroll} className="min-h-0 flex-1 overflow-auto px-1.5 pb-3">
@@ -778,27 +1647,60 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
             onPointerDown={handlePointerDown}
             onPointerOver={handlePointerOver}
             onPointerLeave={tooltip.hide}
-            onDoubleClick={handleDoubleClick}
+            onClick={handleClick}
+            onDoubleClick={(event) => {
+              const element = event.target as HTMLElement;
+              if (element.closest("[data-column-resize]")) {
+                fitColumn(Number(element.closest<HTMLElement>("[data-column-key]")?.dataset.columnKey), bodyRows);
+                return;
+              }
+              if (element.closest("button")) {
+                return;
+              }
+              const cell = parseCellKey(element.closest<HTMLElement>("[data-cell]")?.dataset.cell);
+              if (cell) {
+                table.select(selectCell(cell));
+                startEdit({ cell, source: "cell" });
+              }
+            }}
+            onContextMenu={handleContextMenu}
             className="csv-grid border-line absolute top-0 left-0 rounded-md border-t border-l text-[13px] outline-none select-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]"
             style={{ width: gridWidth, height: gridHeight }}
           >
-            <GridRow {...rowProps(0)} touchedColumns={touchedColumns} />
+            <GridRow {...rowProps(0)} touchedColumns={touchedColumns} filteredColumns={filteredColumns} />
             {bodyRows.map((row) => {
               const isDragged = drag?.key === String(row);
+              const index = toView(row);
               return (
                 <GridRow
                   key={row}
                   {...rowProps(row)}
-                  isReorderable={(row >= drawn.firstRow && row <= drawn.lastRow) || isDragged}
+                  isReorderable={(index >= drawn.firstRow && index <= drawn.lastRow) || isDragged}
                   isDragged={isDragged}
                   offset={drag?.offsets[String(row)]}
                   isSliding={!!drag && (!isDragged || drag.isSettling)}
                 />
               );
             })}
+            {fillCorner && (
+              <div
+                data-fill-handle
+                title={t("csv.fill")}
+                aria-hidden="true"
+                className="bg-primary border-frame absolute z-[4] size-2 cursor-crosshair rounded-[1px] border"
+                style={{ left: fillCorner.x - 4, top: fillCorner.y - 4 }}
+              />
+            )}
+            {fillOutline && (
+              <div
+                aria-hidden="true"
+                className="border-primary pointer-events-none absolute z-[4] border border-dashed"
+                style={fillOutline}
+              />
+            )}
           </div>
           <div className="sticky top-0 z-20" style={{ marginLeft: gridWidth, width: ADD_COLUMN_WIDTH_PX }}>
-            <div className="grid place-items-center" style={{ height: ROW_HEIGHT_PX }}>
+            <div className="grid place-items-center" style={{ height: layout.headerHeight }}>
               <button
                 type="button"
                 onClick={handleAddColumn}
@@ -822,6 +1724,28 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
         </div>
       </div>
       {tooltip.bubble}
+      {menu && (
+        <Menu
+          label={menu.label}
+          items={menu.items}
+          x={menu.x}
+          y={menu.y}
+          returnFocusTo={menu.returnFocusTo}
+          onClose={() => setMenu(null)}
+        />
+      )}
+      {filterPanel && filterValues && (
+        <FilterPanel
+          columnName={columnName(filterPanel.column)}
+          values={filterValues.values}
+          isComplete={filterValues.isComplete}
+          filter={view.filters.get(filterPanel.column) ?? { contains: "", hidden: new Set<string>() }}
+          onChange={(next: ColumnFilter) => view.setFilter(filterPanel.column, next)}
+          onClose={closeFilter}
+          x={filterPanel.x}
+          y={filterPanel.y}
+        />
+      )}
     </div>
   );
 }

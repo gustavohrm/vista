@@ -1164,6 +1164,11 @@ body,
   background-image: linear-gradient(var(--color-selected), var(--color-selected));
 }
 
+/* A dragged column passes over the others too, its cells opaque on the frame. */
+.csv-grid [data-column-dragging] {
+  background-color: var(--color-frame);
+}
+
 /* Find matches in rendered views. Text matches are painted with the CSS Custom Highlight API, so
    the rendered editors' DOM is left alone, and matching form fields such as CSV cells carry
    `data-find-match` (see `components/editor/dom-find.ts`). Colors match the raw editor's: every
