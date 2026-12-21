@@ -14,6 +14,8 @@ export interface TableFindState {
 export interface TableFindHost {
   /** The records as of the last edit. */
   readRows: () => TableRows;
+  /** Whether the view shows a record, which it doesn't when a filter hides it. */
+  isRowShown: (row: number) => boolean;
   /** Writes replaced values as one edit, which the table shows before this returns. */
   writeRows: (rows: TableRows) => void;
   /** Whether the file can be changed. */
@@ -28,7 +30,8 @@ export interface TableFindHost {
 /**
  * Finds text in the table's records rather than in what it draws, since the grid draws only the
  * cells in view: every match counts, and moving to one scrolls it into view. A replace changes the
- * whole value of each cell it names, header included, as one edit.
+ * whole value of each cell it names, header included, as one edit. A row a filter hides holds no
+ * match, so the count is of the cells shown and Replace All leaves hidden rows as they are.
  */
 export function createTableFindTarget(host: TableFindHost): FindTarget {
   let matches: CellPosition[] = [];
@@ -54,7 +57,7 @@ export function createTableFindTarget(host: TableFindHost): FindTarget {
   };
 
   const rescan = (pattern: RegExp) => {
-    matches = findCells(host.readRows(), pattern);
+    matches = findCells(host.readRows(), pattern).filter((cell) => host.isRowShown(cell.row));
   };
 
   const replacerFor = (query: FindQuery, replacement: string) =>

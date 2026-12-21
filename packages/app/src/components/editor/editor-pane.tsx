@@ -114,6 +114,9 @@ export function EditorPane({
   );
   // The Markdown editor renders its text after mounting; counting each render lets an open find bar search again.
   const [markdownRenders, setMarkdownRenders] = useState(0);
+  // A filter that changes which rows the table shows changes what an open find bar finds there.
+  const [tableFilterChanges, setTableFilterChanges] = useState(0);
+  const handleTableShownRowsChange = useCallback(() => setTableFilterChanges((count) => count + 1), []);
   const enriched = doc?.viewMode === "enriched" ? getViewer(doc.extension).enriched : undefined;
   const isRawShown = enriched === undefined;
   const getFindTarget = useCallback(
@@ -157,7 +160,7 @@ export function EditorPane({
         {find && (
           <FindBar
             getTarget={getFindTarget}
-            targetKey={`${doc.key}:${isRawShown ? "raw" : `rendered:${markdownRenders}`}`}
+            targetKey={`${doc.key}:${isRawShown ? "raw" : `rendered:${markdownRenders}:${tableFilterChanges}`}`}
             content={doc.content}
             canReplace={!doc.isReadOnly}
             mode={find.mode}
@@ -213,6 +216,7 @@ export function EditorPane({
                 store={tableStore}
                 storeKey={tableKey(doc.folderId, doc.path)}
                 onStatusChange={onTableStatusChange}
+                onShownRowsChange={handleTableShownRowsChange}
               />
             )}
           </div>

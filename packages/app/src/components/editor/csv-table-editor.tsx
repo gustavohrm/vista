@@ -144,6 +144,8 @@ interface CsvTableEditorProps {
   storeKey?: string;
   /** Receives what the status bar shows about the table, and null when the table closes. */
   onStatusChange?: (status: TableStatus | null) => void;
+  /** Called when a filter changes which rows show, so an open find bar searches the rows shown again. */
+  onShownRowsChange?: () => void;
 }
 
 /** A cell being edited: in the cell itself or in the cell bar, and the value it had before. */
@@ -228,6 +230,7 @@ export function CsvTableEditor({
   store,
   storeKey,
   onStatusChange,
+  onShownRowsChange,
 }: CsvTableEditorProps) {
   const linesMovedRef = useRef<(lines: LineMaps) => void>(undefined);
   const handleLinesMoved = useCallback((lines: LineMaps) => linesMovedRef.current?.(lines), []);
@@ -594,8 +597,8 @@ export function CsvTableEditor({
 
   // Find
 
-  const latestRef = useRef({ table, reveal, focusGrid });
-  latestRef.current = { table, reveal, focusGrid };
+  const latestRef = useRef({ table, reveal, focusGrid, isShown: view.isShown });
+  latestRef.current = { table, reveal, focusGrid, isShown: view.isShown };
   // Set before any effect runs, so an open find bar searches the table as soon as it shows.
   useLayoutEffect(() => {
     if (!findTargetRef) {
@@ -603,6 +606,7 @@ export function CsvTableEditor({
     }
     const target = createTableFindTarget({
       readRows: () => latestRef.current.table.read().rows,
+      isRowShown: (row) => latestRef.current.isShown(row),
       // The find bar looks for matches again right after, so the table shows the new values first.
       writeRows: (nextRows) =>
         flushSync(() => latestRef.current.table.apply((state) => ({ rows: nextRows, selection: state.selection }))),
@@ -618,6 +622,17 @@ export function CsvTableEditor({
       }
     };
   }, [findTargetRef]);
+
+  const onShownRowsChangeRef = useRef(onShownRowsChange);
+  onShownRowsChangeRef.current = onShownRowsChange;
+  const isFirstShownRef = useRef(true);
+  useEffect(() => {
+    if (isFirstShownRef.current) {
+      isFirstShownRef.current = false;
+      return;
+    }
+    onShownRowsChangeRef.current?.();
+  }, [view.shown]);
 
   const foundKeys = useMemo(() => new Set(found.matches.map(cellKey)), [found.matches]);
   const currentMatch = found.matches[found.current];
