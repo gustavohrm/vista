@@ -48,6 +48,8 @@ interface EditorPaneProps {
   showFrontMatter?: boolean;
   /** Switches the active tab to the raw view; see `MarkdownEditor`. */
   onEditRaw?: () => void;
+  /** Copies text, such as a code block's; see `MarkdownEditor`. */
+  copyText?: (text: string) => Promise<boolean>;
   /** The properties each open tab shows as their text, by tab key, kept by the owner of the tabs; see `MarkdownEditor`. */
   propertiesShownAsText?: Map<string, Set<string>>;
   /** Shown in place of an editor while no tab is open. */
@@ -72,6 +74,7 @@ export function EditorPane({
   loadImage,
   showFrontMatter,
   onEditRaw,
+  copyText,
   propertiesShownAsText,
   emptyState,
 }: EditorPaneProps) {
@@ -171,6 +174,7 @@ export function EditorPane({
                 loadImage={loadImage}
                 showFrontMatter={showFrontMatter}
                 onEditRaw={onEditRaw}
+                copyText={copyText}
                 propertiesShownAsText={shownAsTextOf(propertiesShownAsText, doc.key)}
                 textEditorRef={renderedEditorRef}
               />

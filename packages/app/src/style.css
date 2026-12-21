@@ -874,6 +874,189 @@ body,
   @apply mb-0;
 }
 
+/* A callout is a box in its type's colour from the palette: a rule on its left, the subtle tint
+   behind it, and its icon and name in the type's colour above the body. */
+.markdown-editor .ProseMirror .markdown-callout {
+  --callout-color: var(--color-info);
+  @apply my-4.5 rounded-r-md border-l-3 py-2 pr-3 pl-4;
+  border-color: var(--callout-color);
+  background-color: color-mix(in srgb, var(--callout-color) 8%, transparent);
+}
+
+.markdown-editor .ProseMirror .markdown-callout[data-callout="tip"] {
+  --callout-color: var(--color-success);
+}
+
+.markdown-editor .ProseMirror .markdown-callout[data-callout="important"] {
+  --callout-color: var(--color-accent);
+}
+
+.markdown-editor .ProseMirror .markdown-callout[data-callout="warning"] {
+  --callout-color: var(--color-warning);
+}
+
+.markdown-editor .ProseMirror .markdown-callout[data-callout="caution"] {
+  --callout-color: var(--color-destructive);
+}
+
+.markdown-editor .ProseMirror .markdown-callout-type {
+  @apply hover:bg-hover aria-expanded:bg-selected -ml-1.5 inline-flex cursor-pointer items-center gap-1.5 rounded px-1.5 text-sm leading-6 font-semibold outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)];
+  color: var(--callout-color);
+}
+
+.markdown-editor .ProseMirror .markdown-callout-body > :last-child {
+  @apply mb-0;
+}
+
+/* A toggle's triangle hangs in the gutter beside its summary, and turns down while the body shows. */
+.markdown-editor .ProseMirror .markdown-toggle {
+  @apply relative my-2 pl-6;
+}
+
+.markdown-editor .ProseMirror .markdown-toggle-button {
+  @apply icon-button absolute top-0.5 left-0 size-5 rounded;
+}
+
+.markdown-editor .ProseMirror .markdown-toggle-button > * {
+  @apply transition-transform duration-100;
+}
+
+.markdown-editor .ProseMirror .markdown-toggle[data-shown] > .markdown-toggle-button > * {
+  @apply rotate-90;
+}
+
+.markdown-editor .ProseMirror .markdown-toggle-summary {
+  @apply text-text-strong mb-1 font-medium;
+}
+
+.markdown-editor
+  .ProseMirror
+  .markdown-toggle:not([data-shown])
+  > .markdown-toggle-content
+  > :not(.markdown-toggle-summary) {
+  @apply hidden;
+}
+
+/* Math renders where it is written; clicking it opens its TeX in a field in place. */
+.markdown-editor .ProseMirror .markdown-math {
+  @apply cursor-pointer rounded-sm;
+}
+
+.markdown-editor .ProseMirror .markdown-math[data-display="block"] {
+  @apply mb-3.5 block min-h-7 overflow-x-auto text-center;
+}
+
+.markdown-editor .ProseMirror .markdown-math:hover,
+.markdown-editor .ProseMirror .markdown-math.ProseMirror-selectednode {
+  @apply bg-hover;
+}
+
+.markdown-editor .ProseMirror .markdown-math[data-error] {
+  @apply text-destructive font-mono text-[13.5px];
+}
+
+.markdown-editor .ProseMirror .markdown-math-field {
+  @apply bg-surface border-line text-text rounded border px-1 font-mono text-[13.5px] outline-none focus:ring-1 focus:ring-[var(--focus-ring)];
+}
+
+.markdown-editor .ProseMirror textarea.markdown-math-field {
+  @apply block w-full resize-y text-left;
+}
+
+/* A footnote reference is its number, raised; its definitions follow a hairline at the end. */
+.markdown-editor .ProseMirror .markdown-footnote-ref {
+  @apply text-text-strong cursor-pointer px-px text-[11px] font-semibold;
+}
+
+.markdown-editor .ProseMirror dl[data-type="footnote_definition"] {
+  @apply text-text-muted mb-1.5 flex gap-2 text-sm;
+}
+
+.markdown-editor .ProseMirror :not(dl[data-type="footnote_definition"]) + dl[data-type="footnote_definition"] {
+  @apply border-line mt-8 border-t pt-4;
+}
+
+.markdown-editor .ProseMirror dl[data-type="footnote_definition"] > dt {
+  @apply text-text-faint flex-none font-mono text-xs leading-[1.65];
+}
+
+.markdown-editor .ProseMirror dl[data-type="footnote_definition"] > dd {
+  @apply m-0 min-w-0 flex-1;
+}
+
+.markdown-editor .ProseMirror dl[data-type="footnote_definition"] > dd > p {
+  @apply mb-0;
+}
+
+/* A code block's language picker and Copy button sit at its top right, over the code's corner. */
+.markdown-editor .ProseMirror .markdown-code {
+  @apply relative;
+}
+
+.markdown-editor .ProseMirror .markdown-code-tools {
+  @apply absolute top-1.5 right-1.5 z-10 flex items-center gap-1 opacity-0 transition-opacity duration-100;
+}
+
+.markdown-editor .ProseMirror .markdown-code:is(:hover, :focus-within) > .markdown-code-tools {
+  @apply opacity-100;
+}
+
+.markdown-editor .ProseMirror .markdown-code-language {
+  @apply max-w-40;
+}
+
+.markdown-editor .ProseMirror .markdown-code-copy {
+  @apply icon-button size-6 text-sm;
+}
+
+/* Highlighting takes its colours from the theme's palette, so every theme colours code its own way. */
+.markdown-editor .ProseMirror pre :is(.tok-keyword, .tok-operatorKeyword, .tok-modifier) {
+  color: var(--color-accent-strong);
+}
+
+.markdown-editor .ProseMirror pre :is(.tok-string, .tok-string2, .tok-regexp, .tok-character) {
+  color: var(--color-success-strong);
+}
+
+.markdown-editor .ProseMirror pre :is(.tok-number, .tok-bool, .tok-atom, .tok-literal) {
+  color: var(--color-warning-strong);
+}
+
+.markdown-editor .ProseMirror pre :is(.tok-typeName, .tok-className, .tok-namespace, .tok-tagName) {
+  color: var(--color-info-strong);
+}
+
+.markdown-editor
+  .ProseMirror
+  pre
+  :is(.tok-function, .tok-macroName, .tok-attributeName, .tok-propertyName.tok-definition) {
+  color: var(--color-primary-strong);
+}
+
+.markdown-editor .ProseMirror pre :is(.tok-comment, .tok-meta, .tok-punctuation) {
+  @apply text-text-muted;
+}
+
+.markdown-editor .ProseMirror pre .tok-comment {
+  @apply italic;
+}
+
+.markdown-editor .ProseMirror pre :is(.tok-invalid, .tok-deleted) {
+  color: var(--color-destructive);
+}
+
+.markdown-editor .ProseMirror pre .tok-heading {
+  @apply font-semibold;
+}
+
+.markdown-editor .ProseMirror pre .tok-emphasis {
+  @apply italic;
+}
+
+.markdown-editor .ProseMirror pre .tok-strong {
+  @apply font-semibold;
+}
+
 /* Tables take a control's corner, as the tabs above them do, rather than the package's larger
    surface corner, which read rounder than everything else in the frame. */
 .markdown-editor .ProseMirror table {

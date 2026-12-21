@@ -1,14 +1,13 @@
 import { defaultValueCtx, Editor, editorViewCtx, editorViewOptionsCtx, nodeViewCtx, rootCtx } from "@milkdown/core";
 import { history } from "@milkdown/plugin-history";
 import { listener, listenerCtx } from "@milkdown/plugin-listener";
-import { commonmark } from "@milkdown/preset-commonmark";
-import { gfm } from "@milkdown/preset-gfm";
 import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { splitFrontMatter } from "../../domain/search/front-matter";
 import { t, useLocale } from "../../i18n";
 import type { DomMatch, RenderedTextEditor } from "./dom-find";
 import { FrontMatterProperties } from "./front-matter-properties";
+import { blockPlugins, blockViews, markdownSyntax, relabel } from "./markdown-blocks";
 
 interface MarkdownEditorProps {
   /** Markdown content used to seed the editor when it mounts. */
@@ -34,6 +33,8 @@ interface MarkdownEditorProps {
   propertiesShownAsText?: Set<string>;
   /** Set to the editor once it has rendered the document, so the find bar can replace text in it. */
   textEditorRef?: RefObject<RenderedTextEditor | null>;
+  /** Copies text, such as a code block's, reporting whether it was copied. Without it, code blocks offer no Copy. */
+  copyText?: (text: string) => Promise<boolean>;
 }
 
 /*
@@ -337,6 +338,7 @@ export function MarkdownEditor({
   onEditRaw,
   propertiesShownAsText,
   textEditorRef,
+  copyText,
 }: MarkdownEditorProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const onChangeRef = useRef(onChange);
@@ -345,6 +347,8 @@ export function MarkdownEditor({
   onReadyRef.current = onReady;
   const loadImageRef = useRef(loadImage);
   loadImageRef.current = loadImage;
+  const copyTextRef = useRef(copyText);
+  copyTextRef.current = copyText;
   // The editor is seeded once, on mount, so the effect below reads the content from the first render.
   // The commonmark parser would read front matter as a rule and a heading, and write it back as
   // them, so the editor gets only the text after it, and every change is joined to it unchanged.
@@ -378,14 +382,19 @@ export function MarkdownEditor({
         // over its own node views, so it would replace them.
         const listItemView: NodeViewEntry = ["list_item", createListItemView];
         const imageView: NodeViewEntry = ["image", (node) => createImageView(node, imageLoader)];
-        ctx.update(nodeViewCtx, (views) => [...views, listItemView, imageView]);
+        ctx.update(nodeViewCtx, (views) => [
+          ...views,
+          listItemView,
+          imageView,
+          ...blockViews(() => copyTextRef.current),
+        ]);
         ctx.get(listenerCtx).markdownUpdated((_ctx, markdown) => {
           bodyRef.current = markdown;
           onChangeRef.current(frontMatterRef.current + markdown);
         });
       })
-      .use(commonmark)
-      .use(gfm)
+      .use(markdownSyntax)
+      .use(blockPlugins)
       .use(history)
       .use(listener);
 
@@ -444,6 +453,7 @@ export function MarkdownEditor({
     for (const placeholder of root.querySelectorAll<HTMLElement>(".markdown-image-placeholder")) {
       labelImagePlaceholder(placeholder);
     }
+    relabel(root);
   }, [locale]);
 
   return (
