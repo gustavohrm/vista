@@ -775,6 +775,9 @@ const en = {
     linkText: "Text",
     linkDestination: "Destination",
     imagePath: "Image Path",
+    imagePopover: "Image",
+    altText: "Alt Text",
+    removeImage: "Remove Image",
     outline: "Outline",
   },
   csv: {

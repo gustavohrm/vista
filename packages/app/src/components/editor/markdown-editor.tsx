@@ -1,6 +1,7 @@
 import { defaultValueCtx, Editor, editorViewCtx, editorViewOptionsCtx, nodeViewCtx, rootCtx } from "@milkdown/core";
 import { history } from "@milkdown/plugin-history";
 import { listener, listenerCtx } from "@milkdown/plugin-listener";
+import { NodeSelection } from "@milkdown/prose/state";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 
 import { splitFrontMatter } from "../../domain/search/front-matter";
@@ -222,10 +223,24 @@ function createImageLoader(getLoad: () => MarkdownEditorProps["loadImage"]): Ima
  * webview. The node's attributes, and so the Markdown, stay as written. An image that cannot be
  * shown becomes a placeholder naming it.
  */
-function createImageView(initialNode: ProseNode, loader: ImageLoader): ProseNodeView {
+function createImageView(
+  initialNode: ProseNode,
+  { view, getPos, loader }: { view: ProseEditorView; getPos: ProseGetPos; loader: ImageLoader },
+): ProseNodeView {
   let node = initialNode;
   const dom = document.createElement("span");
   dom.className = "markdown-image";
+  // A press selects the image, which shows its popover; the editor would find the image from the
+  // layout, and could start a drag or a text selection instead.
+  dom.addEventListener("mousedown", (event) => {
+    const position = getPos();
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || position === undefined) {
+      return;
+    }
+    event.preventDefault();
+    view.focus();
+    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, position)));
+  });
 
   const showPlaceholder = (current: ProseNode) => {
     const placeholder = document.createElement("span");
@@ -286,6 +301,7 @@ function createImageView(initialNode: ProseNode, loader: ImageLoader): ProseNode
       return true;
     },
     ignoreMutation: () => true,
+    stopEvent: (event) => event.type === "mousedown",
   };
 }
 
@@ -414,7 +430,10 @@ export function MarkdownEditor({
         // Appended, not passed as `nodeViews` in editorViewOptionsCtx: core spreads that option
         // over its own node views, so it would replace them.
         const listItemView: NodeViewEntry = ["list_item", createListItemView];
-        const imageView: NodeViewEntry = ["image", (node) => createImageView(node, imageLoader)];
+        const imageView: NodeViewEntry = [
+          "image",
+          (node, view, getPos) => createImageView(node, { view, getPos, loader: imageLoader }),
+        ];
         ctx.update(nodeViewCtx, (views) => [
           ...views,
           listItemView,

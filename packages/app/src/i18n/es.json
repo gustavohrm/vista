@@ -771,6 +771,9 @@
     "linkText": "Texto",
     "linkDestination": "Destino",
     "imagePath": "Ruta de la imagen",
+    "imagePopover": "Imagen",
+    "altText": "Texto alternativo",
+    "removeImage": "Quitar imagen",
     "outline": "Esquema"
   },
   "csv": {
