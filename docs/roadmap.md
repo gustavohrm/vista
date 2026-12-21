@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-last_updated: 2026-12-07
+last_updated: 2026-12-21
 scope: Repo-wide direction for Vista, limited to work stated in the repository's docs and READMEs or set by the owner for a release.
 ---
 
@@ -15,6 +15,7 @@ Durable direction for Vista: the current focus, what is planned, what is possibl
 Release 0.0.5. This is what the release tracks today, not a closed list: work can be added to it before it ships. Source: the owner's direction for 0.0.5.
 
 - **A finished landing page and docs.** `/` and `/docs/` move from a working first version to pages ready for anyone to use, in all three languages, tracked in [issue #136](https://github.com/gustavohrm/vista/issues/136).
+- **A spreadsheet-grade CSV table.** The table view works as a spreadsheet does, with keyboard navigation, range selection, pasting from other tables, inserting, deleting, moving, sorting, and filtering rows and columns, alignment, widths, wrapping, a fill handle, undo, and much larger files, while the file stays plain CSV. Source: `docs/specs/csv-table.md`.
 - **Graph view and backlinks.** The rail's **Graph** button, shown disabled with `Coming soon` today, opens a graph of the workspace, and a note shows the notes that link to it. Designed after the file foundations, since which files become nodes and links depends on them; the design is not written yet. Tracked in [issue #141](https://github.com/gustavohrm/vista/issues/141). Sources: `docs/specs/workspaces.md`, "Shell layout"; `README.md`.
 
 ## Planned
