@@ -238,6 +238,13 @@
     }
   },
   "app": {
+    "images": {
+      "notImage": "\"{name}\" não é uma imagem. Só imagens PNG, JPEG, GIF, WebP e SVG podem ser adicionadas a uma nota.",
+      "tooLarge": "\"{name}\" passa do limite de {limit, number} MB, então não foi adicionada. Você pode aumentar o limite nas Configurações.",
+      "readOnly": "\"{note}\" é somente leitura, então não é possível adicionar imagens a ela.",
+      "fallback": "Não é possível adicionar imagens às notas desta pasta, porque este navegador a abriu em um modo que não cria arquivos.",
+      "notOnDisk": "\"{note}\" não está salva na pasta, então a imagem não tem onde ficar. Salve a nota primeiro."
+    },
     "files": {
       "changedMany": "{count, number} arquivos abertos foram alterados no disco. Ao salvá-los, o Vista vai perguntar antes de substituir as outras versões.",
       "changedOnDisk": {
@@ -924,7 +931,8 @@
       "delete": "Não foi possível excluir \"{name}\".",
       "reveal": "Não foi possível mostrar {name} no gerenciador de arquivos.",
       "openLink": "Não foi possível abrir o link.",
-      "copy": "Não foi possível copiar para a área de transferência."
+      "copy": "Não foi possível copiar para a área de transferência.",
+      "addImage": "Não foi possível adicionar \"{name}\"."
     },
     "reasons": {
       "permissionDenied": "O Vista não tem permissão para usar esta pasta. Abra a pasta novamente e permita o acesso quando for solicitado.",

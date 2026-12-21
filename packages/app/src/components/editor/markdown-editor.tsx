@@ -9,6 +9,7 @@ import { t, useLocale } from "../../i18n";
 import type { DomMatch, RenderedTextEditor } from "./dom-find";
 import { FrontMatterProperties } from "./front-matter-properties";
 import { blockPlugins, blockViews, markdownSyntax, relabel } from "./markdown-blocks";
+import { clipboardPlugins, type AddImage } from "./markdown-clipboard";
 import { runFormatAction } from "./markdown-menus/actions";
 import {
   createChromeController,
@@ -46,6 +47,11 @@ interface MarkdownEditorProps {
   textEditorRef?: RefObject<RenderedTextEditor | null>;
   /** Copies text, such as a code block's, reporting whether it was copied. Without it, code blocks offer no Copy. */
   copyText?: (text: string) => Promise<boolean>;
+  /**
+   * Saves an image file pasted or dropped into the note, returning the source to insert it with, or
+   * null when it isn't added, having said why. Without it, files paste and drop as the browser would.
+   */
+  onAddImage?: AddImage;
   /** The note's workspace-relative path, which a relative link resolves from. */
   documentPath?: string;
   /**
@@ -378,6 +384,7 @@ export function MarkdownEditor({
   propertiesShownAsText,
   textEditorRef,
   copyText,
+  onAddImage,
   documentPath,
   onOpenLink,
   pendingHeading,
@@ -398,6 +405,8 @@ export function MarkdownEditor({
   loadImageRef.current = loadImage;
   const copyTextRef = useRef(copyText);
   copyTextRef.current = copyText;
+  const onAddImageRef = useRef(onAddImage);
+  onAddImageRef.current = onAddImage;
   // The editor is seeded once, on mount, so the effect below reads the content from the first render.
   // The commonmark parser would read front matter as a rule and a heading, and write it back as
   // them, so the editor gets only the text after it, and every change is joined to it unchanged.
@@ -448,6 +457,7 @@ export function MarkdownEditor({
       // First, so the slash menu's keys come before the editor's own, as Enter choosing an item rather than splitting the line.
       .use(menuPlugins({ onUpdate: store.set, ui: controller, slashMenuId }))
       .use(markdownSyntax)
+      .use(clipboardPlugins(() => onAddImageRef.current))
       .use(blockPlugins)
       .use(history)
       .use(listener);

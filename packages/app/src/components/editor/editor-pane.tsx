@@ -56,6 +56,8 @@ interface EditorPaneProps {
   onEditRaw?: () => void;
   /** Copies text, such as a code block's; see `MarkdownEditor`. */
   copyText?: (text: string) => Promise<boolean>;
+  /** Saves an image file pasted or dropped into a note; see `MarkdownEditor`. */
+  onAddImage?: (file: File) => Promise<string | null>;
   /** The properties each open tab shows as their text, by tab key, kept by the owner of the tabs; see `MarkdownEditor`. */
   propertiesShownAsText?: Map<string, Set<string>>;
   /** Shown in place of an editor while no tab is open. */
@@ -84,6 +86,7 @@ export function EditorPane({
   showFrontMatter,
   onEditRaw,
   copyText,
+  onAddImage,
   propertiesShownAsText,
   emptyState,
 }: EditorPaneProps) {
@@ -184,6 +187,7 @@ export function EditorPane({
                 showFrontMatter={showFrontMatter}
                 onEditRaw={onEditRaw}
                 copyText={copyText}
+                onAddImage={onAddImage}
                 propertiesShownAsText={shownAsTextOf(propertiesShownAsText, doc.key)}
                 textEditorRef={renderedEditorRef}
                 documentPath={doc.path}
