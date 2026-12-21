@@ -122,6 +122,9 @@ const COLUMN_DRAG_OPTIONS = { axis: "x", itemAttribute: "data-column-key" } as c
 const HEADER_CONTROLS_PX = 28;
 /** How far a press may move, in pixels, and still be a click that opens a row's menu. */
 const CLICK_SLOP_PX = 4;
+/** How long a finger rests before the right-click menu opens, and how far it may move meanwhile, in pixels. */
+const LONG_PRESS_MS = 500;
+const LONG_PRESS_SLOP_PX = 10;
 
 /** What the status bar shows about the table: the rows a filter leaves, and the selection's figures. */
 export interface TableStatus {
@@ -349,6 +352,7 @@ export function CsvTableEditor({
   const scrollFrameRef = useRef(0);
   const handleScroll = () => {
     tooltip.hide();
+    cancelLongPress();
     if (scrollFrameRef.current) {
       return;
     }
@@ -1036,9 +1040,18 @@ export function CsvTableEditor({
     }
     event.preventDefault();
     event.stopPropagation();
+    // A long press opened the menu already; where the browser also fires contextmenu, it opens no second one.
+    if (longPressedRef.current) {
+      return;
+    }
+    cancelLongPress();
+    openMenuAt(element, { x: event.clientX, y: event.clientY });
+  };
+
+  /** Opens the menu a right click or a long press on `element` opens: its row's, or the selection's. */
+  const openMenuAt = (element: HTMLElement, at: { x: number; y: number }) => {
     commitEdit();
     tooltip.hide();
-    const at = { x: event.clientX, y: event.clientY };
     const handle = element.closest<HTMLElement>("[data-row-handle]");
     if (handle) {
       const row = Number(handle.closest<HTMLElement>("[data-row]")?.dataset.row);
@@ -1373,6 +1386,46 @@ export function CsvTableEditor({
   const pointerDragRef = useRef<"cells" | "columns" | null>(null);
   // Where a press on a row's number started, to tell a click, which opens its menu, from a drag.
   const pressRef = useRef<{ x: number; y: number; isPlain: boolean } | null>(null);
+
+  // A finger resting on the grid opens the right-click menu, since iOS fires no contextmenu on touch.
+  const longPressRef = useRef<(() => void) | null>(null);
+  const longPressedRef = useRef(false);
+  const cancelLongPress = useCallback(() => {
+    longPressRef.current?.();
+    longPressRef.current = null;
+  }, []);
+  useEffect(() => cancelLongPress, [cancelLongPress]);
+
+  const startLongPress = (event: PointerEvent<HTMLDivElement>) => {
+    cancelLongPress();
+    const element = event.target as HTMLElement;
+    const at = { x: event.clientX, y: event.clientY };
+    const pointerId = event.pointerId;
+    const handleMove = (move: globalThis.PointerEvent) => {
+      if (move.pointerId === pointerId && Math.hypot(move.clientX - at.x, move.clientY - at.y) > LONG_PRESS_SLOP_PX) {
+        cancelLongPress();
+      }
+    };
+    const handleEnd = (end: globalThis.PointerEvent) => {
+      if (end.pointerId === pointerId) {
+        cancelLongPress();
+      }
+    };
+    const timer = window.setTimeout(() => {
+      cancelLongPress();
+      longPressedRef.current = true;
+      openMenuAt(element, at);
+    }, LONG_PRESS_MS);
+    window.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleEnd);
+    window.addEventListener("pointercancel", handleEnd);
+    longPressRef.current = () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleEnd);
+      window.removeEventListener("pointercancel", handleEnd);
+    };
+  };
   useEffect(() => {
     const end = () => {
       pointerDragRef.current = null;
@@ -1387,12 +1440,16 @@ export function CsvTableEditor({
 
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     tooltip.hide();
+    longPressedRef.current = false;
     const element = event.target as HTMLElement;
     if (event.button !== 0 || element.closest("textarea")) {
       return;
     }
     const isAdding = event.ctrlKey || event.metaKey;
     pressRef.current = { x: event.clientX, y: event.clientY, isPlain: !event.shiftKey && !isAdding };
+    if (event.pointerType === "touch") {
+      startLongPress(event);
+    }
     if (element.closest("[data-fill-handle]")) {
       event.preventDefault();
       commitEdit();
@@ -1472,6 +1529,11 @@ export function CsvTableEditor({
         Math.abs(event.clientX - press.x) < CLICK_SLOP_PX &&
         Math.abs(event.clientY - press.y) < CLICK_SLOP_PX);
     pressRef.current = null;
+    // The click a long press ends with, where the browser fires one, is not a tap.
+    if (longPressedRef.current) {
+      longPressedRef.current = false;
+      return;
+    }
     const menuButton = element.closest<HTMLElement>("[data-column-menu]");
     if (menuButton) {
       const column = Number(menuButton.closest<HTMLElement>("[data-column-key]")?.dataset.columnKey);
@@ -1749,7 +1811,7 @@ export function CsvTableEditor({
               }
             }}
             onContextMenu={handleContextMenu}
-            className="csv-grid border-line absolute top-0 left-0 rounded-md border-t border-l text-[13px] outline-none select-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]"
+            className="csv-grid border-line absolute top-0 left-0 rounded-md border-t border-l text-[13px] outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]"
             style={{ width: gridWidth, height: gridHeight }}
           >
             <GridRow {...rowProps(0)} touchedColumns={touchedColumns} filteredColumns={filteredColumns} />

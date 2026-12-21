@@ -1,6 +1,8 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import type { CDPSession, Locator } from "@playwright/test";
+
 import { expect, test, type Page } from "./test";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -133,5 +135,46 @@ test.describe("CSV table", () => {
     await page.mouse.move(role!.x + role!.width / 2 + 8, y, { steps: 8 });
     await page.mouse.up();
     await expect.poll(() => firstColumn(page)).toEqual(["Engineer", "Admiral", "Maintainer"]);
+  });
+});
+
+/** Presses a finger at a point, moves it through `path`, and lifts it, as real touch input through the DevTools protocol. */
+async function touchDrag(
+  session: CDPSession,
+  from: { x: number; y: number },
+  path: readonly { x: number; y: number }[],
+  restMs = 0,
+) {
+  await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
+  if (restMs > 0) {
+    await new Promise((resolve) => setTimeout(resolve, restMs));
+  }
+  for (const point of path) {
+    // oxlint-disable-next-line no-await-in-loop -- a finger moves through the points one after another
+    await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
+  }
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
+async function centerOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  expect(box).toBeTruthy();
+  return { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
+}
+
+test.describe("CSV table on a touch screen", () => {
+  // A tablet, wide enough that the explorer sits beside the table rather than over it.
+  test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true });
+
+  test("opens the right-click menu once on a long press", async ({ page }) => {
+    await openTable(page);
+    const session = await page.context().newCDPSession(page);
+    const linus = page.getByRole("gridcell", { name: "Linus" });
+
+    await touchDrag(session, await centerOf(linus), [], 900);
+
+    await expect(page.getByRole("menu")).toHaveCount(1);
+    await expect(page.getByRole("menuitem", { name: "Insert Row Above" })).toBeVisible();
+    await expect(linus).toHaveAttribute("data-active");
   });
 });
