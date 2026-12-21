@@ -349,6 +349,34 @@
       "inFiles": "Buscar en archivos",
       "replaceInFiles": "Reemplazar en archivos"
     },
+    "format": {
+      "text": "Texto",
+      "heading1": "Título 1",
+      "heading2": "Título 2",
+      "heading3": "Título 3",
+      "bulletList": "Lista con viñetas",
+      "orderedList": "Lista numerada",
+      "taskList": "Lista de tareas",
+      "quote": "Cita",
+      "callout": "Destacado",
+      "toggle": "Sección plegable",
+      "codeBlock": "Bloque de código",
+      "mathBlock": "Bloque de fórmula",
+      "table": "Tabla",
+      "image": "Imagen",
+      "divider": "Divisor",
+      "footnote": "Nota al pie",
+      "duplicate": "Duplicar",
+      "moveUp": "Mover arriba",
+      "moveDown": "Mover abajo",
+      "delete": "Eliminar",
+      "bold": "Negrita",
+      "italic": "Cursiva",
+      "strikethrough": "Tachado",
+      "inlineCode": "Código en línea",
+      "inlineMath": "Fórmula en línea",
+      "link": "Enlace"
+    },
     "goto": {
       "file": "Ir al archivo",
       "line": "Ir a la línea"
@@ -730,7 +758,20 @@
     "language": "Lenguaje",
     "plainText": "Texto sin formato",
     "copyCode": "Copiar código",
-    "copied": "Copiado"
+    "copied": "Copiado",
+    "addBlock": "Añadir bloque",
+    "blockOptions": "Opciones del bloque",
+    "insertBlock": "Insertar bloque",
+    "turnInto": "Convertir en",
+    "formatBar": "Formato",
+    "openLink": "Abrir",
+    "editLink": "Editar",
+    "removeLink": "Quitar enlace",
+    "linkFields": "Editar enlace",
+    "linkText": "Texto",
+    "linkDestination": "Destino",
+    "imagePath": "Ruta de la imagen",
+    "outline": "Esquema"
   },
   "csv": {
     "row": "Fila",
@@ -827,6 +868,7 @@
       "edit": "Editar",
       "selection": "Selección",
       "view": "Ver",
+      "format": "Formato",
       "go": "Ir",
       "settings": "Configuración"
     }
