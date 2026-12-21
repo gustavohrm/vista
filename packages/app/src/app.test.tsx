@@ -4676,6 +4676,7 @@ describe("App", () => {
         "Tabs",
         "Edit",
         "Selection",
+        "Table",
         "View",
         "Go",
         "Settings",
