@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { MarkdownEditor } from "./markdown-editor";
 import { findRichTextEditor } from "./markdown-menus/registry";
@@ -426,7 +426,26 @@ describe("the rich view's menus", () => {
   });
 
   describe("the outline", () => {
+    /** Makes the note's view report the given heights, as a laid-out page would. */
+    function viewHeights(content: number, view: number) {
+      const scrollHeight = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return this.classList.contains("markdown-editor") ? content : 0;
+      });
+      const clientHeight = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return this.classList.contains("markdown-editor") ? view : 0;
+      });
+      onTestFinished(() => {
+        scrollHeight.mockRestore();
+        clientHeight.mockRestore();
+      });
+    }
+
     it("lists a note's headings, indented by level, and scrolls to the one clicked", async () => {
+      viewHeights(2000, 600);
       const scrollIntoView = vi.fn();
       Element.prototype.scrollIntoView = scrollIntoView;
       const { user } = await renderEditor("# Plan\n\nText\n\n## Steps\n\nMore");
@@ -441,7 +460,15 @@ describe("the rich view's menus", () => {
     });
 
     it("is absent with fewer than two headings", async () => {
+      viewHeights(2000, 600);
       await renderEditor("# Plan\n\nText");
+
+      expect(screen.queryByRole("navigation", { name: "Outline" })).not.toBeInTheDocument();
+    });
+
+    it("is absent from a note that fits in its view, which has nowhere to go", async () => {
+      viewHeights(400, 600);
+      await renderEditor("# Plan\n\nText\n\n## Steps\n\nMore");
 
       expect(screen.queryByRole("navigation", { name: "Outline" })).not.toBeInTheDocument();
     });

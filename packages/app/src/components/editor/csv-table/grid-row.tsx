@@ -91,6 +91,10 @@ interface GridRowProps {
   isSliding?: boolean;
   /** A column drag in progress, which moves the cells of the columns it passes. */
   columnDrag?: ColumnDrag | null;
+  /** The table's last column, whose cells round the table's right corners. */
+  lastColumn: number;
+  /** Whether this is the table's last row shown, whose cells round its bottom corners. */
+  isLastRow: boolean;
 }
 
 const ALIGN_CLASSES = { left: "text-left", center: "text-center", right: "text-right" } as const;
@@ -125,6 +129,8 @@ export const GridRow = memo(function GridRow({
   offset,
   isSliding = false,
   columnDrag,
+  lastColumn,
+  isLastRow,
 }: GridRowProps) {
   const isHeader = row === 0;
   const cells = columns.map((column) => {
@@ -155,8 +161,8 @@ export const GridRow = memo(function GridRow({
           transform: columnOffset ? `translateX(${columnOffset}px)` : undefined,
         }}
         className={`border-line absolute top-0 h-full border-r border-b ease-(--ease-move) motion-reduce:transition-none ${
-          isHeader ? "group/header text-text-strong bg-frame font-semibold" : ""
-        } ${isHeader && touchedColumns?.has(column) ? "csv-touched" : ""} ${
+          isHeader ? "group/header text-text-strong bg-frame border-t font-semibold" : ""
+        } ${column === lastColumn && isHeader ? "rounded-tr-md" : ""} ${column === lastColumn && isLastRow ? "rounded-br-md" : ""} ${isHeader && touchedColumns?.has(column) ? "csv-touched" : ""} ${
           columnDrag && (!isColumnDragged || columnDrag.isSettling) ? "transition-transform duration-150" : ""
         } ${isColumnDragged ? "z-[2]" : ""}`}
       >
@@ -198,7 +204,9 @@ export const GridRow = memo(function GridRow({
           role="columnheader"
           aria-colindex={1}
           aria-label={t("csv.row")}
-          className="bg-frame border-line sticky left-0 z-10 h-full border-r border-b"
+          className={`bg-frame border-line sticky left-0 z-10 h-full rounded-tl-md border-t border-r border-b border-l ${
+            isLastRow ? "rounded-bl-md" : ""
+          }`}
           style={{ width: ROW_NUMBER_WIDTH_PX }}
         />
         {cells}
@@ -228,7 +236,9 @@ export const GridRow = memo(function GridRow({
       <div
         role="rowheader"
         aria-colindex={1}
-        className={`bg-frame border-line sticky left-0 z-[5] h-full border-r border-b ${isTouched ? "csv-touched" : ""}`}
+        className={`bg-frame border-line sticky left-0 z-[5] h-full border-r border-b border-l ${
+          isLastRow ? "rounded-bl-md" : ""
+        } ${isTouched ? "csv-touched" : ""}`}
         style={{ width: ROW_NUMBER_WIDTH_PX }}
       >
         <button
@@ -260,7 +270,7 @@ export const GridRow = memo(function GridRow({
   );
 });
 
-/** A column header's grip, filter icon, menu chevron, and resizing edge. */
+/** A column header's move handle, filter icon, menu chevron, and resizing edge. */
 function HeaderControls({
   column,
   name,
@@ -275,17 +285,16 @@ function HeaderControls({
   const label = name || t("csv.column", { column: column + 1 });
   return (
     <>
+      {/* The header itself moves the column: a press on it is taken by the grid, which starts the drag.
+          This handle is where the keyboard reaches it, outlining the whole header. */}
       {canDrag && (
         <button
           type="button"
           tabIndex={-1}
           data-column-handle
           aria-label={t("csv.moveColumn", { column: label })}
-          title={t("csv.moveColumnHint")}
-          className="text-text-faint hover:text-text-muted invisible absolute top-0 left-0 grid h-8 w-3.5 cursor-grab place-items-center text-xs outline-none group-hover/header:visible focus-visible:visible focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-inset active:cursor-grabbing"
-        >
-          <i className="ic-grip-vertical" aria-hidden="true" />
-        </button>
+          className="pointer-events-none absolute inset-0 rounded-[inherit] outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-inset"
+        />
       )}
       <span className="absolute top-1 right-1 flex items-center">
         {isFiltered && (

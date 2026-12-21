@@ -457,6 +457,14 @@ a.settings-surface:hover {
   color: var(--color-text);
 }
 
+/* The rich views' floating surfaces, the Markdown popovers and the table's filter panel, sit flat
+   with only their hairline edge, as the app's menus do: they open beside what they change, and a
+   shadow made them read as a layer apart from the page. */
+.card.floating.flat {
+  --ui-surface-shadow: none;
+  box-shadow: none;
+}
+
 /* Menus keep the edge and drop the shadow. The menu itself takes focus while no item has it, as when
    opened with the pointer, and its items show focus with their fill, so the menu draws no focus ring:
    neither the global outline nor the card's inset ring, which is drawn in its box-shadow. */
@@ -1077,9 +1085,10 @@ body,
   transition: transform 150ms ease;
 }
 
-/* The outline sits in the margin right of the 700px column, from the lg breakpoint up, and only where
-   that margin fits it: a dash per heading, indented by its level, that widens into the headings'
-   names under the pointer or focus. */
+/* The outline sits at the view's right edge, in the margin beside the 700px column, from the lg
+   breakpoint up and only where that margin fits it: a dash per heading, shorter for each deeper
+   level, that opens into the headings' names under the pointer or focus. Open, it lies flat on the
+   page's ground with a hairline edge and no shadow, as the app's menus do. */
 .markdown-outline-anchor {
   display: none;
 }
@@ -1093,26 +1102,29 @@ body,
 }
 
 .markdown-outline {
-  @apply text-text-muted absolute top-0 left-[calc(100%+2rem)] max-h-[70vh] overflow-y-auto rounded-lg border border-transparent p-1.5 text-[13px] leading-5;
-  max-width: calc((100cqw - 700px) / 2 - 1rem);
+  @apply text-text-muted absolute top-14 -right-9 max-h-[70vh] overflow-y-auto rounded-lg border border-transparent p-1 text-[13px] leading-5;
 }
 
 .markdown-outline:is(:hover, :focus-within) {
-  @apply border-line w-64 shadow-[var(--shadow-float)];
-  background-color: var(--color-pop);
+  @apply border-line bg-pop w-60;
 }
 
 .markdown-outline-entry {
-  @apply flex w-full cursor-pointer items-center rounded px-1.5 py-1 text-left outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)];
-  padding-left: calc(0.375rem + var(--outline-indent, 0) * 0.5rem);
+  @apply flex w-full cursor-pointer items-center justify-end rounded-md px-2 py-[5px] text-left outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)];
 }
 
 .markdown-outline-dash {
-  @apply bg-line-strong block h-0.5 w-3 flex-none rounded-full;
+  @apply bg-line-strong block h-[3px] flex-none rounded-full transition-colors duration-100;
+  width: calc(1rem - min(var(--outline-indent, 0), 2) * 0.25rem);
 }
 
 .markdown-outline-entry[aria-current] .markdown-outline-dash {
-  @apply bg-text w-4;
+  @apply bg-text;
+}
+
+.markdown-outline:is(:hover, :focus-within) .markdown-outline-entry {
+  @apply justify-start;
+  padding-left: calc(0.5rem + var(--outline-indent, 0) * 0.75rem);
 }
 
 .markdown-outline-label {
@@ -1146,7 +1158,8 @@ body,
 
 /* The CSV table's grid (`components/editor/csv-table-editor.tsx`). Selected cells, and the header
    and row numbers of the lines they touch, take the selected fill over whatever lies under them,
-   so a find match stays visible inside a selection. The active cell is outlined in the accent. */
+   so a find match stays visible inside a selection. The active cell is outlined in the accent while
+   the grid has focus. */
 .csv-grid [aria-selected="true"],
 .csv-grid .csv-touched {
   background-image: linear-gradient(var(--color-selected), var(--color-selected));
@@ -1156,6 +1169,12 @@ body,
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
   z-index: 1;
+}
+
+/* With focus elsewhere, such as in the cell bar, the active cell keeps a quieter outline, so the
+   accent marks where the keys go. */
+.csv-grid:not(:focus-within) [data-active] {
+  outline-color: var(--color-line-strong);
 }
 
 /* A dragged row passes over the others, so its cells are opaque, in the selected fill on the frame. */

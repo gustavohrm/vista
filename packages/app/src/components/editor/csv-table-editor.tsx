@@ -21,6 +21,7 @@ import {
   addColumn,
   addLinesToSelection,
   addRow,
+  cellAlignment,
   cellAt,
   columnLefts,
   columnWidthOf,
@@ -118,6 +119,7 @@ const UNMEASURED_VIEWPORT = { width: 1280, height: 800 } as const;
 const ROW_DRAG_OPTIONS = { axis: "y", itemAttribute: "data-row-key" } as const;
 /** Columns run across it; each header cell carries its column index. */
 const COLUMN_DRAG_OPTIONS = { axis: "x", itemAttribute: "data-column-key" } as const;
+const EDITOR_ALIGN_CLASSES = { left: "text-left", center: "text-center", right: "text-right" } as const;
 /** The room a header's grip and chevron take beside its name, in pixels. */
 const HEADER_CONTROLS_PX = 28;
 /** How far a press may move, in pixels, and still be a click that opens a row's menu. */
@@ -816,6 +818,8 @@ export function CsvTableEditor({
       return { rows: next, selection: selectCell({ row: next.length - 1, column: state.selection.active.column }) };
     });
     reveal({ row: table.read().rows.length - 1, column: table.read().selection.active.column });
+    // Typing goes straight into the new row, as it does in a spreadsheet.
+    focusGrid();
   };
 
   const handleAddColumn = () => {
@@ -824,6 +828,8 @@ export function CsvTableEditor({
       const next = addColumn(state.rows);
       return { rows: next, selection: selectCell({ row: 0, column: next[0]!.length - 1 }) };
     });
+    // Typing names the new column, its header the active cell.
+    focusGrid();
   };
 
   // A filter that hides the active cell's row moves it to the next row shown.
@@ -1578,6 +1584,17 @@ export function CsvTableEditor({
     focusGrid();
     const state = table.read();
     let next: TableSelection;
+    if (cell.row === 0 && !event.shiftKey && !isAdding && !isTouch) {
+      // A plain press on a header selects its column, its name the active cell so typing renames it,
+      // and dragging it moves the column; a selected column keeps the selection, which moves with it.
+      if (!wholeColumns(state.selection, bounds).includes(cell.column)) {
+        table.select(selectColumns({ from: cell.column, to: cell.column }, bounds));
+      } else if (state.selection.active.row !== 0 || state.selection.active.column !== cell.column) {
+        table.select({ ...state.selection, active: cell });
+      }
+      startColumnDrag(String(cell.column), event);
+      return;
+    }
     if (cell.row === 0) {
       // A column's header selects the column, its name the active cell, so typing still renames it.
       const anchor = state.selection.ranges.at(-1)?.anchor.column ?? cell.column;
@@ -1732,6 +1749,10 @@ export function CsvTableEditor({
   }, [statusKey]);
   useEffect(() => () => onStatusChangeRef.current?.(null), []);
 
+  // The cell is edited where its value sits, so a number aligned right stays right while it is typed.
+  const editedAlignment = editedCell
+    ? cellAlignment(look, { cell: editedCell, value: edit?.original ?? "", reading })
+    : "left";
   const cellEditor = edit && editedCell && (
     <textarea
       ref={editorRef}
@@ -1744,7 +1765,7 @@ export function CsvTableEditor({
       }}
       onKeyDown={handleEditorKeyDown}
       onBlur={(event) => handleEditorBlur(event.relatedTarget as Element | null)}
-      className="bg-frame text-text absolute inset-0 z-10 resize-none px-2 py-1.5 text-[13px] leading-5 outline-none"
+      className={`text-text absolute inset-0 z-10 resize-none bg-transparent px-2 py-1.5 text-[13px] leading-5 outline-none ${EDITOR_ALIGN_CLASSES[editedAlignment]}`}
     />
   );
 
@@ -1769,6 +1790,8 @@ export function CsvTableEditor({
       foundKeys,
       currentMatchKey,
       columnDrag,
+      lastColumn: columnCount - 1,
+      isLastRow: index === shownCount - 1,
       ...(editedCell?.row === row ? { editor: cellEditor, editorColumn: editedCell.column } : {}),
     };
   };
@@ -1806,7 +1829,7 @@ export function CsvTableEditor({
         operations.align(align);
         focusGrid();
       }}
-      className="icon-button text-text-muted size-6 text-[15px]"
+      className="icon-button text-text-muted size-7 text-[15px]"
     >
       {icon}
     </button>
@@ -1865,7 +1888,7 @@ export function CsvTableEditor({
                 operations.toggleWrap();
                 focusGrid();
               }}
-              className="icon-button text-text-muted size-6 text-[15px]"
+              className="icon-button text-text-muted size-7 text-[15px]"
             >
               <i className="ic-wrap-text" aria-hidden="true" />
             </button>
@@ -1909,7 +1932,7 @@ export function CsvTableEditor({
               }
             }}
             onContextMenu={handleContextMenu}
-            className="csv-grid border-line absolute top-0 left-0 rounded-md border-t border-l text-[13px] outline-none select-none [-webkit-touch-callout:none] focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]"
+            className="csv-grid absolute top-0 left-0 text-[13px] outline-none select-none [-webkit-touch-callout:none]"
             style={{ width: gridWidth, height: gridHeight }}
           >
             <GridRow {...rowProps(0)} touchedColumns={touchedColumns} filteredColumns={filteredColumns} />

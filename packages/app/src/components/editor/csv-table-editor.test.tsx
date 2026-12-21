@@ -121,14 +121,14 @@ describe("CsvTableEditor keys and selection", () => {
     const { user } = setup("Name,Price\nTea,4\nCake,5\nPie,6\n");
 
     await user.click(cell("Tea"));
-    expect(location()).toBe("Name · 1");
+    expect(location()).toBe("Name, row 1");
     await user.keyboard("{ArrowDown}{Tab}");
-    expect(location()).toBe("Price · 2");
+    expect(location()).toBe("Price, row 2");
     await user.keyboard("{Control>}{ArrowDown}{/Control}");
-    expect(location()).toBe("Price · 3");
+    expect(location()).toBe("Price, row 3");
     await user.keyboard("{Control>}{Home}{/Control}");
 
-    expect(location()).toBe("Name · Header");
+    expect(location()).toBe("Name, header");
     expect(grid()).toHaveAttribute("aria-activedescendant", header("Name").id);
   });
 
@@ -189,7 +189,7 @@ describe("CsvTableEditor editing", () => {
     await user.keyboard("{F2}1{Tab}");
 
     expect(onChange).toHaveBeenLastCalledWith("A,B\nx1,y\n");
-    expect(location()).toBe("B · 1");
+    expect(location()).toBe("B, row 1");
   });
 
   it("adds a line break with Alt+Enter, and shows the first line of a multi-line value", async () => {
@@ -207,7 +207,7 @@ describe("CsvTableEditor editing", () => {
 
     await user.click(cell("x"));
     await user.keyboard("{F6}");
-    const field = screen.getByRole("textbox", { name: "Value of A · 1" });
+    const field = screen.getByRole("textbox", { name: "Value of A, row 1" });
     expect(field).toHaveFocus();
     expect(field).toHaveValue("x");
     await user.keyboard("z{Enter}");
@@ -224,7 +224,7 @@ describe("CsvTableEditor editing", () => {
     await user.click(cell("1"));
     await user.keyboard("{Control>}z{/Control}");
     expect(onChange).toHaveBeenLastCalledWith("A,B\n1,2\n");
-    expect(location()).toBe("B · 1");
+    expect(location()).toBe("B, row 1");
     await user.keyboard("{Control>}y{/Control}");
 
     expect(onChange).toHaveBeenLastCalledWith("A,B\n1,9\n");

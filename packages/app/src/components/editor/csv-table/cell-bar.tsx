@@ -7,7 +7,7 @@ import { insertLineBreak } from "./line-break";
 const MAX_FIELD_LINES = 5;
 
 interface CellBarProps {
-  /** Where the active cell is, such as `Price · 4`. */
+  /** Where the active cell is, such as `Price, row 4`, read to screen readers only. */
   location: string;
   /** The active cell's whole value, or the value being typed. */
   value: string;
@@ -27,7 +27,7 @@ interface CellBarProps {
 }
 
 /**
- * The bar above the table: where the active cell is, and its whole value in a field that grows to
+ * The bar above the table: the active cell's whole value in a field that grows to
  * five lines and then scrolls, where a value too long for its cell is read and edited. `Enter`
  * writes it, `Alt+Enter` adds a line break, `Escape` puts it back, and `Shift+F6` returns to the grid.
  *
@@ -64,12 +64,9 @@ export function CellBar({
   };
 
   return (
-    <div className="flex flex-none items-start gap-2 pr-1.5 pb-1.5 pl-1.5">
-      <span
-        className="text-text-muted h-7.5 w-32 flex-none truncate text-xs leading-7.5"
-        aria-live="polite"
-        data-cell-location
-      >
+    <div className="flex flex-none items-start gap-1.5 px-1.5 pb-1.5">
+      {/* Where the active cell is, for screen readers; the outline, header, and row number show it. */}
+      <span className="sr-only" aria-live="polite" data-cell-location>
         {location}
       </span>
       <textarea
@@ -81,10 +78,10 @@ export function CellBar({
         onChange={(event) => onInput(event.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={(event) => onBlur(event.relatedTarget as Element | null)}
-        className="border-line text-text min-h-7.5 min-w-0 flex-1 resize-none rounded-md border bg-transparent px-2 py-1 text-[13px] leading-5 outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]"
+        className="border-line text-text hover:border-line-strong focus:border-line-strong focus:bg-hover min-h-8 min-w-0 flex-1 resize-none rounded-md border bg-transparent px-2.5 py-[5px] text-[13px] leading-5 transition-colors duration-100 outline-none"
       />
       {/* The alignment and Wrap Text buttons go here, as the CSV table spec's "The cell bar" places them. */}
-      <div data-cell-bar-actions className="flex h-7.5 flex-none items-center gap-0.5">
+      <div data-cell-bar-actions className="flex h-8 flex-none items-center gap-0.5">
         {actions}
       </div>
     </div>

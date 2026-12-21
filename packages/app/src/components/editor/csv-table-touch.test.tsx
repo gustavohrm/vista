@@ -46,10 +46,10 @@ describe("CsvTableEditor on a touch screen", () => {
 
     tap(cell("Ada"));
     expect(cell("Ada")).toHaveAttribute("data-active");
-    expect(screen.queryByRole("textbox", { name: "Name · 1" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Name, row 1" })).toBeNull();
 
     tap(cell("Ada"));
-    expect(screen.getByRole("textbox", { name: "Name · 1" })).toHaveFocus();
+    expect(screen.getByRole("textbox", { name: "Name, row 1" })).toHaveFocus();
   });
 
   it("leaves the selection as it was when the finger drags to scroll", () => {
@@ -79,7 +79,7 @@ describe("CsvTableEditor on a touch screen", () => {
     fireEvent.pointerUp(cell("Bob"), { ...TOUCH, clientX: 10, clientY: 80 });
     fireEvent.click(cell("Bob"), { clientX: 10, clientY: 80 });
     expect(menus()).toHaveLength(1);
-    expect(screen.queryByRole("textbox", { name: "Name · 2" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Name, row 2" })).toBeNull();
   });
 
   it("opens the menu once where the browser's contextmenu comes before the long press", () => {

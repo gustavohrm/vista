@@ -362,7 +362,7 @@ export function TableControls({ view, column }: TableControlsProps) {
   }
 
   const handleClass =
-    "icon-button flex size-full cursor-grab items-center justify-center rounded bg-frame text-[13px] shadow-sm active:cursor-grabbing";
+    "icon-button flex size-full cursor-grab items-center justify-center rounded border border-line bg-frame text-[13px] active:cursor-grabbing";
   const addClass = "icon-button flex size-full items-center justify-center rounded text-[13px]";
   // Each control is placed by a box of its own: the tooltip around it is positioned, so the
   // control can't be placed against the column itself.

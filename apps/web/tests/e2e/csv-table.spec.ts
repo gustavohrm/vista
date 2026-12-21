@@ -111,16 +111,16 @@ test.describe("CSV table", () => {
     await expect(page.getByRole("contentinfo", { name: "Status Bar" })).not.toContainText("of 3 rows");
   });
 
-  test("drags a column by its grip past the next one, and Escape puts it back", async ({ page }) => {
+  test("drags a column by its header past the next one, and Escape puts it back", async ({ page }) => {
     await openTable(page);
-    const name = page.getByRole("columnheader", { name: "Name" });
+    const header = await page.getByRole("columnheader", { name: "Name" }).boundingBox();
     const role = await page.getByRole("columnheader", { name: "Role" }).boundingBox();
-    await name.hover();
-    const grip = await page.getByRole("button", { name: "Move Name" }).boundingBox();
-    expect(grip && role).toBeTruthy();
-    const y = grip!.y + grip!.height / 2;
+    expect(header && role).toBeTruthy();
+    // Pressed left of the menu chevron, on the header's name.
+    const x = header!.x + 24;
+    const y = header!.y + header!.height / 2;
 
-    await page.mouse.move(grip!.x + grip!.width / 2, y);
+    await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(role!.x + role!.width / 2 + 8, y, { steps: 8 });
     await expect(page.locator("[data-column-dragging]").first()).toBeVisible();
@@ -129,8 +129,7 @@ test.describe("CSV table", () => {
     await expect(page.locator("[data-column-dragging]")).toHaveCount(0);
     expect(await firstColumn(page)).toEqual(["Ada", "Grace", "Linus"]);
 
-    await name.hover();
-    await page.mouse.move(grip!.x + grip!.width / 2, y);
+    await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(role!.x + role!.width / 2 + 8, y, { steps: 8 });
     await page.mouse.up();
@@ -180,7 +179,7 @@ test.describe("CSV table on a touch screen", () => {
     // Apart, so the two taps are not a double tap.
     await page.waitForTimeout(600);
     await tap(page, grace);
-    await expect(page.getByRole("grid").getByRole("textbox", { name: "Name · 2" })).toBeFocused();
+    await expect(page.getByRole("grid").getByRole("textbox", { name: "Name, row 2" })).toBeFocused();
   });
 
   test("opens the right-click menu once on a long press", async ({ page }) => {
