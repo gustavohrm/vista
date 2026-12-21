@@ -43,14 +43,15 @@ interface Slot {
  * Touch is left to the browser, which scrolls the list instead.
  *
  * @param listRef - The list, which is also what scrolls. Its items carry `options.itemAttribute`.
- * @param onReorder - Moves an item to an index in the list's order.
+ * @param onReorder - Moves an item to an index in the list's order, given too the key of the item whose
+ *   place it takes, for a list that draws only some of its items, such as the CSV table's rows.
  * @param isReducedMotion - Whether to skip the slide, settling at once.
  * @param options - The list's axis and how its items are marked.
  * @returns The drag in progress, if any, and the handler that starts one from an item's pointer down.
  */
 export function useReorderDrag(
   listRef: RefObject<HTMLElement | null>,
-  onReorder: (key: string, toIndex: number) => void,
+  onReorder: (key: string, toIndex: number, toKey: string) => void,
   isReducedMotion: boolean,
   options: ReorderDragOptions,
 ): { drag: ReorderDrag | null; startDrag: (key: string, event: ReactPointerEvent) => void } {
@@ -234,7 +235,7 @@ export function useReorderDrag(
       const to = target;
       settle(to, () => {
         if (to !== from) {
-          onReorderRef.current(key, to);
+          onReorderRef.current(key, to, slots[to]?.key ?? key);
         }
       });
     };

@@ -45,14 +45,14 @@ function dragTo(clientX: number) {
 }
 
 describe("useReorderDrag", () => {
-  it("moves an item to the place whose centre its edge passed, counting from where it started", () => {
+  it("moves an item to the place whose centre its edge passed, naming the item whose place it takes", () => {
     const right = setup("b");
     dragTo(60);
-    expect(right.onReorder).toHaveBeenLastCalledWith("b", 2);
+    expect(right.onReorder).toHaveBeenLastCalledWith("b", 2, "c");
 
     const left = setup("c");
     dragTo(-60);
-    expect(left.onReorder).toHaveBeenLastCalledWith("c", 1);
+    expect(left.onReorder).toHaveBeenLastCalledWith("c", 1, "b");
   });
 
   it("leaves an item in place when it passes no centre", () => {

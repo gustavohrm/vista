@@ -19,20 +19,26 @@ async function openTable(page: Page) {
   await page.keyboard.press("Control+p");
   await page.keyboard.type("people.csv");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("textbox", { name: "Column 1 name" })).toHaveValue("Name");
+  await expect(page.getByRole("columnheader", { name: "Name" })).toBeVisible();
 }
 
+/** The first column's values, top to bottom, as the grid shows them. */
 function firstColumn(page: Page) {
   return page
-    .locator("tbody tr td:nth-child(2) input")
-    .evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
+    .getByRole("grid")
+    .locator("[role=row][data-row]")
+    .evaluateAll((rows) =>
+      rows
+        .toSorted((a, b) => Number(a.getAttribute("aria-rowindex")) - Number(b.getAttribute("aria-rowindex")))
+        .map((row) => row.querySelector("[aria-colindex='2']")?.textContent ?? ""),
+    );
 }
 
 test.describe("CSV table", () => {
   test("lines the table up with the first tab", async ({ page }) => {
     await openTable(page);
     const tab = page.getByRole("tab", { name: "people.csv" });
-    const table = page.locator(".csv-table table");
+    const table = page.getByRole("grid");
     // Polled, since the shell slides into place as the folder opens.
     await expect
       .poll(async () => {

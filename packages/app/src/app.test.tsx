@@ -569,15 +569,13 @@ describe("App", () => {
     // A CSV file opens in the table.
     expect(screen.getByRole("button", { name: "Table" })).toHaveAttribute("aria-pressed", "true");
     await waitFor(() => {
-      expect(screen.getByRole("textbox", { name: "Column 1 name" })).toHaveValue("Name");
-      expect(screen.getByDisplayValue("Alice")).toBeVisible();
+      expect(screen.getByRole("columnheader", { name: "Name" })).toBeVisible();
+      expect(screen.getByRole("gridcell", { name: "Alice" })).toBeVisible();
     });
 
-    // Edit cell
-    const cellInput = screen.getByDisplayValue("Alice");
-    await user.clear(cellInput);
-    await user.type(cellInput, "Alicia");
-
+    // Typing on the active cell replaces its value, and saving while it is edited writes the value first.
+    await user.click(screen.getByRole("gridcell", { name: "Alice" }));
+    await user.keyboard("Alicia");
     await user.keyboard("{Control>}s{/Control}");
 
     // The file's LF line breaks survive the table's rewrite.
@@ -4545,13 +4543,13 @@ describe("App", () => {
       await openFolderFromWelcome(user);
       await user.click(screen.getByText("data.csv"));
       await user.click(screen.getByRole("button", { name: "Table" }));
-      await screen.findByDisplayValue("Alice");
+      await screen.findByRole("gridcell", { name: "Alice" });
 
       await user.keyboard("{Control>}f{/Control}");
       await user.keyboard("bob");
 
-      expect(screen.getByDisplayValue("Bob")).toHaveAttribute("data-find-match", "current");
-      expect(screen.getByDisplayValue("Alice")).not.toHaveAttribute("data-find-match");
+      expect(screen.getByRole("gridcell", { name: "Bob" })).toHaveAttribute("data-find-match", "current");
+      expect(screen.getByRole("gridcell", { name: "Alice" })).not.toHaveAttribute("data-find-match");
     });
 
     it("replaces text in CSV table cells, header included", async () => {
@@ -4560,7 +4558,7 @@ describe("App", () => {
       await openFolderFromWelcome(user);
       await user.click(screen.getByText("data.csv"));
       await user.click(screen.getByRole("button", { name: "Table" }));
-      await screen.findByDisplayValue("Alice");
+      await screen.findByRole("gridcell", { name: "Alice" });
 
       await user.keyboard("{Control>}h{/Control}");
       await user.keyboard("a");
@@ -4568,12 +4566,12 @@ describe("App", () => {
       await user.type(within(findBar).getByRole("textbox", { name: "Replace" }), "4");
       await user.click(within(findBar).getByRole("button", { name: "Replace (Enter)" }));
 
-      expect(screen.getByDisplayValue("N4me")).toBeInTheDocument();
-      expect(screen.getByDisplayValue("Age")).toHaveAttribute("data-find-match", "current");
+      expect(screen.getByRole("columnheader", { name: "N4me" })).toBeInTheDocument();
+      expect(screen.getByRole("columnheader", { name: "Age" })).toHaveAttribute("data-find-match", "current");
       await user.click(within(findBar).getByRole("button", { name: "Replace all" }));
 
-      expect(screen.getByDisplayValue("4ge")).toBeInTheDocument();
-      expect(screen.getByDisplayValue("4lice")).toBeInTheDocument();
+      expect(screen.getByRole("columnheader", { name: "4ge" })).toBeInTheDocument();
+      expect(screen.getByRole("gridcell", { name: "4lice" })).toBeInTheDocument();
       expect(within(findBar).getByRole("status")).toHaveTextContent("No results");
     });
   });

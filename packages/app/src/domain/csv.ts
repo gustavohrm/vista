@@ -57,11 +57,14 @@ export function serializeCsv(rows: readonly (readonly string[])[], document: Omi
 }
 
 /**
- * The most cells the table shows. It draws one input per cell, so opening it takes about 160 ms per
- * 1,000 cells in Chromium (measured 2026-11-16 with the web build: 1.6 s at 10,000 cells, 7.8 s at
- * 50,000). Past this a file opens in the raw view instead; see the workspaces spec.
+ * The most cells the table shows. The grid draws only the cells in view, so what grows with the file
+ * is reading and parsing it: opening a file of short values took 142 ms at 100,000 cells, 231 ms at
+ * 250,000, 319 ms at 500,000, and 538 ms at 1,000,000, from the click to its first rows drawn, and
+ * scrolled at 60 fps at every size (measured 2026-12-21 with the web build in Chromium on an 8-core
+ * desktop, `pnpm --filter=@vista/web measure`). Past this a file opens in the raw view instead; see the
+ * workspaces spec.
  */
-export const MAX_TABLE_CELLS = 10_000;
+export const MAX_TABLE_CELLS = 1_000_000;
 
 /**
  * Whether the table can show a file: whether it has at most `MAX_TABLE_CELLS` cells, counted as the

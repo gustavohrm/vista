@@ -739,12 +739,14 @@ const en = {
   csv: {
     row: "Row",
     column: "Column {column, number}",
-    columnName: "Column {column, number} name",
     addColumn: "Add column",
     addRow: "Add row",
     moveRow: "Move row {row, number}",
     moveRowHint: "Drag to move the row, or press Shift + Up or Shift + Down",
-    cell: "{column}, row {row, number}",
+    grid: "Table",
+    location: "{column} · {row, number}",
+    headerLocation: "{column} · Header",
+    cellValue: "Value of {location}",
   },
   findBar: {
     region: "Find in file",
