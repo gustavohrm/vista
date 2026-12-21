@@ -6,6 +6,7 @@ packages:
 # hold two versions of one dependency by accident. A new third-party dependency adds its version here.
 catalog:
   "@codemirror/commands": 6.11.2
+  "@codemirror/language-data": 6.5.2
   "@codemirror/language": 6.13.1
   "@codemirror/lint": 6.9.8
   "@codemirror/search": 6.7.3
@@ -25,6 +26,8 @@ catalog:
   "@milkdown/plugin-listener": 7.25.0
   "@milkdown/preset-commonmark": 7.25.0
   "@milkdown/preset-gfm": 7.25.0
+  "@milkdown/prose": 7.25.0
+  "@milkdown/utils": 7.25.0
   "@playwright/test": 1.66.0
   "@replit/codemirror-minimap": 0.5.2
   "@replit/codemirror-vim": 6.4.0
@@ -47,6 +50,7 @@ catalog:
   "@vitejs/plugin-react": 6.3.1
   "@vitest/coverage-v8": ^5.1.2
   jsdom: 31.3.0
+  katex: 0.19.1
   motion: 15.0.1
   oxfmt: ^0.82.0
   oxlint: ^1.97.0
@@ -54,6 +58,7 @@ catalog:
   prettier: ^3.10.3
   react-dom: 19.3.1
   react: 19.3.1
+  remark-math: 6.0.0
   tailwindcss: 4.3.5
   typescript: ^7.0.2
   vite: ^8.4.3
