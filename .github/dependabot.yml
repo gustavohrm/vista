@@ -40,6 +40,12 @@ updates:
     schedule:
       interval: weekly
     labels: ["type:chore"]
+    # `windows` stays on the line Tauri uses, so a window handle from Tauri is the same type in Vista's own Win32
+    # calls (Cargo.toml says why). A newer line fails to compile, as #162's bump to 0.101 did, so it moves with
+    # Tauri, by hand, when Tauri moves.
+    ignore:
+      - dependency-name: windows
+        versions: [">= 0.63"]
     groups:
       cargo:
         patterns: ["*"]
