@@ -346,12 +346,20 @@ function readItem(written: string): ListItem | null {
 /** Characters that can't start a plain item. `-`, `?`, and `:` can, when no space follows. */
 const PLAIN_START = /^(?:[,[\]{}#&*!|>'"%@`]|[-?:](?:\s|$))/;
 
+/**
+ * Plain text YAML reads as something else: a number, a yes or no (with YAML 1.1's `yes`, `no`,
+ * `on`, and `off`, which many front matter readers still follow), nothing, or a date.
+ */
+const NOT_TEXT =
+  /^(?:[-+]?(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?|0x[\da-fA-F_]+|0o?[0-7_]+|0b[01_]+|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN)|(?:true|false|yes|no|on|off|y|n|null)|~|\d{4}-\d\d?-\d\d?(?:[Tt ].*)?)$/i;
+
 /** An item's text as YAML reads it back: plain, unless YAML would read it differently or not at all. */
 function writeItem(text: string, form: ListForm): string {
   const needsQuotes =
     text === "" ||
     text !== text.trim() ||
     PLAIN_START.test(text) ||
+    NOT_TEXT.test(text) ||
     /:(?:\s|$)|\s#/.test(text) ||
     (form === "flow" && /[,[\]{}]/.test(text));
   if (!needsQuotes) {

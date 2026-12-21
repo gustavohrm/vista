@@ -305,6 +305,26 @@ describe("addListItem", () => {
     expect(addListItem(flow, "tags", "c#")).toBe("---\ntags: [a, c#]\n---\n");
     expect(addListItem(flow, "tags", "-b")).toBe("---\ntags: [a, -b]\n---\n");
 
+    // Plain, these read as a number, a yes or no, a date, or nothing, not as the text that was typed.
+    for (const scalar of [
+      "2026",
+      "-1.5",
+      "0x1F",
+      "1e3",
+      ".inf",
+      "true",
+      "False",
+      "yes",
+      "off",
+      "null",
+      "~",
+      "2026-12-21",
+    ]) {
+      expect(addListItem(flow, "tags", scalar)).toBe(`---\ntags: [a, "${scalar}"]\n---\n`);
+    }
+    expect(addListItem(flow, "tags", "v2")).toBe("---\ntags: [a, v2]\n---\n");
+    expect(addListItem(flow, "tags", "2026 plan")).toBe("---\ntags: [a, 2026 plan]\n---\n");
+
     const block = "---\ntags:\n- a\n---\n";
     expect(addListItem(block, "tags", "b,c")).toBe("---\ntags:\n- a\n- b,c\n---\n");
     expect(addListItem(block, "tags", "b: c")).toBe('---\ntags:\n- a\n- "b: c"\n---\n');
