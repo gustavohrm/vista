@@ -19,6 +19,8 @@ import { findCodeMirrorView, runEditingAction, type EditingAction } from "./comm
 import { DocumentActions } from "./components/editor/document-actions";
 import { EditorPane, type FindRequest } from "./components/editor/editor-pane";
 import type { FindMode } from "./components/editor/find-bar";
+import { FORMAT_ACTIONS, FORMAT_KEYS, FORMAT_LABELS } from "./components/editor/markdown-menus/actions";
+import { findRichTextEditor } from "./components/editor/markdown-menus/registry";
 import type { CursorInfo, EditorPosition, RawEditorStateCache } from "./components/editor/raw-editor";
 import { ToastProvider, useToast } from "./components/feedback/toast";
 import { UnsavedChangesDialog, type UnsavedChangesChoice } from "./components/feedback/unsaved-changes-dialog";
@@ -56,6 +58,7 @@ import { WorkspaceSwitcher, type FolderStatus, type RecentWorkspace } from "./co
 import { type CpuArchitecture, type DesktopDownload, desktopDownloadFor } from "./domain/desktop-download";
 import { documentLocation } from "./domain/document-location";
 import { imageMimeType, resolveImageSource } from "./domain/image-source";
+import { resolveLinkTarget } from "./domain/link-target";
 import { joinWorkspacePath } from "./domain/path-validation";
 import { randomId } from "./domain/random-id";
 import type { FieldMatch, FileResult } from "./domain/search/match";
@@ -324,6 +327,8 @@ function AppShell({ adapter }: AppProps) {
   const [goToQuery, setGoToQuery] = useState<string | null>(null);
   // A go-to target waiting for its tab's raw editor to show.
   const [pendingJump, setPendingJump] = useState<{ key: string; position: EditorPosition } | null>(null);
+  // A heading a link asked to open a note at, shown once the note's rich view is ready.
+  const [pendingHeading, setPendingHeading] = useState<{ key: string; fragment: string } | null>(null);
   // A File menu request to name a new entry at the workspace root.
   const [newEntryRequest, setNewEntryRequest] = useState<NewEntryRequest | null>(null);
   // The explorer's column shows the tree or the Search view; each keeps its state while the other shows.
@@ -2661,6 +2666,36 @@ function AppShell({ adapter }: AppProps) {
     };
   }, [adapter, toast]);
 
+  /**
+   * Opens a link in the note on screen: a web address through the host, or in a new browser tab
+   * where the host opens none itself; a file in the workspace in a tab, at the heading its fragment
+   * names. A link to the note's own heading is the editor's to follow.
+   */
+  const openNoteLink = useCallback(
+    async (href: string) => {
+      const doc = activeDocument;
+      if (!doc) {
+        return;
+      }
+      const target = resolveLinkTarget(href, doc.path);
+      if (target.kind === "url") {
+        if (openLink) {
+          await openLink(href);
+        } else {
+          window.open(href, "_blank", "noopener,noreferrer");
+        }
+      } else if (target.kind === "file") {
+        if (!(await handleSelectFile({ folderId: doc.folderId, path: target.path }))) {
+          return;
+        }
+        if (target.fragment) {
+          setPendingHeading({ key: documentKey(doc.folderId, target.path), fragment: target.fragment });
+        }
+      }
+    },
+    [activeDocument, handleSelectFile, openLink],
+  );
+
   const revealEntry = useMemo(() => {
     const { reveal } = adapter.workspace;
     if (!reveal) {
@@ -2690,6 +2725,14 @@ function AppShell({ adapter }: AppProps) {
     },
     [toast],
   );
+
+  /** Runs a Format command in the focused rich text editor, or else in the one on screen. */
+  const runFormat = useCallback((id: (typeof FORMAT_ACTIONS)[number]) => {
+    const editor =
+      findRichTextEditor(document.activeElement) ??
+      findRichTextEditor(document.querySelector("main .markdown-editor .ProseMirror"));
+    editor?.runFormat(id);
+  }, []);
 
   /** Runs a CodeMirror selection command in the focused raw editor, or else in the one on screen. */
   const runSelection = useCallback((command: (view: EditorView) => boolean) => {
@@ -2726,6 +2769,7 @@ function AppShell({ adapter }: AppProps) {
   const canToggleView = activeViewer !== null && activeViewer.hasRaw && activeViewer.enriched !== undefined;
   const isRawShown =
     documentInView !== null && (documentInView.viewMode !== "enriched" || activeViewer?.enriched === undefined);
+  const isRichTextShown = !isRawShown && activeViewer?.enriched === "markdown";
   const isSettingsShown = settingsSection !== null;
   // From `md` up Settings takes the explorer's place, so the two never show as two screens at once;
   // closing Settings brings the explorer back as it was. Below `md` the drawer opens over Settings.
@@ -3242,9 +3286,23 @@ function AppShell({ adapter }: AppProps) {
       workspace,
     ],
   );
+  // The rich text view's menus and format bar, whose keys the editor binds itself, as for Undo.
+  const formatCommands = useMemo<Command[]>(
+    () =>
+      FORMAT_ACTIONS.map((id) => ({
+        id: `format.${id}`,
+        category: "Format",
+        label: t(FORMAT_LABELS[id]),
+        shortcutHint: FORMAT_KEYS[id],
+        isEnabled: isRichTextShown,
+        run: () => runFormat(id),
+      })),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- every label's t() reads the language, which the rule can't see
+    [locale, isRichTextShown, runFormat],
+  );
   const commands = useMemo(
-    () => resolveShortcuts(defaultCommands, settings.shortcuts, adapter.platform),
-    [adapter.platform, defaultCommands, settings.shortcuts],
+    () => resolveShortcuts([...defaultCommands, ...formatCommands], settings.shortcuts, adapter.platform),
+    [adapter.platform, defaultCommands, formatCommands, settings.shortcuts],
   );
   const editorMenuItems = useMemo(
     () => commandMenuEntries(isRawShown ? RAW_EDITOR_MENU : EDITOR_MENU, commands),
@@ -3304,6 +3362,7 @@ function AppShell({ adapter }: AppProps) {
     setVimMode({ key, mode });
   }, []);
   const handleJumpApplied = useCallback(() => setPendingJump(null), []);
+  const handleHeadingApplied = useCallback(() => setPendingHeading(null), []);
   const activeCursor = isRawShown && cursor?.key === documentInView.key ? cursor.position : null;
   const activeVimMode = isRawShown && vimMode?.key === documentInView.key ? vimMode.mode : null;
   // A workspace's page needs a workspace: with none to show, as after reading it failed, Appearance shows.
@@ -3618,6 +3677,9 @@ function AppShell({ adapter }: AppProps) {
                 onFindClose={() => setFind(null)}
                 pendingJump={pendingJump?.key === activeDocumentKey ? pendingJump.position : null}
                 onJumpApplied={handleJumpApplied}
+                onOpenLink={(href) => void openNoteLink(href)}
+                pendingHeading={pendingHeading?.key === activeDocumentKey ? pendingHeading.fragment : null}
+                onHeadingApplied={handleHeadingApplied}
                 contextMenuItems={editorMenuItems}
                 loadImage={loadImage}
                 showFrontMatter={settingsInForce.files.frontMatter === "properties"}
