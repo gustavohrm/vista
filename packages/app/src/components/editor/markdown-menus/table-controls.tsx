@@ -362,93 +362,113 @@ export function TableControls({ view, column }: TableControlsProps) {
   }
 
   const handleClass =
-    "icon-button absolute z-10 flex cursor-grab items-center justify-center rounded bg-frame text-[13px] shadow-sm active:cursor-grabbing";
-  const addClass = "icon-button absolute z-10 flex items-center justify-center rounded text-[13px]";
+    "icon-button flex size-full cursor-grab items-center justify-center rounded bg-frame text-[13px] shadow-sm active:cursor-grabbing";
+  const addClass = "icon-button flex size-full items-center justify-center rounded text-[13px]";
+  // Each control is placed by a box of its own: the tooltip around it is positioned, so the
+  // control can't be placed against the column itself.
+  const boxClass = "absolute z-10 flex";
+  const tooltipClass = "flex size-full";
 
   return (
     <div {...{ [CONTROLS_ATTRIBUTE]: "" }}>
-      <Tooltip text={t("markdown.table.columnOptions")} position="top">
-        {(bubbleId) => (
-          <button
-            type="button"
-            aria-label={t("markdown.table.columnOptions")}
-            aria-describedby={bubbleId}
-            aria-haspopup="menu"
-            aria-expanded={menu?.kind === "column" || undefined}
-            className={handleClass}
-            style={{
-              left: (cellBox.left + cellBox.right) / 2 - HANDLE_PX / 2,
-              top: tableBox.top - HANDLE_PX / 2,
-              width: HANDLE_PX,
-              height: HANDLE_PX / 1.5,
-            }}
-            onPointerDown={(event) => startDrag("column", event)}
-            onClick={(event) => openMenu("column", event.currentTarget)}
-          >
-            <i className="ic-grip-horizontal" aria-hidden="true" />
-          </button>
-        )}
-      </Tooltip>
-      <Tooltip text={t("markdown.table.rowOptions")} position="left">
-        {(bubbleId) => (
-          <button
-            type="button"
-            aria-label={t("markdown.table.rowOptions")}
-            aria-describedby={bubbleId}
-            aria-haspopup="menu"
-            aria-expanded={menu?.kind === "row" || undefined}
-            className={handleClass}
-            style={{
-              left: tableBox.left - HANDLE_PX / 3,
-              top: (rowBox.top + rowBox.bottom) / 2 - HANDLE_PX / 2,
-              width: HANDLE_PX / 1.5,
-              height: HANDLE_PX,
-            }}
-            onPointerDown={(event) => startDrag("row", event)}
-            onClick={(event) => openMenu("row", event.currentTarget)}
-          >
-            <i className="ic-grip-vertical" aria-hidden="true" />
-          </button>
-        )}
-      </Tooltip>
-      <Tooltip text={t("markdown.table.addColumn")} position="right">
-        {(bubbleId) => (
-          <button
-            type="button"
-            aria-label={t("markdown.table.addColumn")}
-            aria-describedby={bubbleId}
-            className={addClass}
-            style={{
-              left: tableBox.right + 4,
-              top: tableBox.top,
-              width: ADD_PX,
-              height: tableBox.bottom - tableBox.top,
-            }}
-            onClick={() => run(insertColumn(table, columns))}
-          >
-            <i className="ic-plus" aria-hidden="true" />
-          </button>
-        )}
-      </Tooltip>
-      <Tooltip text={t("markdown.table.addRow")} position="bottom">
-        {(bubbleId) => (
-          <button
-            type="button"
-            aria-label={t("markdown.table.addRow")}
-            aria-describedby={bubbleId}
-            className={addClass}
-            style={{
-              left: tableBox.left,
-              top: tableBox.bottom + 4,
-              width: tableBox.right - tableBox.left,
-              height: ADD_PX,
-            }}
-            onClick={() => run(insertRow(table, rows))}
-          >
-            <i className="ic-plus" aria-hidden="true" />
-          </button>
-        )}
-      </Tooltip>
+      <div
+        className={boxClass}
+        style={{
+          left: (cellBox.left + cellBox.right) / 2 - HANDLE_PX / 2,
+          top: tableBox.top - HANDLE_PX / 2,
+          width: HANDLE_PX,
+          height: HANDLE_PX / 1.5,
+        }}
+      >
+        <Tooltip text={t("markdown.table.columnOptions")} position="top" className={tooltipClass}>
+          {(bubbleId) => (
+            <button
+              type="button"
+              aria-label={t("markdown.table.columnOptions")}
+              aria-describedby={bubbleId}
+              aria-haspopup="menu"
+              aria-expanded={menu?.kind === "column" || undefined}
+              className={handleClass}
+              onPointerDown={(event) => startDrag("column", event)}
+              onClick={(event) => openMenu("column", event.currentTarget)}
+            >
+              <i className="ic-grip-horizontal" aria-hidden="true" />
+            </button>
+          )}
+        </Tooltip>
+      </div>
+      <div
+        className={boxClass}
+        style={{
+          left: tableBox.left - HANDLE_PX / 3,
+          top: (rowBox.top + rowBox.bottom) / 2 - HANDLE_PX / 2,
+          width: HANDLE_PX / 1.5,
+          height: HANDLE_PX,
+        }}
+      >
+        <Tooltip text={t("markdown.table.rowOptions")} position="left" className={tooltipClass}>
+          {(bubbleId) => (
+            <button
+              type="button"
+              aria-label={t("markdown.table.rowOptions")}
+              aria-describedby={bubbleId}
+              aria-haspopup="menu"
+              aria-expanded={menu?.kind === "row" || undefined}
+              className={handleClass}
+              onPointerDown={(event) => startDrag("row", event)}
+              onClick={(event) => openMenu("row", event.currentTarget)}
+            >
+              <i className="ic-grip-vertical" aria-hidden="true" />
+            </button>
+          )}
+        </Tooltip>
+      </div>
+      <div
+        className={boxClass}
+        style={{
+          left: tableBox.right + 4,
+          top: tableBox.top,
+          width: ADD_PX,
+          height: tableBox.bottom - tableBox.top,
+        }}
+      >
+        <Tooltip text={t("markdown.table.addColumn")} position="right" className={tooltipClass}>
+          {(bubbleId) => (
+            <button
+              type="button"
+              aria-label={t("markdown.table.addColumn")}
+              aria-describedby={bubbleId}
+              className={addClass}
+              onClick={() => run(insertColumn(table, columns))}
+            >
+              <i className="ic-plus" aria-hidden="true" />
+            </button>
+          )}
+        </Tooltip>
+      </div>
+      <div
+        className={boxClass}
+        style={{
+          left: tableBox.left,
+          top: tableBox.bottom + 4,
+          width: tableBox.right - tableBox.left,
+          height: ADD_PX,
+        }}
+      >
+        <Tooltip text={t("markdown.table.addRow")} position="bottom" className={tooltipClass}>
+          {(bubbleId) => (
+            <button
+              type="button"
+              aria-label={t("markdown.table.addRow")}
+              aria-describedby={bubbleId}
+              className={addClass}
+              onClick={() => run(insertRow(table, rows))}
+            >
+              <i className="ic-plus" aria-hidden="true" />
+            </button>
+          )}
+        </Tooltip>
+      </div>
       {dropLine && (
         <div
           aria-hidden="true"
