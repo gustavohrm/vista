@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-last_updated: 2026-12-07
+last_updated: 2026-12-21
 scope: Repo-wide direction for Vista, limited to work stated in the repository's docs and READMEs or set by the owner for a release.
 ---
 
@@ -16,6 +16,8 @@ Release 0.0.5. This is what the release tracks today, not a closed list: work ca
 
 - **A finished landing page and docs.** `/` and `/docs/` move from a working first version to pages ready for anyone to use, in all three languages, tracked in [issue #136](https://github.com/gustavohrm/vista/issues/136).
 - **Graph view and backlinks.** The rail's **Graph** button, shown disabled with `Coming soon` today, opens a graph of the workspace, and a note shows the notes that link to it. Designed after the file foundations, since which files become nodes and links depends on them; the design is not written yet. Tracked in [issue #141](https://github.com/gustavohrm/vista/issues/141). Sources: `docs/specs/workspaces.md`, "Shell layout"; `README.md`.
+
+- **Rich Markdown editing.** The rich text view edits a note as a block editor does, with an insert menu, a block handle, a format bar, callouts, toggles, math, highlighted code, pasted images, table controls, an outline, and typed properties, while the file stays plain Markdown. Source: `docs/specs/rich-markdown.md`.
 
 ## Planned
 
@@ -33,7 +35,7 @@ Release 0.0.5. This is what the release tracks today, not a closed list: work ca
 
 ## Not Planned
 
-- **Byte-for-byte Markdown round-trip.** No WYSIWYG editor guarantees it. Re-serializing untouched content can normalize list markers, such as `-` and `+` becoming `*`. The project treats this as intentional normalization, not data loss, and asserts the accepted cases in `packages/app/src/components/editor/markdown-round-trip.test.ts`. Source: `docs/specs/workspaces.md`, "Known limitation".
+- **Byte-for-byte Markdown round-trip.** No WYSIWYG editor guarantees it. Re-serializing untouched content can normalize formatting that doesn't change meaning. The project treats this as intentional normalization, not data loss, and asserts the accepted cases in `packages/app/src/components/editor/markdown-round-trip.test.ts`. Source: `docs/specs/workspaces.md`, "Known limitation".
 - **Browser-private storage in place of user folders.** The web host operates on user-selected folders through the File System Access API rather than substituting browser-private storage. Source: `docs/architecture.md`, "Platform scope".
 - **Equivalent workspace access in mobile browsers and browsers without folder APIs.** These are not promised equivalent access, because folder access depends on the File System Access API. Sources: `apps/web/README.md`; `docs/architecture.md` ("A shared web UI does not imply identical filesystem access across platforms").
 
