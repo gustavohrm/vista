@@ -97,7 +97,13 @@ function replaceLines(text: string, block: Block, start: number, end: number, re
  * @returns The fields in order, or null when the note has no front matter or it isn't flat.
  */
 export function readProperties(text: string): Property[] | null {
-  return readBlock(text)?.fields.map(({ key, value, isMultiline }) => ({ key, value, isMultiline })) ?? null;
+  return (
+    readBlock(text)?.fields.map(({ key, value, isMultiline }) => ({
+      key,
+      value,
+      isMultiline,
+    })) ?? null
+  );
 }
 
 /**
@@ -201,4 +207,209 @@ export function propertyKeyProblem(text: string, key: string, currentKey?: strin
   }
   const isTaken = readProperties(text)?.some((field) => field.key === trimmed && field.key !== currentKey) ?? false;
   return isTaken ? "taken" : null;
+}
+
+/** How the Properties table shows a value, read from the value as written; nothing about it is stored. */
+export type PropertyType =
+  | { kind: "boolean"; value: boolean }
+  | { kind: "date"; value: string }
+  | { kind: "list"; form: ListForm; items: string[] }
+  | { kind: "text" };
+
+/** How a list is written: `[a, b]` after its key, or `- a` lines below it. */
+export type ListForm = "flow" | "block";
+
+/** A list item: its text, and how the note writes it, with any quotes. */
+interface ListItem {
+  text: string;
+  written: string;
+  /** A block list's item line up to the item: its indent, the dash, and the space after it. */
+  marker?: string;
+}
+
+interface List {
+  form: ListForm;
+  items: ListItem[];
+  /** The marker of a block list's first item, which a new item takes. */
+  marker: string;
+}
+
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const BLOCK_ITEM = /^([ \t]*-[ \t]+)(.*?)[ \t]*$/;
+
+/**
+ * Reads how a value shows: `true` or `false` exactly as yes or no, `YYYY-MM-DD` exactly as a date,
+ * a `[a, b]` list or a list of `- a` lines whose items are plain or quoted text as a list, and
+ * anything else, such as a date with a time or a list that holds a map or a comment, as text.
+ *
+ * @param property - The field as `readProperties` reads it.
+ * @returns The value's type, with the value it holds.
+ */
+export function propertyType(property: Property): PropertyType {
+  const { value } = property;
+  if (value === "true" || value === "false") {
+    return { kind: "boolean", value: value === "true" };
+  }
+  if (isDate(value)) {
+    return { kind: "date", value };
+  }
+  const list = readList(property);
+  return list
+    ? {
+        kind: "list",
+        form: list.form,
+        items: list.items.map((item) => item.text),
+      }
+    : { kind: "text" };
+}
+
+function isDate(value: string): boolean {
+  const match = DATE.exec(value);
+  if (!match) {
+    return false;
+  }
+  const [year, month, day] = match.slice(1).map(Number) as [number, number, number];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+function readList({ value, isMultiline }: Property): List | null {
+  if (isMultiline) {
+    const items: ListItem[] = [];
+    let marker: string | null = null;
+    for (const line of value.split("\n")) {
+      const match = BLOCK_ITEM.exec(line);
+      const item = match ? readItem(match[2]!) : null;
+      if (!match || !item) {
+        return null;
+      }
+      marker ??= match[1]!;
+      items.push({ ...item, marker: match[1]! });
+    }
+    return { form: "block", items, marker: marker ?? "- " };
+  }
+  if (!value.startsWith("[") || !value.endsWith("]")) {
+    return null;
+  }
+  const inner = value.slice(1, -1);
+  if (inner.trim() === "") {
+    return { form: "flow", items: [], marker: "" };
+  }
+  const items: ListItem[] = [];
+  for (const written of splitFlowItems(inner)) {
+    const item = readItem(written.trim());
+    if (!item) {
+      return null;
+    }
+    items.push(item);
+  }
+  return { form: "flow", items, marker: "" };
+}
+
+/** A flow list's items as written, split at the commas outside quotes. */
+function splitFlowItems(inner: string): string[] {
+  const items: string[] = [];
+  let start = 0;
+  let index = 0;
+  while (index <= inner.length) {
+    const quote = inner.slice(start).trimStart()[0];
+    if (index === start && (quote === '"' || quote === "'")) {
+      const open = inner.indexOf(quote, start);
+      const close = inner.indexOf(quote, open + 1);
+      index = close === -1 ? inner.length : close + 1;
+    }
+    const comma = inner.indexOf(",", index);
+    const end = comma === -1 ? inner.length : comma;
+    items.push(inner.slice(start, end));
+    start = end + 1;
+    index = start;
+    if (comma === -1) {
+      break;
+    }
+  }
+  return items;
+}
+
+/** An item written plain or quoted; null for an empty one, or one YAML reads as a map or with a comment. */
+function readItem(written: string): ListItem | null {
+  const quote = written[0];
+  if (quote === '"' || quote === "'") {
+    // `parseFrontMatter` already refused a quoted item with anything after its closing quote.
+    return written.length > 1 && written.endsWith(quote) ? { text: written.slice(1, -1), written } : null;
+  }
+  if (written === "" || /:(?:\s|$)|\s#/.test(written)) {
+    return null;
+  }
+  return { text: written, written };
+}
+
+/** Characters that can't start a plain item. `-`, `?`, and `:` can, when no space follows. */
+const PLAIN_START = /^(?:[,[\]{}#&*!|>'"%@`]|[-?:](?:\s|$))/;
+
+/** An item's text as YAML reads it back: plain, unless YAML would read it differently or not at all. */
+function writeItem(text: string, form: ListForm): string {
+  const needsQuotes =
+    text === "" ||
+    text !== text.trim() ||
+    PLAIN_START.test(text) ||
+    /:(?:\s|$)|\s#/.test(text) ||
+    (form === "flow" && /[,[\]{}]/.test(text));
+  if (!needsQuotes) {
+    return text;
+  }
+  if (!/["\\]/.test(text)) {
+    return `"${text}"`;
+  }
+  if (!text.includes("'")) {
+    return `'${text}'`;
+  }
+  // Holds both quotes and a backslash or double quote: only an escape writes it, which Vista reads as written.
+  return `"${text.replace(/[\\"]/g, "\\$&")}"`;
+}
+
+/** The note with a list's items rewritten in the list's form, only the field's lines changing. */
+function writeList(text: string, key: string, change: (items: ListItem[], list: List) => ListItem[]): string {
+  const block = readBlock(text);
+  const field = block?.fields.find((candidate) => candidate.key === key);
+  const list = field ? readList(field) : null;
+  if (!block || !field || !list) {
+    return text;
+  }
+  const items = change(list.items, list);
+  const keyOnly = field.prefix.trimEnd();
+  const inline = field.prefix === keyOnly ? `${keyOnly} ` : field.prefix;
+  let replacement: string[];
+  if (list.form === "block" && items.length > 0) {
+    replacement = [keyOnly, ...items.map((item) => (item.marker ?? list.marker) + item.written)];
+  } else {
+    // A block list can't be written empty, so an empty list is `[]` in either form.
+    replacement = [
+      `${list.form === "block" ? `${keyOnly} ` : inline}[${items.map((item) => item.written).join(", ")}]`,
+    ];
+  }
+  return replaceLines(text, block, field.start, field.end, replacement);
+}
+
+/**
+ * Adds an item at the end of a list, in the list's form, quoted only when YAML needs it.
+ *
+ * @param text - The note's text.
+ * @param key - The list's key.
+ * @param item - The item's text.
+ * @returns The note's text, unchanged when it has no such field or the field isn't a list.
+ */
+export function addListItem(text: string, key: string, item: string): string {
+  return writeList(text, key, (items, list) => [...items, { text: item, written: writeItem(item, list.form) }]);
+}
+
+/**
+ * Removes a list's item, keeping the others as written.
+ *
+ * @param text - The note's text.
+ * @param key - The list's key.
+ * @param index - The item's position in the list.
+ * @returns The note's text, unchanged when it has no such field or the field isn't a list.
+ */
+export function removeListItem(text: string, key: string, index: number): string {
+  return writeList(text, key, (items) => items.filter((_, position) => position !== index));
 }

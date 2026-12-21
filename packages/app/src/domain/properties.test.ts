@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  addListItem,
   addProperty,
   propertyKeyProblem,
+  propertyType,
   readProperties,
+  removeListItem,
   removeProperty,
   renameProperty,
   setPropertyValue,
+  type Property,
 } from "./properties";
 
 const BODY = "# Trip\n\n- [ ] pack\n";
@@ -38,7 +42,11 @@ describe("readProperties", () => {
     const text = "---\ntags:\n  - a\n  # not this one\n  - b\n\n# about the next field\nnext: x\n---\nBody";
 
     expect(readProperties(text)).toEqual([
-      { key: "tags", value: "  - a\n  # not this one\n  - b", isMultiline: true },
+      {
+        key: "tags",
+        value: "  - a\n  # not this one\n  - b",
+        isMultiline: true,
+      },
       { key: "next", value: "x", isMultiline: false },
     ]);
   });
@@ -200,5 +208,148 @@ describe("propertyKeyProblem", () => {
   it("accepts a field's own key when renaming it", () => {
     expect(propertyKeyProblem(text, "tags", "tags")).toBeNull();
     expect(propertyKeyProblem(text, "title", "tags")).toBe("taken");
+  });
+});
+
+describe("propertyType", () => {
+  const typeOf = (value: string) => propertyType({ key: "k", value, isMultiline: value.includes("\n") });
+
+  it("reads exactly true or false as yes or no", () => {
+    expect(typeOf("true")).toEqual({ kind: "boolean", value: true });
+    expect(typeOf("false")).toEqual({ kind: "boolean", value: false });
+    expect(typeOf("True")).toEqual({ kind: "text" });
+    expect(typeOf('"true"')).toEqual({ kind: "text" });
+    expect(typeOf("true # done")).toEqual({ kind: "text" });
+  });
+
+  it("reads exactly a calendar date as a date", () => {
+    expect(typeOf("2026-12-03")).toEqual({ kind: "date", value: "2026-12-03" });
+    expect(typeOf("2024-02-29")).toEqual({ kind: "date", value: "2024-02-29" });
+    expect(typeOf("2026-02-30")).toEqual({ kind: "text" });
+    expect(typeOf("2026-12-03T10:00")).toEqual({ kind: "text" });
+    expect(typeOf("2026-12-03 10:00:00")).toEqual({ kind: "text" });
+    expect(typeOf("'2026-12-03'")).toEqual({ kind: "text" });
+  });
+
+  it("reads a flow list's items without their quotes", () => {
+    expect(typeOf("[draft, \"a: b\", 'c, d']")).toEqual({
+      kind: "list",
+      form: "flow",
+      items: ["draft", "a: b", "c, d"],
+    });
+    expect(typeOf("[]")).toEqual({ kind: "list", form: "flow", items: [] });
+  });
+
+  it("reads a block list's items without their quotes", () => {
+    expect(typeOf('  - draft\n  - "a: b"')).toEqual({
+      kind: "list",
+      form: "block",
+      items: ["draft", "a: b"],
+    });
+    expect(typeOf("- a\n- b")).toEqual({
+      kind: "list",
+      form: "block",
+      items: ["a", "b"],
+    });
+  });
+
+  it("reads a list that holds a map, a comment, or an empty item as text", () => {
+    expect(typeOf("[a: b]")).toEqual({ kind: "text" });
+    expect(typeOf("- a: b\n- c")).toEqual({ kind: "text" });
+    expect(typeOf("- key:\n- c")).toEqual({ kind: "text" });
+    expect(typeOf("[a, b] # tags")).toEqual({ kind: "text" });
+    expect(typeOf("- a # first\n- b")).toEqual({ kind: "text" });
+    expect(typeOf("- a\n# between\n- b")).toEqual({ kind: "text" });
+    expect(typeOf("-\n- b")).toEqual({ kind: "text" });
+    expect(typeOf("[a, , b]")).toEqual({ kind: "text" });
+  });
+
+  it("reads anything else as text", () => {
+    for (const value of ["", "Trip", "12", '"A title: with a colon"']) {
+      expect(typeOf(value)).toEqual({ kind: "text" });
+    }
+  });
+});
+
+describe("addListItem", () => {
+  it("adds to a flow list, keeping each item's quoting and rewriting only its line", () => {
+    const text = "---\ntitle: Trip # x\ntags:   ['draft', \"a: b\",c]\nnext: y\n---\n\nBody";
+
+    expect(addListItem(text, "tags", "ideas")).toBe(
+      "---\ntitle: Trip # x\ntags:   ['draft', \"a: b\", c, ideas]\nnext: y\n---\n\nBody",
+    );
+  });
+
+  it("adds to an empty flow list", () => {
+    expect(addListItem("---\ntags: []\n---\n", "tags", "a")).toBe("---\ntags: [a]\n---\n");
+  });
+
+  it("adds to a block list as a line like its first item's", () => {
+    const text = "---\ntags:\n  - 'draft'\n  -  b\n# after\nnext: y\n---\n";
+
+    expect(addListItem(text, "tags", "ideas")).toBe(
+      "---\ntags:\n  - 'draft'\n  -  b\n  - ideas\n# after\nnext: y\n---\n",
+    );
+  });
+
+  it("quotes a new item only when YAML needs it", () => {
+    const flow = "---\ntags: [a]\n---\n";
+    expect(addListItem(flow, "tags", "b: c")).toBe('---\ntags: [a, "b: c"]\n---\n');
+    expect(addListItem(flow, "tags", "b,c")).toBe('---\ntags: [a, "b,c"]\n---\n');
+    expect(addListItem(flow, "tags", "#b")).toBe('---\ntags: [a, "#b"]\n---\n');
+    expect(addListItem(flow, "tags", '"hi" there')).toBe("---\ntags: [a, '\"hi\" there']\n---\n");
+    expect(addListItem(flow, "tags", 'say "hi"')).toBe('---\ntags: [a, say "hi"]\n---\n');
+    expect(addListItem(flow, "tags", "in: C:\\notes")).toBe("---\ntags: [a, 'in: C:\\notes']\n---\n");
+    expect(addListItem(flow, "tags", "C:\\notes")).toBe("---\ntags: [a, C:\\notes]\n---\n");
+    expect(addListItem(flow, "tags", "b:c")).toBe("---\ntags: [a, b:c]\n---\n");
+    expect(addListItem(flow, "tags", "c#")).toBe("---\ntags: [a, c#]\n---\n");
+    expect(addListItem(flow, "tags", "-b")).toBe("---\ntags: [a, -b]\n---\n");
+
+    const block = "---\ntags:\n- a\n---\n";
+    expect(addListItem(block, "tags", "b,c")).toBe("---\ntags:\n- a\n- b,c\n---\n");
+    expect(addListItem(block, "tags", "b: c")).toBe('---\ntags:\n- a\n- "b: c"\n---\n');
+    expect(addListItem(block, "tags", "- b")).toBe('---\ntags:\n- a\n- "- b"\n---\n');
+    expect(addListItem(block, "tags", "[b]")).toBe('---\ntags:\n- a\n- "[b]"\n---\n');
+  });
+
+  it("writes the note's CRLF line endings", () => {
+    expect(addListItem("---\r\ntags:\r\n- a\r\n---\r\nBody", "tags", "b")).toBe(
+      "---\r\ntags:\r\n- a\r\n- b\r\n---\r\nBody",
+    );
+  });
+
+  it("leaves a note unchanged when the field isn't a list", () => {
+    const text = "---\ntitle: Trip\n---\n";
+    expect(addListItem(text, "title", "a")).toBe(text);
+    expect(addListItem(text, "missing", "a")).toBe(text);
+  });
+
+  it("reads back the items it writes", () => {
+    const text = addListItem(addListItem("---\ntags: [a]\n---\n", "tags", "b: c"), "tags", 'it\'s "x"');
+    const tags = readProperties(text)!.find((property) => property.key === "tags") as Property;
+    expect(propertyType(tags)).toEqual({
+      kind: "list",
+      form: "flow",
+      items: ["a", "b: c", 'it\'s "x"'],
+    });
+  });
+});
+
+describe("removeListItem", () => {
+  it("removes from a flow list, keeping the other items' quoting", () => {
+    expect(removeListItem("---\ntags: ['a', b, \"c\"]\nnext: y\n---\n", "tags", 1)).toBe(
+      "---\ntags: ['a', \"c\"]\nnext: y\n---\n",
+    );
+  });
+
+  it("removes a block list's line", () => {
+    expect(removeListItem("---\ntags:\n  - 'a'\n  - b\nnext: y\n---\n", "tags", 0)).toBe(
+      "---\ntags:\n  - b\nnext: y\n---\n",
+    );
+  });
+
+  it("writes an empty list as [] in both forms", () => {
+    expect(removeListItem("---\ntags: [a]\n---\n", "tags", 0)).toBe("---\ntags: []\n---\n");
+    expect(removeListItem("---\ntags:\n  - a\n---\n", "tags", 0)).toBe("---\ntags: []\n---\n");
   });
 });
