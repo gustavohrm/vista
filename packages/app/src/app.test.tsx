@@ -590,9 +590,7 @@ describe("App", () => {
     await openFolderFromWelcome(user, "trip.md");
     await user.click(screen.getByText("trip.md"));
 
-    const draft = await screen.findByRole("textbox", { name: "Value of draft" });
-    await user.clear(draft);
-    await user.type(draft, "false{Enter}");
+    await user.click(await screen.findByRole("checkbox", { name: "Value of draft" }));
     await user.keyboard("{Control>}s{/Control}");
 
     expect(writtenTexts(mockWorkspace, "trip.md")).toEqual([

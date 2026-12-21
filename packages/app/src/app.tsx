@@ -345,6 +345,8 @@ function AppShell({ adapter }: AppProps) {
   const [, rerenderStore] = useReducer((count: number) => count + 1, 0);
   // Raw editor state of each open tab: selection, scroll position, and undo history.
   const rawEditorStatesRef = useRef<RawEditorStateCache>(new Map());
+  // The properties each open tab shows as their text, which last until the tab is closed.
+  const propertiesShownAsTextRef = useRef(new Map<string, Set<string>>());
   // Holds the startup restore so StrictMode's second effect run reuses it instead of restoring
   // twice. Restoring twice would matter because a second attempt can see the folder as forgotten.
   const startupRestoreRef = useRef<Promise<void> | null>(null);
@@ -448,6 +450,11 @@ function AppShell({ adapter }: AppProps) {
     for (const key of rawEditorStatesRef.current.keys()) {
       if (!openKeys.has(key)) {
         rawEditorStatesRef.current.delete(key);
+      }
+    }
+    for (const key of propertiesShownAsTextRef.current.keys()) {
+      if (!openKeys.has(key)) {
+        propertiesShownAsTextRef.current.delete(key);
       }
     }
   }, [documentsState.documents]);
@@ -3615,6 +3622,7 @@ function AppShell({ adapter }: AppProps) {
                 loadImage={loadImage}
                 showFrontMatter={settingsInForce.files.frontMatter === "properties"}
                 onEditRaw={() => handleViewModeChange("raw")}
+                propertiesShownAsText={propertiesShownAsTextRef.current}
                 emptyState={
                   // Blank while a restored tab reads its file.
                   pendingActive ? null : (
