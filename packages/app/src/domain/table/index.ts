@@ -5,3 +5,7 @@ export * from "./grid-window";
 export * from "./history";
 export * from "./keys";
 export * from "./selection";
+export * from "./numbers";
+export * from "./figures";
+export * from "./filter";
+export * from "./look";
