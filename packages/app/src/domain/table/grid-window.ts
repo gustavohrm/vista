@@ -104,6 +104,26 @@ export function visibleWindow(options: {
 }
 
 /**
+ * The cell under a point of the grid, measured from its top-left corner, the row numbers included,
+ * as a drag across it reaches, such as the fill handle's. A point past an edge gives the cell at it.
+ *
+ * @returns The cell, its row a shown row, 0 being the header.
+ */
+export function cellAt(layout: GridLayout, point: { x: number; y: number }, rowCount: number): CellPosition {
+  const lastRow = Math.max(rowCount - 1, 0);
+  const y = Math.max(point.y, 0);
+  const row = layout.rowTops
+    ? columnAt(layout.rowTops, y)
+    : y < layout.headerHeight
+      ? 0
+      : Math.floor((y - layout.headerHeight) / layout.rowHeight) + 1;
+  return {
+    row: Math.min(row, lastRow),
+    column: columnAt(layout.columnLefts, Math.max(point.x - layout.rowNumberWidth, 0)),
+  };
+}
+
+/**
  * Where to scroll so a cell shows whole, clear of the header and the row numbers over it. A cell
  * already in view leaves the scroll as it is; the header's cells only scroll sideways.
  */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { columnLefts, revealCell, rowHeightOf, rowTopOf, visibleWindow, type GridLayout } from "./grid-window";
+import { cellAt, columnLefts, revealCell, rowHeightOf, rowTopOf, visibleWindow, type GridLayout } from "./grid-window";
 
 // A header and rows 30px tall, row numbers 50px wide, and columns 100px wide.
 const layout: GridLayout = {
@@ -105,5 +105,23 @@ describe("rows of different heights", () => {
     expect(rowTopOf(tall, 3)).toBe(150);
     expect(rowHeightOf(tall, 2)).toBe(90);
     expect(rowTopOf(layout, 3)).toBe(90);
+  });
+});
+
+describe("cellAt", () => {
+  it("finds the shown row and the column under a point, keeping it inside the table", () => {
+    expect(cellAt(layout, { x: 55, y: 10 }, 100)).toEqual({ row: 0, column: 0 });
+    expect(cellAt(layout, { x: 260, y: 95 }, 100)).toEqual({ row: 3, column: 2 });
+    expect(cellAt(layout, { x: 10, y: 9000 }, 100)).toEqual({ row: 99, column: 0 });
+    expect(cellAt(layout, { x: 99_999, y: 40 }, 100)).toEqual({ row: 1, column: 19 });
+  });
+
+  it("follows rows of their own heights", () => {
+    const tall: GridLayout = {
+      ...layout,
+      rowTops: columnLefts([30, 30, 90, 30, ...Array.from({ length: 96 }, () => 30)]),
+    };
+
+    expect(cellAt(tall, { x: 60, y: 100 }, 100)).toEqual({ row: 2, column: 0 });
   });
 });
