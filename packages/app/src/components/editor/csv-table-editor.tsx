@@ -1211,6 +1211,56 @@ export function CsvTableEditor({
     });
   };
 
+  // Touch selection handles
+
+  /**
+   * Drags a corner of the selection on a touch screen, where a finger dragging across cells scrolls:
+   * the opposite corner stays, and the active cell with it unless the range leaves it out.
+   */
+  const startSelectionDrag = (event: PointerEvent<HTMLElement>, corner: "start" | "end") => {
+    const state = table.read();
+    const range = state.selection.ranges[0];
+    if (!range || state.selection.ranges.length !== 1) {
+      return;
+    }
+    const source = rangeBounds(range);
+    const fixed =
+      corner === "end" ? { row: source.top, column: source.left } : { row: source.bottom, column: source.right };
+    const pointerId = event.pointerId;
+    const handleMove = (move: globalThis.PointerEvent) => {
+      if (move.pointerId !== pointerId) {
+        return;
+      }
+      const box = gridRef.current?.getBoundingClientRect();
+      const shown = cellAt(
+        layoutRef.current,
+        { x: move.clientX - (box?.left ?? 0), y: move.clientY - (box?.top ?? 0) },
+        shownCount,
+      );
+      // A range of the rows below the header stays below it.
+      const focus = { row: toRecord(fixed.row > 0 ? Math.max(shown.row, 1) : shown.row), column: shown.column };
+      const bounds = rangeBounds({ anchor: fixed, focus });
+      const { active } = state.selection;
+      const isActiveInside =
+        active.row >= bounds.top &&
+        active.row <= bounds.bottom &&
+        active.column >= bounds.left &&
+        active.column <= bounds.right;
+      table.select({ active: isActiveInside ? active : fixed, ranges: [{ anchor: fixed, focus }] });
+    };
+    const handleUp = (up: globalThis.PointerEvent) => {
+      if (up.pointerId !== pointerId) {
+        return;
+      }
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+      window.removeEventListener("pointercancel", handleUp);
+    };
+    window.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleUp);
+    window.addEventListener("pointercancel", handleUp);
+  };
+
   // Keys
 
   const handleGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -1385,7 +1435,14 @@ export function CsvTableEditor({
   // A drag across cells or headers extends the selection from where it started.
   const pointerDragRef = useRef<"cells" | "columns" | null>(null);
   // Where a press on a row's number started, to tell a click, which opens its menu, from a drag.
-  const pressRef = useRef<{ x: number; y: number; isPlain: boolean } | null>(null);
+  // On a touch screen, the cell a press started on, which the tap selects, and whether it was the
+  // only one selected, so the tap edits it.
+  const pressRef = useRef<{
+    x: number;
+    y: number;
+    isPlain: boolean;
+    tapped?: { cell: CellPosition; wasActive: boolean };
+  } | null>(null);
 
   // A finger resting on the grid opens the right-click menu, since iOS fires no contextmenu on touch.
   const longPressRef = useRef<(() => void) | null>(null);
@@ -1447,7 +1504,14 @@ export function CsvTableEditor({
     }
     const isAdding = event.ctrlKey || event.metaKey;
     pressRef.current = { x: event.clientX, y: event.clientY, isPlain: !event.shiftKey && !isAdding };
-    if (event.pointerType === "touch") {
+    const isFinger = event.pointerType === "touch";
+    const selectionHandle = element.closest<HTMLElement>("[data-selection-handle]");
+    if (selectionHandle) {
+      event.preventDefault();
+      startSelectionDrag(event, selectionHandle.dataset.selectionHandle === "start" ? "start" : "end");
+      return;
+    }
+    if (isFinger) {
       startLongPress(event);
     }
     if (element.closest("[data-fill-handle]")) {
@@ -1494,6 +1558,21 @@ export function CsvTableEditor({
     if (!cell) {
       return;
     }
+    if (isFinger) {
+      // A finger that drags scrolls, so the selection waits for the tap, which the click brings.
+      // A second tap edits the cell the first one selected: the cell alone, or a header's column.
+      const { selection: current } = table.read();
+      const range = current.ranges.length === 1 ? rangeBounds(current.ranges[0]!) : null;
+      const wasActive =
+        !!range &&
+        current.active.row === cell.row &&
+        current.active.column === cell.column &&
+        range.left === cell.column &&
+        range.right === cell.column &&
+        (cell.row === 0 || (range.top === cell.row && range.bottom === cell.row));
+      pressRef.current = { ...pressRef.current, tapped: { cell, wasActive } };
+      return;
+    }
     event.preventDefault();
     commitEdit();
     focusGrid();
@@ -1532,6 +1611,17 @@ export function CsvTableEditor({
     // The click a long press ends with, where the browser fires one, is not a tap.
     if (longPressedRef.current) {
       longPressedRef.current = false;
+      return;
+    }
+    if (press?.tapped && isClick) {
+      const { cell, wasActive } = press.tapped;
+      commitEdit();
+      focusGrid();
+      if (wasActive) {
+        startEdit({ cell, source: "cell" });
+      } else {
+        table.select(cell.row === 0 ? selectColumns({ from: cell.column, to: cell.column }, bounds) : selectCell(cell));
+      }
       return;
     }
     const menuButton = element.closest<HTMLElement>("[data-column-menu]");
@@ -1697,6 +1787,14 @@ export function CsvTableEditor({
     height: rowTopOf(layout, toView(fillTarget.bottom) + 1) - rowTopOf(layout, toView(fillTarget.top)),
   };
 
+  // On a touch screen, handles at the selection's top-left and bottom-right corners extend it.
+  const touchRange =
+    isTouch && !edit && selection.ranges.length === 1 ? toViewBounds(rangeBounds(selection.ranges[0]!)) : null;
+  const selectionHandles = touchRange && {
+    start: { x: ROW_NUMBER_WIDTH_PX + lefts[touchRange.left]!, y: rowTopOf(layout, touchRange.top) },
+    end: { x: ROW_NUMBER_WIDTH_PX + lefts[touchRange.right + 1]!, y: rowTopOf(layout, touchRange.bottom + 1) },
+  };
+
   const alignButton = (align: Alignment, label: string, icon: ReactNode) => (
     <button
       key={align}
@@ -1838,6 +1936,19 @@ export function CsvTableEditor({
                 style={{ left: fillCorner.x - 4, top: fillCorner.y - 4 }}
               />
             )}
+            {selectionHandles &&
+              (["start", "end"] as const).map((corner) => (
+                // A finger's target, 28px, around a 12px dot; touch-none keeps the drag from scrolling.
+                <div
+                  key={corner}
+                  data-selection-handle={corner}
+                  aria-hidden="true"
+                  className="absolute z-[4] grid size-7 touch-none place-items-center"
+                  style={{ left: selectionHandles[corner].x - 14, top: selectionHandles[corner].y - 14 }}
+                >
+                  <span className="bg-primary border-frame size-3 rounded-full border-2" />
+                </div>
+              ))}
             {fillOutline && (
               <div
                 aria-hidden="true"

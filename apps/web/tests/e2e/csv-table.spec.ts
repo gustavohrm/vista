@@ -162,9 +162,26 @@ async function centerOf(locator: Locator) {
   return { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
 }
 
+async function tap(page: Page, locator: Locator) {
+  const { x, y } = await centerOf(locator);
+  await page.touchscreen.tap(x, y);
+}
+
 test.describe("CSV table on a touch screen", () => {
   // A tablet, wide enough that the explorer sits beside the table rather than over it.
   test.use({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true });
+
+  test("makes a tapped cell active and edits it on a second tap", async ({ page }) => {
+    await openTable(page);
+    const grace = page.getByRole("gridcell", { name: "Grace" });
+
+    await tap(page, grace);
+    await expect(grace).toHaveAttribute("data-active");
+    // Apart, so the two taps are not a double tap.
+    await page.waitForTimeout(600);
+    await tap(page, grace);
+    await expect(page.getByRole("grid").getByRole("textbox", { name: "Name · 2" })).toBeFocused();
+  });
 
   test("opens the right-click menu once on a long press", async ({ page }) => {
     await openTable(page);
@@ -176,5 +193,25 @@ test.describe("CSV table on a touch screen", () => {
     await expect(page.getByRole("menu")).toHaveCount(1);
     await expect(page.getByRole("menuitem", { name: "Insert Row Above" })).toBeVisible();
     await expect(linus).toHaveAttribute("data-active");
+  });
+
+  test("extends the selection by dragging the handle at its corner", async ({ page }) => {
+    await openTable(page);
+    const session = await page.context().newCDPSession(page);
+    const ada = page.getByRole("gridcell", { name: "Ada" });
+    await tap(page, ada);
+    const handle = page.locator('[data-selection-handle="end"]');
+    await expect(handle).toBeVisible();
+
+    const from = await centerOf(handle);
+    const to = await centerOf(page.getByRole("gridcell", { name: "Maintainer" }));
+    const steps = Array.from({ length: 8 }, (_, step) => ({
+      x: from.x + ((to.x - from.x) * (step + 1)) / 8,
+      y: from.y + ((to.y - from.y) * (step + 1)) / 8,
+    }));
+    await touchDrag(session, from, steps);
+
+    await expect(page.getByRole("grid").locator('[role=gridcell][aria-selected="true"]')).toHaveCount(6);
+    await expect(ada).toHaveAttribute("data-active");
   });
 });
