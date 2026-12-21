@@ -1057,6 +1057,84 @@ body,
   @apply font-semibold;
 }
 
+/* The note's scrolling container is the container its outline measures, so the outline shows only
+   where the margin beside the column has room for it. */
+.markdown-editor {
+  container: markdown-editor / inline-size;
+}
+
+/* A block dragged by its handle passes over the others, on the frame's ground, while the blocks it
+   passes slide aside. */
+.markdown-editor .ProseMirror .markdown-block-dragged {
+  position: relative;
+  z-index: 1;
+  border-radius: 4px;
+  background-color: var(--color-frame);
+  box-shadow: var(--shadow-float);
+}
+
+.markdown-editor .ProseMirror .markdown-block-sliding {
+  transition: transform 150ms ease;
+}
+
+/* The outline sits in the margin right of the 700px column, from the lg breakpoint up, and only where
+   that margin fits it: a dash per heading, indented by its level, that widens into the headings'
+   names under the pointer or focus. */
+.markdown-outline-anchor {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  @container markdown-editor (min-width: 54rem) {
+    .markdown-outline-anchor {
+      display: block;
+    }
+  }
+}
+
+.markdown-outline {
+  @apply text-text-muted absolute top-0 left-[calc(100%+2rem)] max-h-[70vh] overflow-y-auto rounded-lg border border-transparent p-1.5 text-[13px] leading-5;
+  max-width: calc((100cqw - 700px) / 2 - 1rem);
+}
+
+.markdown-outline:is(:hover, :focus-within) {
+  @apply border-line w-64 shadow-[var(--shadow-float)];
+  background-color: var(--color-pop);
+}
+
+.markdown-outline-entry {
+  @apply flex w-full cursor-pointer items-center rounded px-1.5 py-1 text-left outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)];
+  padding-left: calc(0.375rem + var(--outline-indent, 0) * 0.5rem);
+}
+
+.markdown-outline-dash {
+  @apply bg-line-strong block h-0.5 w-3 flex-none rounded-full;
+}
+
+.markdown-outline-entry[aria-current] .markdown-outline-dash {
+  @apply bg-text w-4;
+}
+
+.markdown-outline-label {
+  @apply hidden truncate;
+}
+
+.markdown-outline:is(:hover, :focus-within) .markdown-outline-dash {
+  @apply hidden;
+}
+
+.markdown-outline:is(:hover, :focus-within) .markdown-outline-label {
+  @apply block;
+}
+
+.markdown-outline:is(:hover, :focus-within) .markdown-outline-entry:hover {
+  @apply bg-hover text-text;
+}
+
+.markdown-outline-entry[aria-current] .markdown-outline-label {
+  @apply text-text-strong;
+}
+
 /* Tables take a control's corner, as the tabs above them do, rather than the package's larger
    surface corner, which read rounder than everything else in the frame. */
 .markdown-editor .ProseMirror table {

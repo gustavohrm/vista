@@ -29,6 +29,8 @@ export interface MenuItem {
   icon?: ReactNode;
   /** Shortcut shown beside the label, such as "Mod+S". Display only; the menu does not bind it. */
   shortcut?: string;
+  /** Text shown as written where a shortcut goes, such as the Markdown that makes a block. Display only. */
+  hint?: string;
   disabled?: boolean;
   /** Makes the item a checkbox item showing this state. */
   checked?: boolean;
@@ -277,12 +279,21 @@ function MenuItemButton({ item, hasIconColumn, onChoose }: MenuItemButtonProps) 
           {formatShortcut(item.shortcut)}
         </kbd>
       )}
+      {!item.shortcut && item.hint && (
+        <kbd aria-hidden="true" className="text-text-faint ml-6 flex-none font-mono text-xs">
+          {item.hint}
+        </kbd>
+      )}
     </button>
   );
 }
 
-/** Writes a shortcut in the form `aria-keyshortcuts` takes, such as "Control+Alt+ArrowUp". */
-function toAriaShortcut(shortcut: string): string {
+/**
+ * Writes a shortcut in the form `aria-keyshortcuts` takes, such as "Control+Alt+ArrowUp".
+ *
+ * @param shortcut - The shortcut in the `Mod+Alt+Up` notation.
+ */
+export function toAriaShortcut(shortcut: string): string {
   return shortcut
     .split("+")
     .map((part) => ({ Mod: "Control", Up: "ArrowUp", Down: "ArrowDown" })[part] ?? part)
