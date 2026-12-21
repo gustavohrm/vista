@@ -1,4 +1,7 @@
+import { parserCtx, serializerCtx } from "@milkdown/core";
+import { Fragment, Slice, type Node, type Schema } from "@milkdown/prose/model";
 import { Plugin, PluginKey } from "@milkdown/prose/state";
+import { findWrapping } from "@milkdown/prose/transform";
 import type { EditorView } from "@milkdown/prose/view";
 import { $prose } from "@milkdown/utils";
 
@@ -56,12 +59,148 @@ async function addImages(view: EditorView, files: File[], at: number, addImage: 
 }
 
 /**
- * The rich view's handling of the clipboard and of files dropped on it: an image file pasted or
- * dropped is saved through `getAddImage` and inserted where it was pasted or dropped.
+ * Whether a document read from pasted text holds any Markdown: more than paragraphs of unmarked
+ * text, whose line breaks Milkdown reads as inline breaks.
+ */
+function hasMarkdown(doc: Node): boolean {
+  let found = false;
+  doc.descendants((node) => {
+    if (node.isText) {
+      found ||= node.marks.length > 0;
+    } else if (node.type.name === "hardbreak") {
+      found ||= node.attrs.isInline !== true;
+    } else {
+      found ||= node.type.name !== "paragraph";
+    }
+    return !found;
+  });
+  return found;
+}
+
+/** The fragment with every raw HTML node taken out, as pasted HTML that isn't the note's own must be. */
+function withoutRawHtml(fragment: Fragment): Fragment {
+  const kept: Node[] = [];
+  fragment.forEach((node) => {
+    if (node.type.name !== "html") {
+      kept.push(node.isLeaf ? node : node.copy(withoutRawHtml(node.content)));
+    }
+  });
+  return Fragment.from(kept);
+}
+
+/** A document holding the copied content, wrapped as the document's top level needs it, or null when it can't be. */
+function copiedDocument(schema: Schema, content: Fragment): Node | null {
+  const first = content.firstChild;
+  if (!first) {
+    return null;
+  }
+  let blocks = content;
+  if (first.isInline) {
+    const paragraph = schema.nodes.paragraph;
+    blocks = paragraph ? Fragment.from(paragraph.create(null, content)) : content;
+  }
+  const top = schema.topNodeType;
+  if (!top.validContent(blocks)) {
+    // Content copied from inside a block, such as list items or table rows, takes the block around it.
+    const block = blocks.firstChild!;
+    const wrapping = findWrapping(top.create().resolve(0).blockRange()!, block.type);
+    if (!wrapping) {
+      return null;
+    }
+    blocks = wrapping.reduceRight((inner, { type, attrs }) => Fragment.from(type.create(attrs, inner)), blocks);
+  }
+  try {
+    const doc = top.create(null, blocks);
+    doc.check();
+    return doc;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The text a copy last put on the clipboard. A paste with this text is the note's own, whose HTML
+ * is the editor's and keeps its raw HTML; any other HTML is the outside world's, and doesn't.
+ */
+let lastCopiedText: string | null = null;
+
+/** How long after Ctrl+Shift+V its paste is taken as plain text, in milliseconds. */
+const PLAIN_PASTE_WINDOW = 1_000;
+
+/**
+ * The rich view's handling of the clipboard and of files dropped on it. An image file pasted or
+ * dropped is saved through `getAddImage` and inserted where it was pasted or dropped. Text pasted
+ * is read as Markdown, HTML is converted into the note's blocks and marks without its raw HTML, and
+ * Ctrl+Shift+V pastes plain text. A copy puts the Markdown on the clipboard as text, beside the HTML.
  *
  * @param getAddImage - Returns the editor's current `onAddImage`; without one, files paste as the browser would.
  */
 export function clipboardPlugins(getAddImage: () => AddImage | undefined): MilkdownPlugin[] {
+  let plainPasteAt = Number.NEGATIVE_INFINITY;
+  let isOwnPaste = false;
+  const text = $prose(
+    (ctx) =>
+      new Plugin({
+        props: {
+          handleKeyDown: (_view, event) => {
+            if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "v") {
+              plainPasteAt = Date.now();
+            }
+            return false;
+          },
+          handleDOMEvents: {
+            // Before the editor reads the clipboard, so its transforms below know whose it is.
+            paste: (_view, event) => {
+              isOwnPaste = lastCopiedText !== null && event.clipboardData?.getData("text/plain") === lastCopiedText;
+              return false;
+            },
+            drop: (_view, event) => {
+              isOwnPaste = lastCopiedText !== null && event.dataTransfer?.getData("text/plain") === lastCopiedText;
+              return false;
+            },
+          },
+          transformPasted: (slice) =>
+            isOwnPaste ? slice : new Slice(withoutRawHtml(slice.content), slice.openStart, slice.openEnd),
+          handlePaste: (view, event) => {
+            const data = event.clipboardData;
+            const pasted = data?.getData("text/plain") ?? "";
+            const isPlain = Date.now() - plainPasteAt < PLAIN_PASTE_WINDOW;
+            plainPasteAt = Number.NEGATIVE_INFINITY;
+            if (isPlain || !data || data.getData("text/html") !== "" || pasted.trim() === "") {
+              return false;
+            }
+            if (view.state.selection.$from.parent.type.spec.code) {
+              return false;
+            }
+            let doc: Node;
+            try {
+              doc = ctx.get(parserCtx)(pasted);
+            } catch {
+              return false;
+            }
+            if (!hasMarkdown(doc)) {
+              return false;
+            }
+            view.dispatch(view.state.tr.replaceSelection(Slice.maxOpen(doc.content)).scrollIntoView());
+            return true;
+          },
+          clipboardTextSerializer: (slice, view) => {
+            const doc = copiedDocument(view.state.schema, slice.content);
+            let copied: string;
+            try {
+              copied = doc ? ctx.get(serializerCtx)(doc).replace(/\n+$/, "") : "";
+            } catch {
+              copied = "";
+            }
+            if (copied === "") {
+              copied = slice.content.textBetween(0, slice.content.size, "\n\n");
+            }
+            lastCopiedText = copied;
+            return copied;
+          },
+        },
+      }),
+  );
   const images = $prose(
     () =>
       new Plugin<PendingImages>({
@@ -119,5 +258,5 @@ export function clipboardPlugins(getAddImage: () => AddImage | undefined): Milkd
         },
       }),
   );
-  return [images];
+  return [text, images];
 }
