@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-last_updated: 2026-12-07
+last_updated: 2026-12-09
 scope: Repo-wide direction for Vista, limited to work stated in the repository's docs and READMEs or set by the owner for a release.
 ---
 
@@ -22,7 +22,7 @@ Release 0.0.5. This is what the release tracks today, not a closed list: work ca
 - **Adapting the interface to `@codenhub/styles`.** A pass that moves the app onto the shared styles package once it is stable, following the interface patterns the 0.0.5 polish pass recorded in `docs/guidelines/ui.md`. Source: the owner's direction for 0.0.5, [issue #139](https://github.com/gustavohrm/vista/issues/139).
 - **Data export.** Source: `README.md`.
 - **Moving files between workspace folders.** Moves work within one folder until the host contract gains a copy between folders. Source: `docs/specs/workspaces.md`, "Folder rules".
-- **More file formats.** `.json`, `.yaml`, canvas representations, and embedded graph links, built on the file foundations that 0.0.5 lays. Source: `docs/specs/workspaces.md`, "Supported formats & view modes".
+- **More file formats.** `.json`, `.yaml`, canvas representations, and embedded graph links, built on the file foundations that 0.0.5 lays, and files that aren't text, such as images and PDFs, as designed in `docs/specs/workspaces.md`, "Files that aren't text". Source: `docs/specs/workspaces.md`, "Supported formats & view modes".
 - **Mobile folder access (Android and iOS).** The Tauri host builds for both, but opening, remembering, and restoring folders is desktop-only until mobile folder access and platform permissions are designed and tested. Support is not claimed before validation on those platforms. Sources: `apps/native/README.md`, "Mobile preparation"; `docs/architecture.md`, "Platform scope".
 - **App-store distribution and operating-system code signing for the native app.** Installers are signed for the updater, not by a code-signing certificate, and are not in any app store. Source: `apps/native/README.md`.
 

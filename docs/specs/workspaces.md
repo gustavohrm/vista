@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-12-02
+last_updated: 2026-12-09
 scope: Workspaces of one or more local folders, the application shell, file tree representation, document view modes, and persistence across hosts.
 ---
 
@@ -190,6 +190,15 @@ Vista opens `.txt`, `.md` (and `.markdown`), and `.csv` files:
 Other formats are planned, as the [roadmap](../roadmap.md) records.
 
 **One entry per format.** Each format is declared once, in a format registry in `packages/app/src/domain/formats.ts`: its extensions, its file icon, its views and the one a file opens in, whether its enriched view edits, and its [search reader](search.md#readers). The explorer's icons, the viewers, and search all read that entry, so adding a format is one entry and its tests, and the three can't disagree about which files a format covers. The same facts once sat in three tables, of extensions and icons, of viewers, and of the readers search registered, which the registry replaced. An extension Vista has no format for can still have an icon of its own in the explorer, such as an image or code file, from a table in `file-types.ts` that holds only those. The formats stay the three above; any other text file still opens in the raw view as plain text, as [Opening a file](#opening-a-file) describes, with no format entry of its own.
+
+### Files that aren't text
+
+Designed, not built: no format reads bytes yet, so every file that isn't text is still refused as [Opening a file](#opening-a-file) describes. This is how a format whose files aren't text, such as an image or a PDF, is added, so the first one is a format entry, its viewer, and its reader rather than a change to how tabs work.
+
+- **A format says what its files hold.** Its entry in the registry sets `content: "text"` or `content: "bytes"`, with `"text"` for the three formats above. Opening a file looks up its format before decoding: a `"bytes"` format's file is not decoded and is never called binary; any other file is decoded as today, so a file that isn't text and has no format is still refused with `Vista can't open "{name}" because it isn't a text file.`
+- **The tab holds the bytes.** A tab of a `"bytes"` file holds the bytes as read, beside the same version on disk, size check, and session entry a text tab has, so opening, the **Largest file to open** limit, [Changes on disk](#changes-on-disk), and reopening at startup work the same for every file. Rejected: each viewer reading its file itself, as Markdown images do through `readFile`, which would make every viewer handle a missing file, the size limit, and a change on disk on its own.
+- **It only shows.** A `"bytes"` format has no raw view and no edits, so its tab is never unsaved, Save does nothing for it, and a change on disk reloads it in place. Find, Go to Line, and the cursor in the status bar apply to text and are disabled for it. Editing such a file, such as cropping an image, would be designed with the format that needs it.
+- **Search reads it through its reader.** A reader already takes a file's bytes, and a `"bytes"` format's reader returns the fields it can, such as a PDF's text with page locations, as [Readers](search.md#readers) describes; a format with nothing to read returns its name and path only.
 
 ### CSV table
 
