@@ -781,6 +781,25 @@
     "imagePopover": "Imagen",
     "altText": "Texto alternativo",
     "removeImage": "Quitar imagen",
+    "table": {
+      "rowOptions": "Opciones de la fila",
+      "columnOptions": "Opciones de la columna",
+      "insertRowAbove": "Insertar fila arriba",
+      "insertRowBelow": "Insertar fila abajo",
+      "moveUp": "Mover arriba",
+      "moveDown": "Mover abajo",
+      "deleteRow": "Eliminar fila",
+      "insertColumnLeft": "Insertar columna a la izquierda",
+      "insertColumnRight": "Insertar columna a la derecha",
+      "moveLeft": "Mover a la izquierda",
+      "moveRight": "Mover a la derecha",
+      "alignLeft": "Alinear a la izquierda",
+      "alignCenter": "Centrar",
+      "alignRight": "Alinear a la derecha",
+      "deleteColumn": "Eliminar columna",
+      "addColumn": "Añadir columna",
+      "addRow": "Añadir fila"
+    },
     "outline": "Esquema"
   },
   "csv": {

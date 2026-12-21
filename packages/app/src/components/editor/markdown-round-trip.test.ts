@@ -101,6 +101,24 @@ describe("Markdown round-trip fidelity", () => {
     expect(result).toContain("| 2");
   });
 
+  it("preserves each column's alignment in the delimiter row", async () => {
+    const source = "| Left | Center | Right | None |\n| :--- | :----: | ----: | ---- |\n| a | b | c | d |\n";
+
+    const result = await roundTrip(source);
+
+    expect(result.split("\n")[1]).toMatch(/^\| :-+ \| :-+: \| -+: \| -+ \|$/);
+    expect(await roundTrip(result)).toBe(result);
+  });
+
+  it("reads each column's alignment into every cell of the column", async () => {
+    const doc = await parse("| A | B |\n| :-: | --: |\n| 1 | 2 |\n");
+
+    const alignments = [...nodesOf(doc, "table_header"), ...nodesOf(doc, "table_cell")].map(
+      (cell) => cell.attrs?.alignment,
+    );
+    expect(alignments).toEqual(["center", "right", "center", "right"]);
+  });
+
   it("preserves GFM task list checked state", async () => {
     const source = "- [ ] todo\n- [x] done\n";
     const result = await roundTrip(source);

@@ -37,6 +37,7 @@ import { blockAt, blockKind, moveBlockTo, TEXT_BLOCK_KINDS, turnInto, type Block
 import { FORMAT_ICONS } from "./icons";
 import { linkAt, removeLink, writeLink, type LinkRange } from "./links";
 import { BLOCK_SLOT_ATTRIBUTE, blockDragKey, chooseSlashItem, slashItems, slashKey } from "./plugins";
+import { TableControls } from "./table-controls";
 
 /** The editor's view as its interface follows it: set once it exists, and announced after every change. */
 export interface ViewStore {
@@ -268,7 +269,7 @@ interface MarkdownChromeProps {
 
 /**
  * The rich view's interface over the note: the + and the handle beside a block, the menus they
- * open, the slash menu, the format bar over a selection, a link's popover and fields, and an
+ * open, a table's handles, the slash menu, the format bar over a selection, a link's popover and fields, and an
  * image's popover.
  *
  * @param props - The editor it follows, and where it is laid out.
@@ -681,6 +682,8 @@ export function MarkdownChrome({
           </Tooltip>
         </div>
       )}
+
+      {!drag && !slash && <TableControls view={view} column={column} />}
 
       {menu && (
         <Menu
