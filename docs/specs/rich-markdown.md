@@ -105,7 +105,7 @@ A cell holds inline text, as GFM allows; a line break inside a cell is not offer
 
 ## Outline
 
-From the `lg` breakpoint up, a note with two headings or more shows its outline beside the document column, on the right: a short dash for each heading, indented by its level, that widens into the list of headings as the pointer rests on it, the heading in view marked. Clicking a heading scrolls to it. The outline is not a panel and has no toggle: it takes the empty margin and nothing when there isn't one. Below `lg`, there is no outline.
+From the `lg` breakpoint up, a note with two headings or more that is longer than its view shows its outline at the view's right edge: a short dash for each heading, shorter for each deeper level, that opens into the list of headings as the pointer rests on it, the heading in view marked. Clicking a heading scrolls to it. A note that fits in its view has nothing to scroll to and shows no outline. The outline is not a panel and has no toggle: it takes the empty margin and nothing when there isn't one. Below `lg`, there is no outline.
 
 ## Typed properties
 
