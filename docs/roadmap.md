@@ -18,6 +18,8 @@ Release 0.0.5. This is what the release tracks today, not a closed list: work ca
 - **A spreadsheet-grade CSV table.** The table view works as a spreadsheet does, with keyboard navigation, range selection, pasting from other tables, inserting, deleting, moving, sorting, and filtering rows and columns, alignment, widths, wrapping, a fill handle, undo, and much larger files, while the file stays plain CSV. Source: `docs/specs/csv-table.md`.
 - **Graph view and backlinks.** The rail's **Graph** button, shown disabled with `Coming soon` today, opens a graph of the workspace, and a note shows the notes that link to it. Designed after the file foundations, since which files become nodes and links depends on them; the design is not written yet. Tracked in [issue #141](https://github.com/gustavohrm/vista/issues/141). Sources: `docs/specs/workspaces.md`, "Shell layout"; `README.md`.
 
+- **Rich Markdown editing.** The rich text view edits a note as a block editor does, with an insert menu, a block handle, a format bar, callouts, toggles, math, highlighted code, pasted images, table controls, an outline, and typed properties, while the file stays plain Markdown. Source: `docs/specs/rich-markdown.md`.
+
 ## Planned
 
 - **Adapting the interface to `@codenhub/styles`.** A pass that moves the app onto the shared styles package once it is stable, following the interface patterns the 0.0.5 polish pass recorded in `docs/guidelines/ui.md`. Source: the owner's direction for 0.0.5, [issue #139](https://github.com/gustavohrm/vista/issues/139).
@@ -34,7 +36,7 @@ Release 0.0.5. This is what the release tracks today, not a closed list: work ca
 
 ## Not Planned
 
-- **Byte-for-byte Markdown round-trip.** No WYSIWYG editor guarantees it. Re-serializing untouched content can normalize list markers, such as `-` and `+` becoming `*`. The project treats this as intentional normalization, not data loss, and asserts the accepted cases in `packages/app/src/components/editor/markdown-round-trip.test.ts`. Source: `docs/specs/workspaces.md`, "Known limitation".
+- **Byte-for-byte Markdown round-trip.** No WYSIWYG editor guarantees it. Re-serializing untouched content can normalize formatting that doesn't change meaning. The project treats this as intentional normalization, not data loss, and asserts the accepted cases in `packages/app/src/components/editor/markdown-round-trip.test.ts`. Source: `docs/specs/workspaces.md`, "Known limitation".
 - **Browser-private storage in place of user folders.** The web host operates on user-selected folders through the File System Access API rather than substituting browser-private storage. Source: `docs/architecture.md`, "Platform scope".
 - **Equivalent workspace access in mobile browsers and browsers without folder APIs.** These are not promised equivalent access, because folder access depends on the File System Access API. Sources: `apps/web/README.md`; `docs/architecture.md` ("A shared web UI does not imply identical filesystem access across platforms").
 
