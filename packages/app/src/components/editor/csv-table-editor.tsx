@@ -1,4 +1,3 @@
-// oxlint-disable jsx-a11y/prefer-tag-over-role -- the grid draws only the rows and columns in view, placed one by one, which table elements cannot lay out; the ARIA grid roles give it the same semantics
 import {
   useCallback,
   useEffect,
@@ -24,7 +23,6 @@ import {
   columnLefts,
   copySelection,
   extendSelection,
-  isCellSelected,
   moveCell,
   moveRow,
   parseClipboard,
@@ -50,18 +48,13 @@ import { useReducedMotion } from "../../theme/appearance";
 import { useReorderDrag } from "../use-reorder-drag";
 import { CellBar } from "./csv-table/cell-bar";
 import { useCellTooltip } from "./csv-table/cell-tooltip";
+import { COLUMN_WIDTH_PX, GridRow, gridCellId, ROW_HEIGHT_PX, ROW_NUMBER_WIDTH_PX } from "./csv-table/grid-row";
 import { insertLineBreak } from "./csv-table/line-break";
 import { readClipboardCells, writeCellsToClipboard } from "./csv-table/table-clipboard";
 import { createTableFindTarget, type TableFindState } from "./csv-table/table-find-target";
 import { useCsvTable } from "./csv-table/use-csv-table";
 import type { FindTarget } from "./find-target";
 
-/** A row's height and the header's, in pixels: the 32px of a field, as the cells were. */
-const ROW_HEIGHT_PX = 32;
-/** The row numbers' width, in pixels. */
-const ROW_NUMBER_WIDTH_PX = 48;
-/** A column's width, in pixels, as the CSV table spec gives the default. */
-const COLUMN_WIDTH_PX = 120;
 /** The width of the end of the header that holds Add column, in pixels. */
 const ADD_COLUMN_WIDTH_PX = 36;
 /** How many rows and columns the grid draws beyond each edge of the view, so a scroll shows drawn cells. */
@@ -70,8 +63,6 @@ const OVERSCAN = { rows: 8, columns: 3 } as const;
 const UNMEASURED_VIEWPORT = { width: 1280, height: 800 } as const;
 /** Body rows run down the table; each row carries its record index. */
 const ROW_DRAG_OPTIONS = { axis: "y", itemAttribute: "data-row-key" } as const;
-
-const LINE_BREAK = /\r\n|\r|\n/;
 
 interface CsvTableEditorProps {
   /** Raw CSV string content. */
@@ -97,12 +88,6 @@ function parseCellKey(key: string | undefined): CellPosition | null {
   return row === undefined || column === undefined || Number.isNaN(row) || Number.isNaN(column)
     ? null
     : { row, column };
-}
-
-/** What a cell shows: its value up to its first line break, followed by `…` when it has one. */
-function shownValue(value: string): string {
-  const lineBreak = value.search(LINE_BREAK);
-  return lineBreak < 0 ? value : `${value.slice(0, lineBreak)}…`;
 }
 
 /** The integers from `from` to `to`, and `extra` where it lies outside them, in order. */
@@ -677,27 +662,35 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
 
   const drawn = visibleWindow({ viewport, rowCount, layout, overscan: OVERSCAN });
   const { active } = selection;
+  const editedCell = edit?.source === "cell" ? edit.cell : null;
   // The active cell, the one edited, and the row dragged stay drawn when they scroll out of view, so
   // focus and the drag stay with them.
-  const extraRows = [active.row, edit?.cell.row ?? -1, drag ? Number(drag.key) : -1].filter((row) => row >= 1);
+  const extraRows = [active.row, editedCell?.row ?? -1, drag ? Number(drag.key) : -1].filter((row) => row >= 1);
   const bodyRows = drawnIndexes(drawn.firstRow, drawn.lastRow, extraRows);
-  const columns = drawnIndexes(drawn.firstColumn, drawn.lastColumn, [active.column, edit?.cell.column ?? -1]);
-  const touchedColumns = new Set<number>();
-  const touchedRows = (row: number) =>
+  // Kept while the drawn columns stay the same, so a vertical scroll draws only the rows it brings in.
+  const columnsKey = drawnIndexes(drawn.firstColumn, drawn.lastColumn, [
+    active.column,
+    editedCell?.column ?? -1,
+  ]).join();
+  const columns = useMemo(() => columnsKey.split(",").map(Number), [columnsKey]);
+  const touchedColumns = useMemo(() => {
+    const touched = new Set<number>();
+    for (const range of selection.ranges) {
+      const { left, right } = rangeBounds(range);
+      for (const column of columns) {
+        if (column >= left && column <= right) {
+          touched.add(column);
+        }
+      }
+    }
+    return touched;
+  }, [columns, selection]);
+  const touchesRow = (row: number) =>
     selection.ranges.some((range) => {
       const { top, bottom } = rangeBounds(range);
       return row >= top && row <= bottom;
     });
-  for (const range of selection.ranges) {
-    const { left, right } = rangeBounds(range);
-    for (const column of columns) {
-      if (column >= left && column <= right) {
-        touchedColumns.add(column);
-      }
-    }
-  }
   const isActiveDrawn = active.row === 0 || bodyRows.includes(active.row);
-  const cellId = (cell: CellPosition) => `${gridId}-${cell.row}-${cell.column}`;
   const columnName = (column: number) => rows[0]?.[column]?.trim() || t("csv.column", { column: column + 1 });
   const activeValue = rows[active.row]?.[active.column] ?? "";
   const location =
@@ -705,51 +698,37 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
       ? t("csv.headerLocation", { column: columnName(active.column) })
       : t("csv.location", { column: columnName(active.column), row: active.row });
 
-  const renderCell = (row: number, column: number) => {
-    const cell = { row, column };
-    const key = cellKey(cell);
-    const value = rows[row]?.[column] ?? "";
-    const isActive = active.row === row && active.column === column;
-    const isEdited = edit?.source === "cell" && edit.cell.row === row && edit.cell.column === column;
-    const isSelected = isCellSelected(selection, cell);
-    const isHeader = row === 0;
-    return (
-      <div
-        key={column}
-        id={cellId(cell)}
-        role={isHeader ? "columnheader" : "gridcell"}
-        aria-colindex={column + 2}
-        aria-selected={isSelected}
-        data-cell={key}
-        data-active={isActive ? "" : undefined}
-        data-find-match={foundKeys.has(key) ? (key === currentMatchKey ? "current" : "") : undefined}
-        style={{ left: ROW_NUMBER_WIDTH_PX + layout.columnLefts[column]!, width: COLUMN_WIDTH_PX }}
-        className={`csv-cell border-line absolute top-0 h-full border-r border-b ${
-          isHeader ? "text-text-strong bg-frame font-semibold" : ""
-        } ${isHeader && touchedColumns.has(column) ? "csv-touched" : ""}`}
-      >
-        {isEdited ? (
-          <textarea
-            ref={editorRef}
-            value={edit.value}
-            spellCheck={false}
-            aria-label={location}
-            onChange={(event) => {
-              const nextValue = event.target.value;
-              setEdit((current) => current && { ...current, value: nextValue });
-            }}
-            onKeyDown={handleEditorKeyDown}
-            onBlur={(event) => handleEditorBlur(event.relatedTarget as Element | null)}
-            className="bg-frame text-text absolute inset-0 z-10 resize-none px-2 py-1.5 text-[13px] leading-5 outline-none"
-          />
-        ) : (
-          <span data-cell-text className="block truncate px-2 leading-8">
-            {shownValue(value)}
-          </span>
-        )}
-      </div>
-    );
-  };
+  const cellEditor = edit && editedCell && (
+    <textarea
+      ref={editorRef}
+      value={edit.value}
+      spellCheck={false}
+      aria-label={location}
+      onChange={(event) => {
+        const nextValue = event.target.value;
+        setEdit((current) => current && { ...current, value: nextValue });
+      }}
+      onKeyDown={handleEditorKeyDown}
+      onBlur={(event) => handleEditorBlur(event.relatedTarget as Element | null)}
+      className="bg-frame text-text absolute inset-0 z-10 resize-none px-2 py-1.5 text-[13px] leading-5 outline-none"
+    />
+  );
+
+  /** The props every drawn row shares, which change only with the table, the selection, or find. */
+  const rowProps = (row: number) => ({
+    row,
+    values: rows[row] ?? [],
+    columns,
+    columnLefts: layout.columnLefts,
+    width: gridWidth,
+    gridId,
+    selection,
+    activeColumn: active.row === row ? active.column : -1,
+    isTouched: row > 0 && touchesRow(row),
+    foundKeys,
+    currentMatchKey,
+    ...(editedCell?.row === row ? { editor: cellEditor, editorColumn: editedCell.column } : {}),
+  });
 
   return (
     <div className="csv-table text-text flex h-full w-full flex-col">
@@ -794,7 +773,7 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
             aria-rowcount={rowCount}
             aria-colcount={columnCount + 1}
             aria-multiselectable
-            aria-activedescendant={isActiveDrawn && !edit ? cellId(active) : undefined}
+            aria-activedescendant={isActiveDrawn && !edit ? gridCellId(gridId, active.row, active.column) : undefined}
             onKeyDown={handleGridKeyDown}
             onPointerDown={handlePointerDown}
             onPointerOver={handlePointerOver}
@@ -803,72 +782,18 @@ export function CsvTableEditor({ content, onChange, findTargetRef }: CsvTableEdi
             className="csv-grid border-line absolute top-0 left-0 rounded-md border-t border-l text-[13px] outline-none select-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]"
             style={{ width: gridWidth, height: gridHeight }}
           >
-            <div
-              role="row"
-              aria-rowindex={1}
-              className="sticky top-0 z-20"
-              style={{ width: gridWidth, height: ROW_HEIGHT_PX }}
-            >
-              <div
-                role="columnheader"
-                aria-colindex={1}
-                aria-label={t("csv.row")}
-                className="bg-frame border-line sticky left-0 z-10 h-full border-r border-b"
-                style={{ width: ROW_NUMBER_WIDTH_PX }}
-              />
-              {columns.map((column) => renderCell(0, column))}
-            </div>
+            <GridRow {...rowProps(0)} touchedColumns={touchedColumns} />
             {bodyRows.map((row) => {
-              const isInWindow = row >= drawn.firstRow && row <= drawn.lastRow;
               const isDragged = drag?.key === String(row);
-              const offset = drag?.offsets[String(row)];
               return (
-                <div
+                <GridRow
                   key={row}
-                  role="row"
-                  aria-rowindex={row + 1}
-                  data-row={row}
-                  data-row-key={isInWindow || isDragged ? row : undefined}
-                  data-row-dragging={isDragged ? "" : undefined}
-                  style={{
-                    top: row * ROW_HEIGHT_PX,
-                    width: gridWidth,
-                    height: ROW_HEIGHT_PX,
-                    transform: offset ? `translateY(${offset}px)` : undefined,
-                  }}
-                  // The dragged row stays under the pointer and above the rows it passes; the others,
-                  // and the dragged one once released, slide. Keyboard moves are instant.
-                  className={`group absolute left-0 ease-(--ease-move) motion-reduce:transition-none ${
-                    isDragged ? "z-10" : ""
-                  } ${drag && (!isDragged || drag.isSettling) ? "transition-transform duration-150" : ""}`}
-                >
-                  <div
-                    role="rowheader"
-                    aria-colindex={1}
-                    className={`bg-frame border-line sticky left-0 z-[5] h-full border-r border-b ${
-                      touchedRows(row) ? "csv-touched" : ""
-                    }`}
-                    style={{ width: ROW_NUMBER_WIDTH_PX }}
-                  >
-                    <button
-                      type="button"
-                      tabIndex={-1}
-                      data-row-handle
-                      aria-label={t("csv.moveRow", { row })}
-                      title={t("csv.moveRowHint")}
-                      className="text-text-faint hover:text-text-muted grid h-full w-full cursor-grab place-items-center font-mono text-xs outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-inset active:cursor-grabbing"
-                    >
-                      <span className="col-start-1 row-start-1 group-hover:invisible group-data-row-dragging:invisible">
-                        {row}
-                      </span>
-                      <i
-                        className="ic-grip-vertical invisible col-start-1 row-start-1 text-sm group-hover:visible group-data-row-dragging:visible"
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </div>
-                  {columns.map((column) => renderCell(row, column))}
-                </div>
+                  {...rowProps(row)}
+                  isReorderable={(row >= drawn.firstRow && row <= drawn.lastRow) || isDragged}
+                  isDragged={isDragged}
+                  offset={drag?.offsets[String(row)]}
+                  isSliding={!!drag && (!isDragged || drag.isSettling)}
+                />
               );
             })}
           </div>
