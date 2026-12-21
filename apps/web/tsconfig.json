@@ -12,6 +12,7 @@
     "vitest.config.ts",
     "playwright.config.ts",
     "playwright.screenshots.config.ts",
+    "playwright.measure.config.ts",
     "tests",
     // The site's text and demo folder, and the app's dictionary, which the browser tests and the screenshots
     // read by path.
