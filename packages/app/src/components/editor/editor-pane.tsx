@@ -48,6 +48,8 @@ interface EditorPaneProps {
   showFrontMatter?: boolean;
   /** Switches the active tab to the raw view; see `MarkdownEditor`. */
   onEditRaw?: () => void;
+  /** The properties each open tab shows as their text, by tab key, kept by the owner of the tabs; see `MarkdownEditor`. */
+  propertiesShownAsText?: Map<string, Set<string>>;
   /** Shown in place of an editor while no tab is open. */
   emptyState?: ReactNode;
 }
@@ -70,6 +72,7 @@ export function EditorPane({
   loadImage,
   showFrontMatter,
   onEditRaw,
+  propertiesShownAsText,
   emptyState,
 }: EditorPaneProps) {
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
@@ -159,6 +162,7 @@ export function EditorPane({
                 loadImage={loadImage}
                 showFrontMatter={showFrontMatter}
                 onEditRaw={onEditRaw}
+                propertiesShownAsText={shownAsTextOf(propertiesShownAsText, doc.key)}
                 textEditorRef={renderedEditorRef}
               />
             ) : (
@@ -185,4 +189,17 @@ export function EditorPane({
       )}
     </main>
   );
+}
+
+/** The set of properties a tab shows as text, created the first time the tab asks for it. */
+function shownAsTextOf(byTab: Map<string, Set<string>> | undefined, key: string): Set<string> | undefined {
+  if (!byTab) {
+    return undefined;
+  }
+  let keys = byTab.get(key);
+  if (!keys) {
+    keys = new Set();
+    byTab.set(key, keys);
+  }
+  return keys;
 }
