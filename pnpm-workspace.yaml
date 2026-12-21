@@ -28,7 +28,7 @@ catalog:
   "@milkdown/preset-gfm": 7.25.0
   "@milkdown/prose": 7.25.0
   "@milkdown/utils": 7.25.0
-  "@playwright/test": 1.66.0
+  "@playwright/test": 1.66.1
   "@replit/codemirror-minimap": 0.5.2
   "@replit/codemirror-vim": 6.4.0
   "@tailwindcss/vite": 4.3.5
@@ -45,26 +45,26 @@ catalog:
   "@testing-library/react": 16.3.3
   "@testing-library/user-event": 14.6.15
   "@types/papaparse": 5.5.3
-  "@types/react": 19.3.3
+  "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
   "@vitejs/plugin-react": 6.3.1
   "@vitest/coverage-v8": ^5.1.2
   jsdom: 31.3.0
   katex: 0.19.1
-  motion: 15.0.1
-  oxfmt: ^0.82.0
-  oxlint: ^1.97.0
+  motion: 15.0.3
+  oxfmt: ^0.83.0
+  oxlint: ^1.98.0
   papaparse: 5.7.2
   prettier: ^3.10.3
   react-dom: 19.3.1
   react: 19.3.1
   remark-math: 6.0.0
   tailwindcss: 4.3.5
-  typescript: ^7.0.2
-  vite: ^8.4.3
+  typescript: ^7.1.2
+  vite: ^8.4.4
   vitest: ^5.1.2
-  wrangler: 4.173.1
-  astro: 7.5.1
+  wrangler: 4.176.0
+  astro: 7.5.2
 
 # Replaces a transitive version that a dependency pins exactly, for a fix the dependency has not shipped yet.
 # Each entry names the advisory and is removed once the dependency's own range includes the fix.
@@ -76,6 +76,10 @@ overrides:
   # alerts 27 to 29). Astro's svgo 4.1.0 and its css-select 6 allow css-what 7 only. Build only: svgo optimizes the
   # site's own SVGs, with no outside input. Drop this once svgo allows css-what 8.1.
   css-what: 8.1.0
+  # KaTeX < 0.18.2: prototype pollution can bypass `trust` (Dependabot alert 31). remark-math 6's
+  # micromark-extension-math 3.1 allows katex 0.16 only, for its HTML output, which Vista doesn't use; the app renders
+  # with its own katex. Drop this once micromark-extension-math allows katex 0.18.2.
+  "micromark-extension-math>katex": 0.19.1
 
 # Supply-chain rules, applied to every install, local and in CI alike.
 # Refuses a transitive dependency that resolves to a git repository or a tarball URL instead of the registry.

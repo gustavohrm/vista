@@ -26,7 +26,7 @@ const tiles = [
   <!-- Before anything shows: an installed copy whose manifest still starts at `/` opens the app instead. -->
   <script is:inline slot="head-first" src="/standalone.js"></script>
 
-  <section class="container hero">
+  <section class="hero container">
     <div class="hero-text">
       <span class="horizon" aria-hidden="true"></span>
       <h1 class="display">{messages.heading}</h1>
@@ -36,28 +36,33 @@ const tiles = [
     <Shot class="hero-shot" name="workspace" locale={locale} alt={messages.heroAlt} eager />
   </section>
 
-  <section class="container section split" aria-labelledby="ownership">
-    <h2 class="headline" id="ownership">{messages.ownershipHeading}</h2>
+  <section class="section split container" aria-labelledby="ownership">
+    <h2 class="headline" id="ownership">
+      {messages.ownershipHeading}
+    </h2>
     <dl class="statements">
-      {
-        messages.ownership.map((item) => (
-          <div>
-            <dt>{item.title}</dt>
-            <dd>{item.text}</dd>
-          </div>
-        ))
-      }
+      {messages.ownership.map((item) => (
+        <div>
+          <dt>{item.title}</dt>
+          <dd>{item.text}</dd>
+        </div>
+      ))}
     </dl>
   </section>
 
-  <section class="container section" aria-labelledby="views">
+  <section class="section container" aria-labelledby="views">
     <div class="section-head">
-      <h2 class="headline" id="views">{messages.viewsHeading}</h2>
+      <h2 class="headline" id="views">
+        {messages.viewsHeading}
+      </h2>
       <p class="lead">{messages.viewsLead}</p>
     </div>
     <div class="views">
       <figure>
-        <figcaption>{messages.viewsRawLabel} <span>{demo.note.split("/").at(-1)}</span></figcaption>
+        <figcaption>
+          {messages.viewsRawLabel}
+          <span>{demo.note.split("/").at(-1)}</span>
+        </figcaption>
         <pre class="raw" tabindex="0"><code>{noteText}</code></pre>
       </figure>
       <figure>
@@ -67,37 +72,37 @@ const tiles = [
     </div>
   </section>
 
-  <section class="container section" aria-labelledby="features">
+  <section class="section container" aria-labelledby="features">
     <div class="section-head">
-      <h2 class="headline" id="features">{messages.featuresHeading}</h2>
+      <h2 class="headline" id="features">
+        {messages.featuresHeading}
+      </h2>
     </div>
     <ul class="tiles">
-      {
-        messages.features.map((feature, index) => (
-          <li class="tile">
-            <h3>{feature.title}</h3>
-            <p>{feature.text}</p>
-            <div class="crop" style={tiles[index]?.focus}>
-              <Shot name={tiles[index]?.shot ?? "document"} locale={locale} alt={feature.alt} />
-            </div>
-          </li>
-        ))
-      }
+      {messages.features.map((feature, index) => (
+        <li class="tile">
+          <h3>{feature.title}</h3>
+          <p>{feature.text}</p>
+          <div class="crop" style={tiles[index]?.focus}>
+            <Shot name={tiles[index]?.shot ?? "document"} locale={locale} alt={feature.alt} />
+          </div>
+        </li>
+      ))}
     </ul>
   </section>
 
-  <section class="container section split" aria-labelledby="personal">
+  <section class="section split container" aria-labelledby="personal">
     <div>
-      <h2 class="headline" id="personal">{messages.personalHeading}</h2>
+      <h2 class="headline" id="personal">
+        {messages.personalHeading}
+      </h2>
       <dl class="statements compact">
-        {
-          messages.personal.map((item) => (
-            <div>
-              <dt>{item.title}</dt>
-              <dd>{item.text}</dd>
-            </div>
-          ))
-        }
+        {messages.personal.map((item) => (
+          <div>
+            <dt>{item.title}</dt>
+            <dd>{item.text}</dd>
+          </div>
+        ))}
       </dl>
     </div>
     <div class="crop" style="--w: 150%; --x: 21%; --y: 9%">
@@ -105,8 +110,10 @@ const tiles = [
     </div>
   </section>
 
-  <section class="container section closing" aria-labelledby="closing">
-    <h2 class="display" id="closing">{messages.closingHeading}</h2>
+  <section class="section closing container" aria-labelledby="closing">
+    <h2 class="display" id="closing">
+      {messages.closingHeading}
+    </h2>
     <p class="lead">{messages.closingLead}</p>
     <ActionNote locale={locale} />
   </section>

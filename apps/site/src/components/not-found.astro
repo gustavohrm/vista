@@ -15,14 +15,21 @@ const messages = messagesFor(locale).notFound;
 ---
 
 <SitePage locale={locale} title={`${messages.title} · Vista`} description={messages.lead} noindex>
-  <div class="container page-head not-found">
+  <div class="page-head not-found container">
     <span class="horizon" aria-hidden="true"></span>
     <h1 class="display">{messages.heading}</h1>
     <p class="lead">{messages.lead}</p>
     <div class="actions">
-      <a class="button primary" href="/app/">{messages.openApp}<i class="ic-lucide-arrow-right" aria-hidden="true"></i></a>
-      <a class="button secondary" href={localizePath("/", locale)}>{messages.home}</a>
-      <a class="button secondary" href={localizePath("/docs/", locale)}>{messages.docs}</a>
+      <a class="button primary" href="/app/">
+        {messages.openApp}
+        <i class="ic-lucide-arrow-right" aria-hidden="true"></i>
+      </a>
+      <a class="button secondary" href={localizePath("/", locale)}>
+        {messages.home}
+      </a>
+      <a class="button secondary" href={localizePath("/docs/", locale)}>
+        {messages.docs}
+      </a>
     </div>
   </div>
 </SitePage>

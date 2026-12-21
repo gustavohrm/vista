@@ -23,50 +23,68 @@ const links = [
 ---
 
 <header class="site-header">
-  <div class="container site-header-row">
+  <div class="site-header-row container">
     <a class="site-logo" href={localizePath("/", locale)} aria-label={messages.shell.home}>
       <img src={animatedLogo ? logoWriteUrl : logoUrl} alt="" width="88" height="27" />
     </a>
     <nav class="site-nav" aria-label={messages.shell.primaryNav}>
-      {links.map((link) => <a href={link.href} aria-current={section === link.key ? "page" : undefined}>{link.label}</a>)}
+      {links.map((link) => (
+        <a href={link.href} aria-current={section === link.key ? "page" : undefined}>
+          {link.label}
+        </a>
+      ))}
     </nav>
     <div class="site-actions">
-      {
-        alternates.length > 0 && (
-          <details class="menu language-menu">
-            <summary aria-label={messages.shell.language}>
-              <i class="ic-lucide-languages" aria-hidden="true" />
-              <span>{LOCALE_NAMES[locale]}</span>
-            </summary>
-            <div class="menu-panel">
+      {alternates.length > 0 && (
+        <details class="menu language-menu">
+          <summary aria-label={messages.shell.language}>
+            <i class="ic-lucide-languages" aria-hidden="true" />
+            <span>{LOCALE_NAMES[locale]}</span>
+          </summary>
+          <div class="menu-panel">
+            {alternates.map((alternate) => (
+              <a
+                href={alternate.href}
+                hreflang={alternate.locale}
+                lang={alternate.locale}
+                aria-current={alternate.locale === locale ? "true" : undefined}
+              >
+                {LOCALE_NAMES[alternate.locale]}
+                {alternate.locale === locale && <i class="ic-lucide-check" aria-hidden="true" />}
+              </a>
+            ))}
+          </div>
+        </details>
+      )}
+      <a class="button primary small" href="/app/">
+        {messages.shell.openApp}
+      </a>
+      <details class="menu nav-menu">
+        <summary aria-label={messages.shell.menu}>
+          <i class="ic-lucide-menu" aria-hidden="true" />
+        </summary>
+        <div class="menu-panel">
+          {links.map((link) => (
+            <a href={link.href} aria-current={section === link.key ? "page" : undefined}>
+              {link.label}
+            </a>
+          ))}
+          {alternates.length > 0 && (
+            <>
+              <hr />
               {alternates.map((alternate) => (
-                <a href={alternate.href} hreflang={alternate.locale} lang={alternate.locale} aria-current={alternate.locale === locale ? "true" : undefined}>
+                <a
+                  href={alternate.href}
+                  hreflang={alternate.locale}
+                  lang={alternate.locale}
+                  aria-current={alternate.locale === locale ? "true" : undefined}
+                >
                   {LOCALE_NAMES[alternate.locale]}
                   {alternate.locale === locale && <i class="ic-lucide-check" aria-hidden="true" />}
                 </a>
               ))}
-            </div>
-          </details>
-        )
-      }
-      <a class="button primary small" href="/app/">{messages.shell.openApp}</a>
-      <details class="menu nav-menu">
-        <summary aria-label={messages.shell.menu}><i class="ic-lucide-menu" aria-hidden="true" /></summary>
-        <div class="menu-panel">
-          {links.map((link) => <a href={link.href} aria-current={section === link.key ? "page" : undefined}>{link.label}</a>)}
-          {
-            alternates.length > 0 && (
-              <>
-                <hr />
-                {alternates.map((alternate) => (
-                  <a href={alternate.href} hreflang={alternate.locale} lang={alternate.locale} aria-current={alternate.locale === locale ? "true" : undefined}>
-                    {LOCALE_NAMES[alternate.locale]}
-                    {alternate.locale === locale && <i class="ic-lucide-check" aria-hidden="true" />}
-                  </a>
-                ))}
-              </>
-            )
-          }
+            </>
+          )}
         </div>
       </details>
     </div>
