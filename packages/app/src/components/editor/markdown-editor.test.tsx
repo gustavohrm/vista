@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef, StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -115,6 +115,13 @@ describe("MarkdownEditor", () => {
       return { onChange };
     }
 
+    /** Shows a typed field as its text, through its row's menu. */
+    async function editAsText(key: string) {
+      await userEvent.click(screen.getByRole("button", { name: `Options for ${key}` }));
+      await userEvent.click(screen.getByRole("menuitem", { name: "Edit as Text" }));
+      return screen.getByRole("textbox", { name: `Value of ${key}` });
+    }
+
     it("shows each field as a property and its value as written", async () => {
       await renderNote(`---\ntitle: "Trip: day one"\ntags: [travel, work]\n---\n\nNotes`);
 
@@ -124,7 +131,7 @@ describe("MarkdownEditor", () => {
       expect(screen.getByRole("columnheader", { name: "Value" })).toBeVisible();
       expect(screen.getByRole("textbox", { name: "Name of title" })).toHaveValue("title");
       expect(screen.getByRole("textbox", { name: "Value of title" })).toHaveValue('"Trip: day one"');
-      expect(screen.getByRole("textbox", { name: "Value of tags" })).toHaveValue("[travel, work]");
+      expect(screen.getByRole("group", { name: "Value of tags" })).toHaveTextContent("travelwork");
     });
 
     it("rewrites only the edited value's line, leaving the rest of the note as it was", async () => {
@@ -172,7 +179,7 @@ describe("MarkdownEditor", () => {
 
     it("keeps a field of several lines, and its focus, while its value is cleared to be retyped", async () => {
       const { onChange } = await renderNote("---\ntags:\n  - a\n  - b\n---\n\nNotes");
-      const tags = screen.getByRole("textbox", { name: "Value of tags" });
+      const tags = await editAsText("tags");
 
       await userEvent.clear(tags);
       expect(tags).toBeInTheDocument();
@@ -185,7 +192,7 @@ describe("MarkdownEditor", () => {
 
     it("writes a value that would make the front matter unreadable only once its field loses focus", async () => {
       const { onChange } = await renderNote("---\ntags:\n  - a\n---\n\nNotes");
-      const tags = screen.getByRole("textbox", { name: "Value of tags" });
+      const tags = await editAsText("tags");
 
       await userEvent.type(tags, "{Enter}---");
       expect(tags).toHaveFocus();
@@ -197,7 +204,7 @@ describe("MarkdownEditor", () => {
 
     it("edits a value of several lines in a field that grows", async () => {
       const { onChange } = await renderNote("---\r\ntags:\r\n  - a\r\n  - b\r\n---\r\n\r\nNotes\r\n");
-      const tags = screen.getByRole("textbox", { name: "Value of tags" });
+      const tags = await editAsText("tags");
 
       expect(tags.tagName).toBe("TEXTAREA");
       expect(tags).toHaveValue("  - a\n  - b");
@@ -280,7 +287,7 @@ describe("MarkdownEditor", () => {
 
     it("shows a value that makes the block unreadable as written, once saved", async () => {
       const { onChange } = await renderNote(`${FRONT_MATTER}Notes`);
-      const tags = screen.getByRole("textbox", { name: "Value of tags" });
+      const tags = await editAsText("tags");
 
       await userEvent.clear(tags);
       await userEvent.type(tags, "[[open{Enter}");
@@ -299,6 +306,136 @@ describe("MarkdownEditor", () => {
       expect(screen.queryByRole("textbox", { name: /^Value of/ })).toBeNull();
       await userEvent.click(screen.getByRole("button", { name: "Edit in Raw" }));
       expect(onEditRaw).toHaveBeenCalledTimes(1);
+    });
+
+    describe("typed properties", () => {
+      it("shows true or false as a checkbox that writes the other", async () => {
+        const { onChange } = await renderNote("---\ndraft:  true\ndone: false\n---\n\nNotes");
+        const draft = screen.getByRole("checkbox", { name: "Value of draft" });
+
+        expect(draft).toBeChecked();
+        expect(screen.getByRole("checkbox", { name: "Value of done" })).not.toBeChecked();
+        await userEvent.click(draft);
+
+        expect(onChange).toHaveBeenLastCalledWith("---\ndraft:  false\ndone: false\n---\n\nNotes");
+        expect(draft).not.toBeChecked();
+      });
+
+      it("shows a date as a date field that writes the new date in the same form", async () => {
+        const { onChange } = await renderNote("---\ndate: 2026-12-03\nat: 2026-12-03T10:00\n---\n\nNotes");
+        const date = screen.getByLabelText("Value of date");
+
+        expect(date).toHaveAttribute("type", "date");
+        expect(date).toHaveValue("2026-12-03");
+        expect(screen.getByRole("textbox", { name: "Value of at" })).toHaveValue("2026-12-03T10:00");
+        fireEvent.change(date, { target: { value: "2027-01-15" } });
+        expect(onChange).toHaveBeenLastCalledWith("---\ndate: 2027-01-15\nat: 2026-12-03T10:00\n---\n\nNotes");
+        fireEvent.change(date, { target: { value: "" } });
+        expect(onChange).toHaveBeenCalledTimes(1);
+      });
+
+      it("shows a flow list as chips, removing one and adding on Enter or a comma", async () => {
+        const { onChange } = await renderNote('---\ntags: [travel, "a: b"]\n---\n\nNotes');
+        const list = screen.getByRole("group", { name: "Value of tags" });
+
+        expect(within(list).getByText("travel")).toBeVisible();
+        expect(within(list).getByText("a: b")).toBeVisible();
+        await userEvent.click(screen.getByRole("button", { name: "Remove travel from tags" }));
+        expect(onChange).toHaveBeenLastCalledWith('---\ntags: ["a: b"]\n---\n\nNotes');
+
+        const add = screen.getByRole("textbox", { name: "Add to tags" });
+        await userEvent.type(add, "work{Enter}");
+        expect(onChange).toHaveBeenLastCalledWith('---\ntags: ["a: b", work]\n---\n\nNotes');
+        expect(add).toHaveValue("");
+        expect(add).toHaveFocus();
+        await userEvent.type(add, "x: y,");
+        expect(onChange).toHaveBeenLastCalledWith('---\ntags: ["a: b", work, "x: y"]\n---\n\nNotes');
+        expect(add).toHaveValue("");
+      });
+
+      it("shows a block list as chips and writes it back as lines", async () => {
+        const { onChange } = await renderNote("---\ntags:\n  - 'a'\n  - b\n---\n\nNotes");
+
+        await userEvent.type(screen.getByRole("textbox", { name: "Add to tags" }), " c {Enter}");
+        expect(onChange).toHaveBeenLastCalledWith("---\ntags:\n  - 'a'\n  - b\n  - c\n---\n\nNotes");
+        await userEvent.click(screen.getByRole("button", { name: "Remove b from tags" }));
+        expect(onChange).toHaveBeenLastCalledWith("---\ntags:\n  - 'a'\n  - c\n---\n\nNotes");
+      });
+
+      it("adds nothing for an empty item", async () => {
+        const { onChange } = await renderNote("---\ntags: [a]\n---\n\nNotes");
+
+        await userEvent.type(screen.getByRole("textbox", { name: "Add to tags" }), "  {Enter},");
+        expect(onChange).not.toHaveBeenCalled();
+      });
+
+      it("shows a list that holds a map as text", async () => {
+        await renderNote("---\ntags:\n  - a: b\n---\n\nNotes");
+
+        expect(screen.getByRole("textbox", { name: "Value of tags" })).toHaveValue("  - a: b");
+        expect(screen.queryByRole("button", { name: "Options for tags" })).toBeNull();
+      });
+
+      it("keeps a text field while it is typed in, though its value reads as a type", async () => {
+        const { onChange } = await renderNote("---\nstatus: tru\n---\n\nNotes");
+        const status = screen.getByRole("textbox", { name: "Value of status" });
+
+        await userEvent.type(status, "e");
+        expect(onChange).toHaveBeenLastCalledWith("---\nstatus: true\n---\n\nNotes");
+        expect(status).toHaveFocus();
+        await userEvent.tab();
+        expect(screen.getByRole("checkbox", { name: "Value of status" })).toBeChecked();
+      });
+
+      it("shows a typed field as its text with Edit as Text, until the note is closed", async () => {
+        const shownAsText = new Set<string>();
+        const content = "---\ndraft: true\ntags: [a, b]\n---\n\nNotes";
+        const onChange = vi.fn();
+        const onReady = vi.fn();
+        const { unmount } = render(
+          <MarkdownEditor
+            content={content}
+            onChange={onChange}
+            onReady={onReady}
+            propertiesShownAsText={shownAsText}
+          />,
+        );
+        await waitFor(() => expect(onReady).toHaveBeenCalled());
+
+        await userEvent.click(screen.getByRole("button", { name: "Options for tags" }));
+        await userEvent.click(screen.getByRole("menuitem", { name: "Edit as Text" }));
+        const tags = screen.getByRole("textbox", { name: "Value of tags" });
+        expect(tags).toHaveValue("[a, b]");
+        expect(screen.queryByRole("button", { name: "Options for tags" })).toBeNull();
+        expect(screen.getByRole("checkbox", { name: "Value of draft" })).toBeChecked();
+        await userEvent.type(tags, "{Backspace}, c]{Enter}");
+        expect(onChange).toHaveBeenLastCalledWith("---\ndraft: true\ntags: [a, b, c]\n---\n\nNotes");
+
+        // Switching tabs remounts the editor; the field stays text while the note is open.
+        unmount();
+        render(<MarkdownEditor content={content} onChange={vi.fn()} propertiesShownAsText={shownAsText} />);
+        expect(await screen.findByRole("textbox", { name: "Value of tags" })).toHaveValue("[a, b]");
+      });
+
+      it("keeps a field shown as text when it is renamed", async () => {
+        const { onChange } = await renderNote("---\ndraft: true\n---\n\nNotes");
+
+        await userEvent.click(screen.getByRole("button", { name: "Options for draft" }));
+        await userEvent.click(screen.getByRole("menuitem", { name: "Edit as Text" }));
+        const key = screen.getByRole("textbox", { name: "Name of draft" });
+        await userEvent.clear(key);
+        await userEvent.type(key, "ready{Enter}");
+
+        expect(onChange).toHaveBeenLastCalledWith("---\nready: true\n---\n\nNotes");
+        expect(screen.getByRole("textbox", { name: "Value of ready" })).toHaveValue("true");
+      });
+
+      it("adds a property as a text value", async () => {
+        await renderNote("---\ndraft: true\n---\n\nNotes");
+
+        await userEvent.type(screen.getByRole("textbox", { name: "Add Property" }), "tags{Enter}");
+        expect(screen.getByRole("textbox", { name: "Value of tags" })).toHaveFocus();
+      });
     });
 
     it("shows no properties when asked not to", async () => {
