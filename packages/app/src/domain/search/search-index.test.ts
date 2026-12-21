@@ -37,12 +37,10 @@ describe("SearchIndex", () => {
     const index = new SearchIndex();
     index.skip("f1", "big.md", "too-large");
     index.skip("f1", "image.txt", "binary");
-    index.skip("f1", "data.json", "no-reader");
     index.put(file("big.md"));
     expect(index.counts().skipped).toEqual({
       "too-large": 0,
       binary: 1,
-      "no-reader": 1,
       unreadable: 0,
       "over-memory": 0,
     });

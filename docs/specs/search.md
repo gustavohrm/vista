@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-12-02
+last_updated: 2026-12-21
 scope: Workspace search, the view behind the left rail's Search button, the readers that make each format searchable, the in-memory index, the query language and its filters, the results and how they are sorted, opened, and shown in the explorer, replace across files, the limits, and the stages it ships in.
 ---
 
@@ -55,8 +55,11 @@ The first readers:
 | `.md`, `.markdown` | `name`, `path`, `content`; `title`, from the front matter's `title` or else the first heading; `heading`, each heading; `tag`, the front matter's `tags` and `#tag`s; each other front-matter key by its own name |
 | `.txt`             | `name`, `path`, `content`                                                                                                                                                                                         |
 | `.csv`             | `name`, `path`, `content`; `header`, the first record's cells                                                                                                                                                     |
+| Any other file     | `name`, `path`, `content`, read as plain text, the way the file opens in the raw view                                                                                                                             |
 
 A field is replaceable when its text is the file's own text from its start, as written, so replace can change it in place: `content`, `heading`, a `#tag`, a front-matter value, and the `title` taken from either. `name`, `path`, and a CSV's `header` are not, the last because a quoted cell's text in the field lacks its quotes and escapes; a header cell's start is its value's first character, and a match in it opens at that start rather than at its offset, since an escaped quote, as in `"a""b"`, makes the field's offsets differ from the file's. A match in a field other than `content` usually lies at the same place as a match in `content`. The two are one match, shown with the other field's label, such as `Heading`, and counted and replaced once, so a word in a heading is neither listed twice nor replaced twice. A front-matter key named `name`, `path`, or `content` is not a field of its own, so `name:` still matches only the file name; its value is still found as content. A front matter that does not parse is searched as content only, so a broken note is still found.
+
+A text file whose format has no reader, such as `package.json`, `notes.yaml`, or a `.ts` file, is read by the `.txt` reader, so a file Vista opens can be found; only a binary one is skipped, as [The index](#the-index) says. Skipping such files was replaced in [#159](https://github.com/gustavohrm/vista/issues/159): they stayed unfindable though they open, and the footer counted them as files that aren't text. Code and config files join the index and its memory, which the 256 MB limit below bounds as it does every other file.
 
 A reader runs in the index's worker, so it is a function of the bytes alone, with no access to the window or the host. A reader is loaded the first time a file of its format is indexed, so a large library a later format needs, such as a PDF parser, costs nothing in a workspace without that format.
 
@@ -67,7 +70,7 @@ Later readers add fields of their own, such as a PDF's page text, an image's cam
 The index lives in a Web Worker, so building it and searching it never stall typing. It holds, for each file, its folder and path, size, modification time, creation time where the host knows one, and its fields.
 
 - **Building.** It starts when the workspace opens, reading through the adapter at most 16 files at once, the native host's limit for a scan. The view shows `Indexing 1,204 of 5,000 files…`, and a search while it builds shows the results so far with the same note.
-- **What is skipped.** A file over **Largest file to open (MB)**, a binary file by the rule [Opening a file](workspaces.md#opening-a-file) uses, a file of a format with no reader, and a folder that can't be reached, such as one that needs permission again on the web, are not indexed. A file that isn't UTF-8 is indexed as it would open, decoded with replacement characters, and its results say **Read-only**. The view's footer counts what was skipped, as in `2 files over the 10 MB limit and 1 folder that needs access weren't searched.`, so a missing result has a visible reason.
+- **What is skipped.** A file over **Largest file to open (MB)**, a binary file by the rule [Opening a file](workspaces.md#opening-a-file) uses, and a folder that can't be reached, such as one that needs permission again on the web, are not indexed. A file that isn't UTF-8 is indexed as it would open, decoded with replacement characters, and its results say **Read-only**. The view's footer counts what was skipped, as in `2 files over the 10 MB limit and 1 folder that needs access weren't searched.`, so a missing result has a visible reason.
 - **Vista's own changes.** A save, a rename, a move, a delete, or a new file or folder updates the index at once.
 - **Other programs' changes.** When the window regains focus after 30 seconds or more away, and when the user chooses **Refresh**, Vista lists the folders again, compares each file's size and modification time, and reads again only the files that changed or are new. Hosts report no changes as they happen, so this is the nearest the index can stay without a new host operation; a watch is a later change to the host contract, not a part of this one.
 - **Unsaved edits.** A file open in a tab with unsaved edits is searched in its buffer, not on disk, so the results match what the user sees.
