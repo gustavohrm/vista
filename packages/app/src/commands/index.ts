@@ -25,6 +25,7 @@ export const COMMAND_CATEGORIES = [
   "Selection",
   "Table",
   "View",
+  "Format",
   "Go",
   "Settings",
 ] as const;
@@ -39,6 +40,7 @@ const CATEGORY_KEYS = {
   Selection: "shortcuts.categories.selection",
   Table: "shortcuts.categories.table",
   View: "shortcuts.categories.view",
+  Format: "shortcuts.categories.format",
   Go: "shortcuts.categories.go",
   Settings: "shortcuts.categories.settings",
 } as const satisfies Record<CommandCategory, string>;

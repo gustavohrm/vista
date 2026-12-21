@@ -4678,6 +4678,7 @@ describe("App", () => {
         "Selection",
         "Table",
         "View",
+        "Format",
         "Go",
         "Settings",
       ]);

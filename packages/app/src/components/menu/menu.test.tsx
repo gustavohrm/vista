@@ -44,6 +44,14 @@ describe("Menu", () => {
     expect(screen.getByRole("menuitemcheckbox", { name: "Word Wrap" })).toBeChecked();
   });
 
+  it("shows a hint as written, without naming it as a shortcut", () => {
+    renderMenu({ items: [{ label: "Heading 1", hint: "#", onSelect: vi.fn() }] });
+
+    const item = screen.getByRole("menuitem", { name: "Heading 1" });
+    expect(item).toHaveTextContent("#");
+    expect(item).not.toHaveAttribute("aria-keyshortcuts");
+  });
+
   it("shows a chosen option with its icon and a second line, keeping items with the same label apart", () => {
     renderMenu({
       items: [
