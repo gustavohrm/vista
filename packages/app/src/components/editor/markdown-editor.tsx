@@ -30,6 +30,8 @@ interface MarkdownEditorProps {
   showFrontMatter?: boolean;
   /** Switches the tab to the raw view, offered for front matter the properties can't edit. */
   onEditRaw?: () => void;
+  /** The properties shown as their text by Edit as Text, kept by the owner of the tab; see `FrontMatterProperties`. */
+  propertiesShownAsText?: Set<string>;
   /** Set to the editor once it has rendered the document, so the find bar can replace text in it. */
   textEditorRef?: RefObject<RenderedTextEditor | null>;
 }
@@ -333,6 +335,7 @@ export function MarkdownEditor({
   loadImage,
   showFrontMatter = true,
   onEditRaw,
+  propertiesShownAsText,
   textEditorRef,
 }: MarkdownEditorProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -454,6 +457,7 @@ export function MarkdownEditor({
             onChangeRef.current(block + bodyRef.current);
           }}
           onEditRaw={onEditRaw}
+          shownAsText={propertiesShownAsText}
         />
       )}
       <div ref={rootRef} />
