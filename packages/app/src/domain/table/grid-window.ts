@@ -10,6 +10,24 @@ export interface GridLayout {
   rowNumberWidth: number;
   /** Each column's left edge from the first column's, and the last column's right edge after them. */
   columnLefts: readonly number[];
+  /**
+   * Each shown row's top from the grid's, the header first, and the last row's bottom after them,
+   * when rows differ in height, as wrapped cells make them; rows are `rowHeight` tall without it.
+   */
+  rowTops?: readonly number[];
+}
+
+/** A shown row's top from the grid's top; row 0 is the header. */
+export function rowTopOf(layout: GridLayout, row: number): number {
+  if (layout.rowTops) {
+    return layout.rowTops[row] ?? layout.rowTops.at(-1)!;
+  }
+  return row === 0 ? 0 : layout.headerHeight + (row - 1) * layout.rowHeight;
+}
+
+/** A shown row's height; row 0 is the header. */
+export function rowHeightOf(layout: GridLayout, row: number): number {
+  return rowTopOf(layout, row + 1) - rowTopOf(layout, row);
 }
 
 /** Where the grid is scrolled, and the size of what shows of it. */
@@ -37,7 +55,7 @@ export function columnLefts(widths: readonly number[]): number[] {
   return lefts;
 }
 
-/** The column whose box holds `x`, measured from the first column's left edge. */
+/** The line whose box holds `x`, given each line's start and the last one's end. */
 function columnAt(lefts: readonly number[], x: number): number {
   let low = 0;
   let high = lefts.length - 2;
@@ -67,8 +85,12 @@ export function visibleWindow(options: {
   const { viewport, rowCount, layout, overscan } = options;
   const columnCount = layout.columnLefts.length - 1;
   const bodyBottom = viewport.scrollTop + viewport.height - layout.headerHeight;
-  const firstInView = Math.floor(viewport.scrollTop / layout.rowHeight) + 1;
-  const lastInView = Math.ceil(bodyBottom / layout.rowHeight);
+  const firstInView = layout.rowTops
+    ? columnAt(layout.rowTops, viewport.scrollTop + layout.headerHeight)
+    : Math.floor(viewport.scrollTop / layout.rowHeight) + 1;
+  const lastInView = layout.rowTops
+    ? columnAt(layout.rowTops, viewport.scrollTop + viewport.height - 1)
+    : Math.ceil(bodyBottom / layout.rowHeight);
   const columnsRight = viewport.scrollLeft + viewport.width - layout.rowNumberWidth;
   return {
     firstRow: Math.max(firstInView - overscan.rows, 1),
@@ -92,8 +114,8 @@ export function revealCell(
 ): { scrollTop: number; scrollLeft: number } {
   let { scrollTop, scrollLeft } = viewport;
   if (cell.row > 0) {
-    const top = layout.headerHeight + (cell.row - 1) * layout.rowHeight;
-    const bottom = top + layout.rowHeight;
+    const top = rowTopOf(layout, cell.row);
+    const bottom = top + rowHeightOf(layout, cell.row);
     if (top < scrollTop + layout.headerHeight) {
       scrollTop = top - layout.headerHeight;
     } else if (bottom > scrollTop + viewport.height) {

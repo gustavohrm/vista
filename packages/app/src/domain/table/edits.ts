@@ -383,10 +383,19 @@ function seriesOf(values: readonly string[], options: { count: number; canStep: 
  *   corner and reach further down or right, and whether `,` starts a decimal part.
  * @returns The new records, or `rows` itself when the fill writes nothing new.
  */
-export function fillCells(
-  rows: TableRows,
-  fill: { source: CellBounds; target: CellBounds; decimalComma: boolean },
-): TableRows {
+export function fillCells(rows: TableRows, fill: TableFill): TableRows {
+  return writeCells(rows, fillWrites(rows, fill));
+}
+
+/** A drag of the fill handle: the selection's bounds, those it reached, and how decimals are written. */
+export interface TableFill {
+  source: CellBounds;
+  target: CellBounds;
+  decimalComma: boolean;
+}
+
+/** The values a fill writes, as {@link fillCells} describes, for a caller that places them itself. */
+export function fillWrites(rows: TableRows, fill: TableFill): CellWrite[] {
   const { source, target, decimalComma } = fill;
   const writes: CellWrite[] = [];
   if (target.bottom > source.bottom) {
@@ -410,5 +419,5 @@ export function fillCells(
       );
     }
   }
-  return writeCells(rows, writes);
+  return writes;
 }

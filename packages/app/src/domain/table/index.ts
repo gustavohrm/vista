@@ -9,3 +9,4 @@ export * from "./numbers";
 export * from "./figures";
 export * from "./filter";
 export * from "./look";
+export * from "./wrap";
