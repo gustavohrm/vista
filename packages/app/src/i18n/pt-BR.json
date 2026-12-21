@@ -390,6 +390,22 @@
       "close": "Fechar espaço de trabalho",
       "new": "Novo espaço de trabalho…",
       "settings": "Configurações do espaço de trabalho…"
+    },
+    "table": {
+      "insertRowAbove": "Inserir linha acima",
+      "insertRowBelow": "Inserir linha abaixo",
+      "insertColumnLeft": "Inserir coluna à esquerda",
+      "insertColumnRight": "Inserir coluna à direita",
+      "deleteRows": "Excluir linhas",
+      "deleteColumns": "Excluir colunas",
+      "sortAscending": "Classificar de A a Z",
+      "sortDescending": "Classificar de Z a A",
+      "filter": "Filtrar",
+      "clearAllFilters": "Limpar todos os filtros",
+      "alignLeft": "Alinhar à esquerda",
+      "alignCenter": "Centralizar",
+      "alignRight": "Alinhar à direita",
+      "wrapText": "Quebrar texto"
     }
   },
   "common": {
@@ -652,7 +668,11 @@
     "bytes": "{size} B",
     "kilobytes": "{size} KB",
     "megabytes": "{size} MB",
-    "plainText": "Texto simples"
+    "plainText": "Texto simples",
+    "rowsShown": "{shown, number} de {total, number} linhas",
+    "sum": "Soma {value}",
+    "average": "Média {value}",
+    "count": "Contagem {value}"
   },
   "tabs": {
     "label": "Arquivos abertos",
@@ -725,11 +745,55 @@
     "addColumn": "Adicionar coluna",
     "addRow": "Adicionar linha",
     "moveRow": "Mover linha {row, number}",
-    "moveRowHint": "Arraste para mover a linha, ou pressione Shift + Up ou Shift + Down",
     "grid": "Tabela",
     "location": "{column} · {row, number}",
     "headerLocation": "{column} · Cabeçalho",
-    "cellValue": "Valor de {location}"
+    "cellValue": "Valor de {location}",
+    "rowActions": "Ações da linha",
+    "columnActions": "Ações de {column}",
+    "tableActions": "Ações da tabela",
+    "moveRowHint": "Clique para ver as ações da linha, arraste para movê-la ou pressione Shift + Up ou Shift + Down",
+    "moveColumn": "Mover {column}",
+    "moveColumnHint": "Arraste para mover a coluna ou pressione Shift + Left ou Shift + Right",
+    "resizeColumn": "Redimensionar {column}",
+    "resizeColumnHint": "Arraste para redimensionar a coluna ou clique duas vezes para ajustá-la",
+    "filtered": "Filtrada",
+    "fill": "Arraste para preencher",
+    "insertRowAbove": {
+      "one": "Inserir linha acima",
+      "other": "Inserir {count, number} linhas acima"
+    },
+    "insertRowBelow": {
+      "one": "Inserir linha abaixo",
+      "other": "Inserir {count, number} linhas abaixo"
+    },
+    "insertColumnLeft": {
+      "one": "Inserir coluna à esquerda",
+      "other": "Inserir {count, number} colunas à esquerda"
+    },
+    "insertColumnRight": {
+      "one": "Inserir coluna à direita",
+      "other": "Inserir {count, number} colunas à direita"
+    },
+    "deleteRow": {
+      "one": "Excluir linha",
+      "other": "Excluir {count, number} linhas"
+    },
+    "deleteColumn": {
+      "one": "Excluir coluna",
+      "other": "Excluir {count, number} colunas"
+    },
+    "filterMenu": "Filtrar…",
+    "clearFilter": "Limpar filtro",
+    "moveUp": "Mover para cima",
+    "moveDown": "Mover para baixo",
+    "moveLeft": "Mover para a esquerda",
+    "moveRight": "Mover para a direita",
+    "filterPanel": "Filtrar {column}",
+    "filterContains": "Contém",
+    "filterSelectAll": "Selecionar tudo",
+    "filterEmptyValue": "(Vazio)",
+    "filterTruncated": "Mostrando os primeiros {count, number} valores"
   },
   "findBar": {
     "region": "Localizar no arquivo",
@@ -817,7 +881,8 @@
       "selection": "Seleção",
       "view": "Exibir",
       "go": "Ir",
-      "settings": "Configurações"
+      "settings": "Configurações",
+      "table": "Tabela"
     }
   },
   "appearance": {

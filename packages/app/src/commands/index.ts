@@ -17,7 +17,17 @@ export {
  * The groups commands are listed under, in the order the palette and the Keyboard Shortcuts list
  * show them.
  */
-export const COMMAND_CATEGORIES = ["Workspace", "File", "Tabs", "Edit", "Selection", "View", "Go", "Settings"] as const;
+export const COMMAND_CATEGORIES = [
+  "Workspace",
+  "File",
+  "Tabs",
+  "Edit",
+  "Selection",
+  "Table",
+  "View",
+  "Go",
+  "Settings",
+] as const;
 
 export type CommandCategory = (typeof COMMAND_CATEGORIES)[number];
 
@@ -27,6 +37,7 @@ const CATEGORY_KEYS = {
   Tabs: "shortcuts.categories.tabs",
   Edit: "shortcuts.categories.edit",
   Selection: "shortcuts.categories.selection",
+  Table: "shortcuts.categories.table",
   View: "shortcuts.categories.view",
   Go: "shortcuts.categories.go",
   Settings: "shortcuts.categories.settings",
