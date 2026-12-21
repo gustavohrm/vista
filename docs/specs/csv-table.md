@@ -22,25 +22,25 @@ The table draws only the rows and columns in view, plus a few beyond each edge, 
 
 **The active cell.** One cell is active, drawn with the accent's outline. Clicking a cell makes it active.
 
-| Key                                       | Does                                                                                           |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Arrows                                    | Move the active cell                                                                           |
-| `Tab`, `Shift+Tab`                        | Move right or left, to the next row's first cell after the last column                         |
-| `Enter`, `Shift+Enter`                    | Move down or up                                                                                |
-| `Ctrl` + an arrow                         | Move to the edge of the data in that direction, as in Excel                                    |
-| `Home`, `End`                             | The row's first or last cell                                                                   |
-| `Ctrl+Home`, `Ctrl+End`                   | The first cell of the header, the last cell of the last row                                    |
-| `PageUp`, `PageDown`                      | A screen up or down                                                                            |
-| `Shift` with any of these                 | Extend the selection from the active cell                                                      |
-| `Ctrl+A`                                  | Select every cell                                                                              |
-| `F2`, or `Enter` on a cell not yet edited | Edit the active cell, the cursor at its end                                                    |
-| Typing a character                        | Edit the active cell, replacing its value with what is typed                                   |
-| `Delete`, `Backspace`                     | Clear the selected cells                                                                       |
-| `Escape`                                  | While editing, put the cell back as it was; otherwise, reduce the selection to the active cell |
+| Key                       | Does                                                                                           |
+| ------------------------- | ---------------------------------------------------------------------------------------------- |
+| Arrows                    | Move the active cell                                                                           |
+| `Tab`, `Shift+Tab`        | Move right or left, to the next row's first cell after the last column                         |
+| `Shift+Enter`             | Move up                                                                                        |
+| `Ctrl` + an arrow         | Move to the edge of the data in that direction, as in Excel                                    |
+| `Home`, `End`             | The row's first or last cell                                                                   |
+| `Ctrl+Home`, `Ctrl+End`   | The first cell of the header, the last cell of the last row                                    |
+| `PageUp`, `PageDown`      | A screen up or down                                                                            |
+| `Shift` with any of these | Extend the selection from the active cell                                                      |
+| `Ctrl+A`                  | Select every cell                                                                              |
+| `F2`, `Enter`             | Edit the active cell, the cursor at its end                                                    |
+| Typing a character        | Edit the active cell, replacing its value with what is typed                                   |
+| `Delete`, `Backspace`     | Clear the selected cells                                                                       |
+| `Escape`                  | While editing, put the cell back as it was; otherwise, reduce the selection to the active cell |
 
-While a cell is edited, the arrow keys move the cursor in its text, `Enter` and `Tab` write the value and move as above, and `Alt+Enter` adds a line break to the value, which CSV quotes. A double click edits the cell under the pointer. Since `Tab` moves between cells, the grid takes focus as one control, at its active cell, and `F6` moves focus from it to the cell bar and `Shift+F6` back, so the keyboard can always leave the grid.
+While a cell is edited, the arrow keys move the cursor in its text, `Enter` writes the value and moves down, `Shift+Enter` up, and `Tab` writes it and moves as above, and `Alt+Enter` adds a line break to the value, which CSV quotes. A double click edits the cell under the pointer. Since `Tab` moves between cells, the grid takes focus as one control, at its active cell, and `F6` moves focus from it to the cell bar and `Shift+F6` back, so the keyboard can always leave the grid.
 
-**Selection.** Dragging across cells, or `Shift+click`, selects a range. Clicking a column's header selects the column and clicking a row number selects the row; dragging across them, or `Shift+click`, selects several. `Ctrl+click` adds a cell, row, or column to the selection. The selected cells have the selection's fill; the active cell keeps its outline inside it.
+**Selection.** Dragging across cells, or `Shift+click`, selects a range. Clicking a column's header selects the column, with its name as the active cell, and clicking a row number selects the row; `Shift+click` on them selects several, since dragging a row number moves the row and dragging a header's grip moves the column. `Ctrl+click` adds a cell, row, or column to the selection. The selected cells have the selection's fill; the active cell keeps its outline inside it.
 
 ## The cell bar
 
