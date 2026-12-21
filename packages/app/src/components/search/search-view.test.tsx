@@ -375,7 +375,7 @@ describe("SearchView", () => {
         progress: { done: 1204, total: 5000 },
         counts: {
           files: 3,
-          skipped: { "too-large": 2, binary: 1, "no-reader": 0, unreadable: 0, "over-memory": 0 },
+          skipped: { "too-large": 2, binary: 1, unreadable: 0, "over-memory": 0 },
           textBytes: 0,
         },
         unreachableFolders: 1,
@@ -400,7 +400,7 @@ describe("SearchView", () => {
       progress: null,
       counts: {
         files: 3,
-        skipped: { "too-large": 0, binary: 0, "no-reader": 0, unreadable, "over-memory": 0 },
+        skipped: { "too-large": 0, binary: 0, unreadable, "over-memory": 0 },
         textBytes: 0,
       },
       unreachableFolders: 0,
