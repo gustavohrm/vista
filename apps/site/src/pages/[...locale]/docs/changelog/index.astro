@@ -30,20 +30,20 @@ const headings = releases.map((release) => ({
     <h1 class="headline">{messages.heading}</h1>
     <p class="lead">{messages.lead}</p>
   </header>
-  {
-    releases.map((release) => (
-      <section class="release-entry" aria-labelledby={`v${release.entry.version}`}>
-        <h2 id={`v${release.entry.version}`}>
-          <a href={localizePath(`/docs/changelog/${release.entry.version}/`, locale)}>
-            {fill(messages.versionTitle, { version: release.entry.version })}
-          </a>
-        </h2>
-        <p class="release-date">
-          <time datetime={release.entry.date}>{fill(messages.released, { date: formatDate(release.entry.date, locale) })}</time>
-        </p>
-        {!release.translated && <p class="notice">{messages.untranslated}</p>}
-        <ReleaseNotes locale={locale} release={release} level={3} />
-      </section>
-    ))
-  }
+  {releases.map((release) => (
+    <section class="release-entry" aria-labelledby={`v${release.entry.version}`}>
+      <h2 id={`v${release.entry.version}`}>
+        <a href={localizePath(`/docs/changelog/${release.entry.version}/`, locale)}>
+          {fill(messages.versionTitle, { version: release.entry.version })}
+        </a>
+      </h2>
+      <p class="release-date">
+        <time datetime={release.entry.date}>
+          {fill(messages.released, { date: formatDate(release.entry.date, locale) })}
+        </time>
+      </p>
+      {!release.translated && <p class="notice">{messages.untranslated}</p>}
+      <ReleaseNotes locale={locale} release={release} level={3} />
+    </section>
+  ))}
 </DocsPage>

@@ -20,16 +20,14 @@ const Heading = level === 2 ? "h2" : "h3";
 
 <div class="prose release" lang={release.translated ? undefined : "en"}>
   <p set:html={renderInline(release.entry.description)} />
-  {
-    release.entry.sections.map((section) => (
-      <>
-        <Heading>{sections[section.heading] ?? section.heading}</Heading>
-        <ul>
-          {section.items.map((item) => (
-            <li set:html={renderInline(item)} />
-          ))}
-        </ul>
-      </>
-    ))
-  }
+  {release.entry.sections.map((section) => (
+    <>
+      <Heading>{sections[section.heading] ?? section.heading}</Heading>
+      <ul>
+        {section.items.map((item) => (
+          <li set:html={renderInline(item)} />
+        ))}
+      </ul>
+    </>
+  ))}
 </div>
