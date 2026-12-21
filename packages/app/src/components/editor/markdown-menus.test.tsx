@@ -157,7 +157,6 @@ describe("the rich view's menus", () => {
       await user.type(field, "pics/cat.png{Enter}");
 
       await waitFor(() => expect(written()).toBe("Intro\n\n![](pics/cat.png)\n"));
-      expect(screen.queryByRole("textbox", { name: "Image Path" })).not.toBeInTheDocument();
     });
   });
 
@@ -365,6 +364,64 @@ describe("the rich view's menus", () => {
       );
 
       expect(scrollIntoView.mock.contexts.at(-1)).toHaveTextContent("The End");
+    });
+  });
+
+  describe("an image's popover", () => {
+    async function clickImage(content: string) {
+      const rendered = await renderEditor(content);
+      const image = await screen.findByRole("img", { name: /cat/ });
+      act(() => rendered.editable.focus());
+      await rendered.user.click(image);
+      return { ...rendered, popover: await screen.findByRole("dialog", { name: "Image" }) };
+    }
+
+    it("shows the image's path and alt text when it is clicked, each edited in place", async () => {
+      const { popover, user, written } = await clickImage("Look: ![A cat](cat.png)");
+
+      const path = within(popover).getByRole("textbox", { name: "Image Path" });
+      const alt = within(popover).getByRole("textbox", { name: "Alt Text" });
+      expect(path).toHaveValue("cat.png");
+      expect(alt).toHaveValue("A cat");
+      await user.clear(alt);
+      await user.type(alt, "A sleeping cat{Enter}");
+      await waitFor(() => expect(written()).toBe("Look: ![A sleeping cat](cat.png)\n"));
+
+      await user.clear(path);
+      await user.type(path, "pics/cat.png");
+      await user.tab();
+      await waitFor(() => expect(written()).toBe("Look: ![A sleeping cat](pics/cat.png)\n"));
+    });
+
+    it("leaves the image as it was on Escape", async () => {
+      const { popover, user, written } = await clickImage("Look: ![A cat](cat.png)");
+
+      await user.type(within(popover).getByRole("textbox", { name: "Alt Text" }), " dog{Escape}");
+
+      expect(screen.queryByRole("dialog", { name: "Image" })).not.toBeInTheDocument();
+      expect(written()).toBeUndefined();
+    });
+
+    it("removes the image with Remove Image", async () => {
+      const { popover, user, written } = await clickImage("Look: ![A cat](cat.png) here");
+
+      await user.click(within(popover).getByRole("button", { name: "Remove Image" }));
+
+      await waitFor(() => expect(written()).toBe("Look:  here\n"));
+      expect(screen.queryByRole("dialog", { name: "Image" })).not.toBeInTheDocument();
+    });
+
+    it("takes away an image added from the insert menu when it is left without a path", async () => {
+      const { editable, user, written } = await renderEditor("Intro");
+      fireEvent.mouseOver(textNodeWith(editable, "Intro").node.parentElement!);
+      await user.click(screen.getByRole("button", { name: "Add Block" }));
+      await user.click(screen.getByRole("menuitem", { name: "Image" }));
+      const popover = screen.getByRole("dialog", { name: "Image" });
+      expect(within(popover).getByRole("textbox", { name: "Image Path" })).toHaveFocus();
+
+      await user.keyboard("{Escape}");
+
+      await waitFor(() => expect(written()).toBe("Intro\n"));
     });
   });
 

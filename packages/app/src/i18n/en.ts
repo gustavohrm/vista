@@ -249,6 +249,15 @@ const en = {
     },
   },
   app: {
+    images: {
+      notImage: '"{name}" isn\'t an image. Only PNG, JPEG, GIF, WebP, and SVG images can be added to a note.',
+      tooLarge:
+        '"{name}" is over the {limit, number} MB limit, so it wasn\'t added. You can raise the limit in Settings.',
+      readOnly: '"{note}" is read-only, so images can\'t be added to it.',
+      fallback:
+        "Images can't be added to notes in this folder, because this browser opened it in a mode that can't create files.",
+      notOnDisk: '"{note}" isn\'t saved in its folder, so the image has nowhere to go. Save the note first.',
+    },
     files: {
       changedMany:
         "{count, number} open files changed on disk. Saving them will ask before overwriting the other versions.",
@@ -795,6 +804,28 @@ const en = {
     linkText: "Text",
     linkDestination: "Destination",
     imagePath: "Image Path",
+    imagePopover: "Image",
+    altText: "Alt Text",
+    removeImage: "Remove Image",
+    table: {
+      rowOptions: "Row Options",
+      columnOptions: "Column Options",
+      insertRowAbove: "Insert Row Above",
+      insertRowBelow: "Insert Row Below",
+      moveUp: "Move Up",
+      moveDown: "Move Down",
+      deleteRow: "Delete Row",
+      insertColumnLeft: "Insert Column Left",
+      insertColumnRight: "Insert Column Right",
+      moveLeft: "Move Left",
+      moveRight: "Move Right",
+      alignLeft: "Align Left",
+      alignCenter: "Align Center",
+      alignRight: "Align Right",
+      deleteColumn: "Delete Column",
+      addColumn: "Add Column",
+      addRow: "Add Row",
+    },
     outline: "Outline",
   },
   csv: {
@@ -991,6 +1022,7 @@ const en = {
       reveal: "Couldn't show {name} in the file manager.",
       openLink: "Couldn't open the link.",
       copy: "Couldn't copy to the clipboard.",
+      addImage: 'Couldn\'t add "{name}".',
     },
     reasons: {
       permissionDenied: "Vista isn't allowed to use this folder. Open the folder again and allow access when asked.",

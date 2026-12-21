@@ -117,6 +117,7 @@ import {
 } from "./state/documents";
 import { loadFile } from "./state/load-file";
 import { replaceInFiles } from "./state/replace-in-files";
+import { savePastedImage } from "./state/save-pasted-image";
 import { useSettings } from "./state/settings";
 import { loadSettingsPage, saveSettingsPage } from "./state/settings-page";
 import { createTableStore } from "./state/tables";
@@ -2777,6 +2778,68 @@ function AppShell({ adapter }: AppProps) {
     [activeDocument, adapter.workspace, readyFolder],
   );
 
+  // An image pasted or dropped into the note in view is saved beside it at once; see `savePastedImage`.
+  const addImage = useCallback(
+    async (file: File): Promise<string | null> => {
+      if (!activeDocument) {
+        return null;
+      }
+      const folder = readyFolder(activeDocument.folderId);
+      const name = file.name || t("markdown.image");
+      const note = activeDocument.path.split("/").pop() ?? activeDocument.path;
+      try {
+        const result = await savePastedImage(adapter.workspace, {
+          folder,
+          notePath: activeDocument.path,
+          isOnDisk: activeDocument.externalChange !== "deleted",
+          isReadOnly: activeDocument.isReadOnly,
+          file,
+          maxBytes: settingsInForce.files.maxOpenSizeMb * BYTES_PER_MB,
+        });
+        switch (result.kind) {
+          case "saved":
+            if (folder && isStillOpen(folder)) {
+              searchFileChanged(folder, result.path);
+              void refreshTree(folder);
+            }
+            return result.src;
+          case "not-image":
+            toast.show({ kind: "error", text: t("app.images.notImage", { name }) });
+            return null;
+          case "too-large":
+            toast.show({
+              kind: "error",
+              text: t("app.images.tooLarge", { name, limit: settingsInForce.files.maxOpenSizeMb }),
+            });
+            return null;
+          case "read-only":
+            toast.show({ kind: "error", text: t("app.images.readOnly", { note }) });
+            return null;
+          case "fallback":
+            toast.show({ kind: "error", text: t("app.images.fallback") });
+            return null;
+          case "not-on-disk":
+            toast.show({ kind: "error", text: t("app.images.notOnDisk", { note }) });
+            return null;
+        }
+      } catch (err) {
+        console.error("Failed to add an image:", err);
+        toast.show({ kind: "error", text: failureText(t("failures.operations.addImage", { name }), err) });
+        return null;
+      }
+    },
+    [
+      activeDocument,
+      adapter.workspace,
+      isStillOpen,
+      readyFolder,
+      refreshTree,
+      searchFileChanged,
+      settingsInForce.files.maxOpenSizeMb,
+      toast,
+    ],
+  );
+
   /** The document the frame shows, for the commands that act on it: none while Settings covers it. */
   const documentInView = settingsSection === null ? activeDocument : null;
   const activeViewer = documentInView ? getViewer(documentInView.extension) : null;
@@ -3709,6 +3772,7 @@ function AppShell({ adapter }: AppProps) {
                 tableStore={tableStore}
                 onTableStatusChange={setTableStatus}
                 loadImage={loadImage}
+                onAddImage={addImage}
                 showFrontMatter={settingsInForce.files.frontMatter === "properties"}
                 onEditRaw={() => handleViewModeChange("raw")}
                 copyText={copyText}

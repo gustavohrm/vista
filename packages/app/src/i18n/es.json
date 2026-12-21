@@ -238,6 +238,13 @@
     }
   },
   "app": {
+    "images": {
+      "notImage": "\"{name}\" no es una imagen. Solo se pueden añadir a una nota imágenes PNG, JPEG, GIF, WebP y SVG.",
+      "tooLarge": "\"{name}\" supera el límite de {limit, number} MB, así que no se añadió. Puedes aumentar el límite en Configuración.",
+      "readOnly": "\"{note}\" es de solo lectura, así que no se le pueden añadir imágenes.",
+      "fallback": "No se pueden añadir imágenes a las notas de esta carpeta, porque este navegador la abrió en un modo que no crea archivos.",
+      "notOnDisk": "\"{note}\" no está guardada en su carpeta, así que la imagen no tiene dónde ir. Guarda la nota primero."
+    },
     "files": {
       "changedMany": "{count, number} archivos abiertos cambiaron en el disco. Al guardarlos, Vista preguntará antes de sobrescribir las otras versiones.",
       "changedOnDisk": {
@@ -791,6 +798,28 @@
     "linkText": "Texto",
     "linkDestination": "Destino",
     "imagePath": "Ruta de la imagen",
+    "imagePopover": "Imagen",
+    "altText": "Texto alternativo",
+    "removeImage": "Quitar imagen",
+    "table": {
+      "rowOptions": "Opciones de la fila",
+      "columnOptions": "Opciones de la columna",
+      "insertRowAbove": "Insertar fila arriba",
+      "insertRowBelow": "Insertar fila abajo",
+      "moveUp": "Mover arriba",
+      "moveDown": "Mover abajo",
+      "deleteRow": "Eliminar fila",
+      "insertColumnLeft": "Insertar columna a la izquierda",
+      "insertColumnRight": "Insertar columna a la derecha",
+      "moveLeft": "Mover a la izquierda",
+      "moveRight": "Mover a la derecha",
+      "alignLeft": "Alinear a la izquierda",
+      "alignCenter": "Centrar",
+      "alignRight": "Alinear a la derecha",
+      "deleteColumn": "Eliminar columna",
+      "addColumn": "Añadir columna",
+      "addRow": "Añadir fila"
+    },
     "outline": "Esquema"
   },
   "csv": {
@@ -986,7 +1015,8 @@
       "delete": "No se pudo eliminar \"{name}\".",
       "reveal": "No se pudo mostrar {name} en el explorador de archivos.",
       "openLink": "No se pudo abrir el enlace.",
-      "copy": "No se pudo copiar al portapapeles."
+      "copy": "No se pudo copiar al portapapeles.",
+      "addImage": "No se pudo añadir \"{name}\"."
     },
     "reasons": {
       "permissionDenied": "Vista no tiene permiso para usar esta carpeta. Vuelve a abrir la carpeta y permite el acceso cuando se te pida.",

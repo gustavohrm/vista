@@ -582,6 +582,113 @@ describe("App", () => {
     expect(writtenTexts(mockWorkspace, "data.csv")).toEqual(["Name,Age\nAlicia,30\nBob,25"]);
   });
 
+  describe("an image pasted into a note", () => {
+    const pasteImage = (file: File) => {
+      const editable = document.querySelector<HTMLElement>(".ProseMirror")!;
+      fireEvent.paste(editable, {
+        clipboardData: { types: ["Files"], files: [file], items: [], getData: () => "" },
+      });
+    };
+    const png = (bytes = 4, name = "photo.png") => new File([new Uint8Array(bytes)], name, { type: "image/png" });
+    const MB = 1024 * 1024;
+
+    beforeEach(() => {
+      // The image inserted is shown from its bytes, which jsdom can't make a URL for.
+      const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:image");
+      const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+      return () => {
+        createObjectURL.mockRestore();
+        revokeObjectURL.mockRestore();
+      };
+    });
+
+    async function openTrip(workspace: MemoryWorkspace) {
+      const user = userEvent.setup();
+      render(<App adapter={{ platform: "web", workspace }} />);
+      await openFolderFromWelcome(user, "trip.md");
+      await user.click(screen.getByText("trip.md"));
+      await screen.findByText("Day one");
+      return user;
+    }
+
+    it("is saved in assets beside the note at once, while the note waits for Save", async () => {
+      const mockWorkspace = createMemoryWorkspace({ "trip.md": "Day one\n" });
+      const user = await openTrip(mockWorkspace);
+
+      pasteImage(png());
+
+      expect(await screen.findByText("trip-1.png")).toBeInTheDocument();
+      expect(mockWorkspace.writeFile).toHaveBeenCalledWith(expect.anything(), "assets/trip-1.png", expect.anything());
+      expect(writtenTexts(mockWorkspace, "trip.md")).toEqual([]);
+      await waitFor(() => expect(getTab("trip.md")).toHaveTextContent("(unsaved)"));
+      await user.keyboard("{Control>}s{/Control}");
+      await waitFor(() => expect(writtenTexts(mockWorkspace, "trip.md")).toEqual(["![](assets/trip-1.png)Day one\n"]));
+    });
+
+    it("is refused with a toast naming it when it isn't a PNG, JPEG, GIF, WebP, or SVG image", async () => {
+      const mockWorkspace = createMemoryWorkspace({ "trip.md": "Day one\n" });
+      await openTrip(mockWorkspace);
+
+      pasteImage(new File(["%PDF"], "ticket.pdf", { type: "application/pdf" }));
+
+      expect(
+        await findToast(
+          '"ticket.pdf" isn\'t an image. Only PNG, JPEG, GIF, WebP, and SVG images can be added to a note.',
+        ),
+      ).toBeInTheDocument();
+      expect(mockWorkspace.createFile).not.toHaveBeenCalled();
+    });
+
+    it("is refused with a toast giving the limit when it is over Largest file to open", async () => {
+      const mockWorkspace = createMemoryWorkspace({ "trip.md": "Day one\n" });
+      await openTrip(mockWorkspace);
+
+      pasteImage(png(10 * MB + 1));
+
+      expect(
+        await findToast(
+          '"photo.png" is over the 10 MB limit, so it wasn\'t added. You can raise the limit in Settings.',
+        ),
+      ).toBeInTheDocument();
+      expect(mockWorkspace.createFile).not.toHaveBeenCalled();
+    });
+
+    it("is refused with a toast in a folder opened in the web's fallback mode", async () => {
+      const mockWorkspace = createMemoryWorkspace({ "trip.md": "Day one\n" });
+      vi.mocked(mockWorkspace.pickFolder).mockResolvedValue({
+        id: "f1",
+        name: "My Notes",
+        rootPath: "/",
+        accessMode: "fallback",
+      });
+      await openTrip(mockWorkspace);
+
+      pasteImage(png());
+
+      expect(
+        await findToast(
+          "Images can't be added to notes in this folder, because this browser opened it in a mode that can't create files.",
+        ),
+      ).toBeInTheDocument();
+      expect(mockWorkspace.createFile).not.toHaveBeenCalled();
+    });
+
+    it("is refused with a toast when the note was deleted on disk", async () => {
+      const mockWorkspace = createMemoryWorkspace({ "trip.md": "Day one\n" });
+      await openTrip(mockWorkspace);
+      mockWorkspace.deleteExternally("trip.md");
+      fireEvent.focus(window);
+      expect(await within(statusBar()).findByText("Deleted on disk")).toBeInTheDocument();
+
+      pasteImage(png());
+
+      expect(
+        await findToast('"trip.md" isn\'t saved in its folder, so the image has nowhere to go. Save the note first.'),
+      ).toBeInTheDocument();
+      expect(mockWorkspace.createFile).not.toHaveBeenCalled();
+    });
+  });
+
   it("runs the Table commands on the table shown, and says in the status bar what a filter hides", async () => {
     const user = userEvent.setup();
     const mockWorkspace = createMockWorkspaceCapability();

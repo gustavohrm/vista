@@ -37,6 +37,7 @@ import { blockAt, blockKind, moveBlockTo, TEXT_BLOCK_KINDS, turnInto, type Block
 import { FORMAT_ICONS } from "./icons";
 import { linkAt, removeLink, writeLink, type LinkRange } from "./links";
 import { BLOCK_SLOT_ATTRIBUTE, blockDragKey, chooseSlashItem, slashItems, slashKey } from "./plugins";
+import { TableControls } from "./table-controls";
 
 /** The editor's view as its interface follows it: set once it exists, and announced after every change. */
 export interface ViewStore {
@@ -268,8 +269,8 @@ interface MarkdownChromeProps {
 
 /**
  * The rich view's interface over the note: the + and the handle beside a block, the menus they
- * open, the slash menu, the format bar over a selection, a link's popover and fields, and the field
- * for a new image's path.
+ * open, a table's handles, the slash menu, the format bar over a selection, a link's popover and fields, and an
+ * image's popover.
  *
  * @param props - The editor it follows, and where it is laid out.
  * @returns The interface, laid over the note's column.
@@ -290,8 +291,10 @@ export function MarkdownChrome({
   const [dismissedLink, setDismissedLink] = useState<number | null>(null);
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const [linkFields, setLinkFields] = useState<LinkFields | null>(null);
-  const [imageAt, setImageAt] = useState<number | null>(null);
-  const [focusedPart, setFocusedPart] = useState<"bar" | "popover" | null>(null);
+  // An image just added from the insert menu, whose popover opens with its path to type.
+  const [newImageAt, setNewImageAt] = useState<number | null>(null);
+  const [dismissedImage, setDismissedImage] = useState<number | null>(null);
+  const [focusedPart, setFocusedPart] = useState<"bar" | "popover" | "image" | null>(null);
   const isReducedMotion = useReducedMotion();
 
   const openHref = (href: string) => {
@@ -331,7 +334,7 @@ export function MarkdownChrome({
       editImagePath: () => {
         const selection = store.view?.state.selection;
         if (selection instanceof NodeSelection && selection.node.type.name === "image") {
-          setImageAt(selection.from);
+          setNewImageAt(selection.from);
         }
       },
     });
@@ -502,7 +505,29 @@ export function MarkdownChrome({
     !isPointerDown &&
     dismissedLink !== link.from;
 
+  // An image's popover, for the image selected, as a click selects it.
+  const selectedImage =
+    selection instanceof NodeSelection && selection.node.type.name === "image" ? selection.from : null;
+  const imageAt =
+    newImageAt !== null && state.doc.nodeAt(newImageAt)?.type.name === "image"
+      ? newImageAt
+      : selectedImage !== null &&
+          (hasFocus || focusedPart === "image") &&
+          dismissedImage !== selectedImage &&
+          !isPointerDown &&
+          !slash
+        ? selectedImage
+        : null;
+  const imageNode = imageAt === null ? null : state.doc.nodeAt(imageAt);
+  if (dismissedImage !== null && dismissedImage !== selectedImage) {
+    setDismissedImage(null);
+  }
+
   escapeRef.current = () => {
+    if (imageAt !== null) {
+      setDismissedImage(imageAt);
+      return true;
+    }
     if (isBarShown) {
       setDismissedBar(barKey);
       return true;
@@ -658,6 +683,8 @@ export function MarkdownChrome({
         </div>
       )}
 
+      {!drag && !slash && <TableControls view={view} column={column} />}
+
       {menu && (
         <Menu
           key={menu.type}
@@ -736,26 +763,43 @@ export function MarkdownChrome({
         />
       )}
 
-      {imageAt !== null && (
-        <ImagePathField
+      {imageAt !== null && imageNode && (
+        <ImagePopover
+          key={imageAt}
+          src={imageNode.attrs.src as string}
+          alt={imageNode.attrs.alt as string}
+          isNew={imageAt === newImageAt}
           at={local(imageBox(view, imageAt))}
-          onApply={(path) => {
-            setImageAt(null);
+          onApply={(attrs) => {
+            const node = view.state.doc.nodeAt(imageAt);
+            if (node?.type.name !== "image" || (node.attrs.src === attrs.src && node.attrs.alt === attrs.alt)) {
+              return;
+            }
+            const tr = view.state.tr.setNodeMarkup(imageAt, undefined, { ...node.attrs, ...attrs });
+            view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, imageAt)));
+          }}
+          onRemove={() => {
+            setNewImageAt(null);
             const node = view.state.doc.nodeAt(imageAt);
             if (node?.type.name === "image") {
-              view.dispatch(view.state.tr.setNodeMarkup(imageAt, undefined, { ...node.attrs, src: path.trim() }));
-            }
-            view.focus();
-          }}
-          onCancel={() => {
-            setImageAt(null);
-            const node = view.state.doc.nodeAt(imageAt);
-            // An image left without a path was only just added, so cancelling takes it away.
-            if (node?.type.name === "image" && node.attrs.src === "") {
               view.dispatch(view.state.tr.delete(imageAt, imageAt + node.nodeSize));
             }
             view.focus();
           }}
+          onClose={(returnToEditor) => {
+            setNewImageAt(null);
+            const node = view.state.doc.nodeAt(imageAt);
+            // An image left without a path was only just added, so closing takes it away.
+            if (node?.type.name === "image" && node.attrs.src === "") {
+              view.dispatch(view.state.tr.delete(imageAt, imageAt + node.nodeSize));
+            } else if (returnToEditor) {
+              setDismissedImage(imageAt);
+            }
+            if (returnToEditor) {
+              view.focus();
+            }
+          }}
+          onFocusChange={(isFocused) => setFocusedPart(isFocused ? "image" : null)}
         />
       )}
     </>
@@ -1084,43 +1128,103 @@ function LinkFieldsForm({ fields, at, onApply, onCancel }: LinkFieldsFormProps) 
   );
 }
 
-interface ImagePathFieldProps {
+interface ImagePopoverProps {
+  src: string;
+  alt: string;
+  /** Whether the image was just added, so the popover opens with its path to type. */
+  isNew: boolean;
   at: Box;
-  onApply: (path: string) => void;
-  onCancel: () => void;
+  /** Writes the image's path and alt text, as the fields hold them. */
+  onApply: (attrs: { src: string; alt: string }) => void;
+  onRemove: () => void;
+  /** Called as the popover goes: on Escape, which returns to the editor, or as focus leaves it, for a new image. */
+  onClose: (returnToEditor: boolean) => void;
+  onFocusChange: (isFocused: boolean) => void;
 }
 
-/** The field that asks for a new image's path: Enter writes it, Escape takes the image away. */
-function ImagePathField({ at, onApply, onCancel }: ImagePathFieldProps) {
-  const [path, setPath] = useState("");
-  const isDone = useRef(false);
-  const once = (run: () => void) => () => {
-    if (!isDone.current) {
-      isDone.current = true;
-      run();
+/**
+ * An image's popover under it: its path and its alt text, each written as Enter is pressed or the
+ * field is left, and Remove Image. Escape leaves the image as it was.
+ */
+function ImagePopover({ src, alt, isNew, at, onApply, onRemove, onClose, onFocusChange }: ImagePopoverProps) {
+  const [path, setPath] = useState(src);
+  const [text, setText] = useState(alt);
+  // The image can change while the popover shows, as Undo does.
+  useEffect(() => setPath(src), [src]);
+  useEffect(() => setText(alt), [alt]);
+  const isCancelled = useRef(false);
+  const apply = () => {
+    if (!isCancelled.current && path.trim() !== "") {
+      onApply({ src: path.trim(), alt: text });
     }
   };
+  const fieldKeys = {
+    onKeyDown: (event: ReactKeyboardEvent) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        apply();
+      }
+    },
+    onBlur: apply,
+  };
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape returns to the editor from the popover's fields
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a popover over the text that leaves the editor usable; a native dialog brings its own focus and placement rules
       role="dialog"
-      aria-label={t("markdown.imagePath")}
+      aria-label={t("markdown.imagePopover")}
       className={`${POPOVER_CLASS} w-80 p-2`}
       style={{ left: at.left, top: at.bottom + 6 }}
-      {...formKeys(
-        once(() => (path.trim() === "" ? onCancel() : onApply(path))),
-        once(onCancel),
-      )}
+      // Before the press moves focus out of the editor, which would hide the popover first.
+      onMouseDownCapture={() => onFocusChange(true)}
+      onFocus={() => onFocusChange(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          onFocusChange(false);
+          if (isNew && !isCancelled.current) {
+            onClose(false);
+          }
+        }
+      }}
+      onKeyDown={(event: ReactKeyboardEvent) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          isCancelled.current = true;
+          onClose(true);
+        }
+      }}
     >
-      <input
-        aria-label={t("markdown.imagePath")}
-        placeholder="images/photo.png"
-        value={path}
-        // oxlint-disable-next-line jsx-a11y/no-autofocus -- the field opens as the image is added, to be typed in
-        autoFocus
-        onChange={(event) => setPath(event.target.value)}
-        className="ipt min-w-0 flex-1 text-[13px]"
-      />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <input
+          aria-label={t("markdown.imagePath")}
+          placeholder="images/photo.png"
+          value={path}
+          // oxlint-disable-next-line jsx-a11y/no-autofocus -- a new image's popover opens to have its path typed
+          autoFocus={isNew}
+          onChange={(event) => setPath(event.target.value)}
+          className="ipt min-w-0 text-[13px]"
+          {...fieldKeys}
+        />
+        <input
+          aria-label={t("markdown.altText")}
+          placeholder={t("markdown.altText")}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          className="ipt min-w-0 text-[13px]"
+          {...fieldKeys}
+        />
+      </div>
+      <PopoverButton
+        label={t("markdown.removeImage")}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          isCancelled.current = true;
+          onRemove();
+        }}
+      >
+        <i className="ic-trash-2" aria-hidden="true" />
+      </PopoverButton>
     </div>
   );
 }
