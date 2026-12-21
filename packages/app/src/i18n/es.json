@@ -717,7 +717,20 @@
     "editInRaw": "Editar sin formato",
     "propertyEmpty": "Una propiedad necesita un nombre.",
     "propertyColon": "El nombre de una propiedad no puede tener dos puntos.",
-    "propertyTaken": "\"{key}\" ya es una propiedad."
+    "propertyTaken": "\"{key}\" ya es una propiedad.",
+    "calloutType": "Tipo de aviso",
+    "calloutNote": "Nota",
+    "calloutTip": "Consejo",
+    "calloutImportant": "Importante",
+    "calloutWarning": "Advertencia",
+    "calloutCaution": "Precaución",
+    "showContent": "Mostrar contenido",
+    "hideContent": "Ocultar contenido",
+    "tex": "TeX",
+    "language": "Lenguaje",
+    "plainText": "Texto sin formato",
+    "copyCode": "Copiar código",
+    "copied": "Copiado"
   },
   "csv": {
     "row": "Fila",

@@ -3622,6 +3622,7 @@ function AppShell({ adapter }: AppProps) {
                 loadImage={loadImage}
                 showFrontMatter={settingsInForce.files.frontMatter === "properties"}
                 onEditRaw={() => handleViewModeChange("raw")}
+                copyText={copyText}
                 propertiesShownAsText={propertiesShownAsTextRef.current}
                 emptyState={
                   // Blank while a restored tab reads its file.
