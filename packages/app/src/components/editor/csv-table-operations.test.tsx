@@ -1,12 +1,15 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { runTableAction } from "../../commands/table";
 import { TABLES_STORAGE_KEY } from "../../domain/table";
 import { createTableStore, type TableStore } from "../../state/tables";
 import { CsvTableEditor, type TableStatus } from "./csv-table-editor";
+import type { FindTarget } from "./find-target";
+
+const LITERAL = { caseSensitive: false, wholeWord: false, regexp: false };
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -197,6 +200,42 @@ describe("CsvTableEditor moving columns", () => {
     expect(onChange).toHaveBeenLastCalledWith("Name,Age,City\nAda,36,Rio");
   });
 
+  it("reaches a row's number with Left from its first cell, and moves the row from there", async () => {
+    const { user, onChange } = setup("N,M\na,1\nb,2\nc,3");
+
+    await user.click(cell("1"));
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(rowNumber(1)).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(rowNumber(2)).toHaveFocus();
+    await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    expect(onChange).toHaveBeenLastCalledWith("N,M\na,1\nc,3\nb,2");
+    expect(rowNumber(3)).toHaveFocus();
+
+    await user.keyboard("{ArrowRight}");
+    expect(grid()).toHaveFocus();
+    expect(cell("b")).toHaveAttribute("data-active");
+    await user.keyboard("{ArrowLeft}{Escape}");
+    expect(grid()).toHaveFocus();
+  });
+
+  it("reaches a column's grip with Up from its header, and moves the column from there", async () => {
+    const { user, onChange } = setup("Name,Age,City\nAda,36,Rio");
+
+    await user.click(cell("36"));
+    await user.keyboard("{ArrowUp}{ArrowUp}");
+    expect(screen.getByRole("button", { name: "Move Age" })).toHaveFocus();
+    await user.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("button", { name: "Move Name" })).toHaveFocus();
+    await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    expect(onChange).toHaveBeenLastCalledWith("Age,Name,City\n36,Ada,Rio");
+    expect(screen.getByRole("button", { name: "Move Name" })).toHaveFocus();
+
+    await user.keyboard("{ArrowDown}");
+    expect(grid()).toHaveFocus();
+    expect(header("Name")).toHaveAttribute("data-active");
+  });
+
   it("moves the selected rows together", async () => {
     const { user, onChange } = setup("N\na\nb\nc\nd");
 
@@ -265,6 +304,51 @@ describe("CsvTableEditor filters", () => {
     await user.pointer({ keys: "[MouseRight]", target: cell("x") });
     await user.click(screen.getByRole("menuitem", { name: "Clear All Filters" }));
     expect(screen.getAllByRole("row")).toHaveLength(5);
+  });
+});
+
+describe("CsvTableEditor find with a filter set", () => {
+  it("passes over the rows the filter hides, and searches again as the filter changes", async () => {
+    const user = userEvent.setup();
+    const findTargetRef = createRef<FindTarget>();
+    const onShownRowsChange = vi.fn();
+    render(
+      <CsvTableEditor
+        content={"City,Note\nRio,sun\nLima,sun\nOslo,snow"}
+        onChange={() => {}}
+        findTargetRef={findTargetRef}
+        onShownRowsChange={onShownRowsChange}
+      />,
+    );
+    const run = (action: (target: FindTarget) => unknown) => {
+      let result: unknown;
+      act(() => {
+        result = action(findTargetRef.current!);
+      });
+      return result;
+    };
+    expect(run((target) => target.search({ text: "sun", ...LITERAL }))).toMatchObject({ total: 2, current: 1 });
+
+    await openColumnMenu(user, "City");
+    await user.click(screen.getByRole("menuitem", { name: "Filter…" }));
+    await user.click(screen.getByRole("checkbox", { name: "Rio" }));
+    await user.keyboard("{Escape}");
+
+    expect(onShownRowsChange).toHaveBeenCalled();
+    expect(run((target) => target.refresh())).toMatchObject({ total: 1, current: 1 });
+    expect(screen.getByRole("gridcell", { name: "sun" })).toHaveAttribute("data-find-match", "current");
+    // Replace All changes only the matches shown, as the find bar counts them.
+    run((target) => target.replaceAll("rain"));
+    await user.pointer({ keys: "[MouseRight]", target: cell("rain") });
+    await user.click(screen.getByRole("menuitem", { name: "Clear All Filters" }));
+    expect(screen.getAllByRole("gridcell").map((item) => item.textContent)).toEqual([
+      "Rio",
+      "sun",
+      "Lima",
+      "rain",
+      "Oslo",
+      "snow",
+    ]);
   });
 });
 
