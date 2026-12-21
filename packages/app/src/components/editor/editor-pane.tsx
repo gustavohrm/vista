@@ -75,7 +75,9 @@ export function EditorPane({
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
   const rawFindTargetRef = useRef<FindTarget>(null);
   const renderedViewRef = useRef<HTMLDivElement>(null);
-  // The rendered view's editor, set by the Markdown editor or the CSV table while it is shown.
+  // The table's find target, set by the CSV table while it is shown: it searches every record, drawn or not.
+  const tableFindTargetRef = useRef<FindTarget>(null);
+  // The rendered view's editor, set by the Markdown editor while it is shown.
   const renderedEditorRef = useRef<RenderedTextEditor>(null);
   const renderedFindTarget = useMemo(
     () =>
@@ -90,8 +92,13 @@ export function EditorPane({
   const enriched = doc?.viewMode === "enriched" ? getViewer(doc.extension).enriched : undefined;
   const isRawShown = enriched === undefined;
   const getFindTarget = useCallback(
-    () => (isRawShown ? rawFindTargetRef.current : renderedFindTarget),
-    [isRawShown, renderedFindTarget],
+    () =>
+      isRawShown
+        ? rawFindTargetRef.current
+        : enriched === "csv-table"
+          ? tableFindTargetRef.current
+          : renderedFindTarget,
+    [enriched, isRawShown, renderedFindTarget],
   );
 
   if (!doc) {
@@ -113,7 +120,9 @@ export function EditorPane({
           }
           event.preventDefault();
           // The menu acts on the focused element, so it must be the field under the pointer.
-          const field = (event.target as Element).closest<HTMLElement>("input, textarea, [contenteditable='true']");
+          const field = (event.target as Element).closest<HTMLElement>(
+            "input, textarea, [contenteditable='true'], [role='grid']",
+          );
           if (field && !field.contains(document.activeElement)) {
             field.focus();
           }
@@ -168,7 +177,7 @@ export function EditorPane({
                 key={doc.key}
                 content={doc.content}
                 onChange={onContentChange}
-                textEditorRef={renderedEditorRef}
+                findTargetRef={tableFindTargetRef}
               />
             )}
           </div>

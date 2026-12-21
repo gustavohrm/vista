@@ -876,42 +876,31 @@ body,
 
 /* Tables take a control's corner, as the tabs above them do, rather than the package's larger
    surface corner, which read rounder than everything else in the frame. */
-.markdown-editor .ProseMirror table,
-.csv-table .data-table {
+.markdown-editor .ProseMirror table {
   --ui-corner-surface: 6px;
   /* The table rests on the frame, header and body alike, through the package's ground token; its
      default, the foreground tone, set a grey plate on the white frame in light mode. */
   --ui-surface-ground: var(--color-frame);
 }
 
-/* A dragged row passes over the others, so its cells are opaque, in the selected fill on the frame. */
-.csv-table .data-table tr[data-row-dragging] > td {
-  background-color: var(--color-frame);
+/* The CSV table's grid (`components/editor/csv-table-editor.tsx`). Selected cells, and the header
+   and row numbers of the lines they touch, take the selected fill over whatever lies under them,
+   so a find match stays visible inside a selection. The active cell is outlined in the accent. */
+.csv-grid [aria-selected="true"],
+.csv-grid .csv-touched {
   background-image: linear-gradient(var(--color-selected), var(--color-selected));
 }
 
-/* Header and body cells hold an input that carries its own padding, so the grid cell adds none; the
-   table's cell padding would double it and make every row as tall as a document table row. */
-.csv-table .data-table th,
-.csv-table .data-table td {
-  padding: 0;
-  vertical-align: middle;
+.csv-grid [data-active] {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+  z-index: 1;
 }
 
-/* Cells are data in the interface's size, as in a spreadsheet, not the document's reading size. */
-.csv-table .data-table th,
-.csv-table .data-table td,
-.csv-table .data-table .ipt {
-  font-size: 13px;
-}
-
-/* Square corners: an editable cell never sits at the table's corner, which the row number and the
-   add-column cell hold, so a rounded focus edge only broke the grid's lines. */
-.csv-table .data-table .ipt {
-  height: 2rem;
-  min-height: 2rem;
-  padding-block: 0;
-  border-radius: 0;
+/* A dragged row passes over the others, so its cells are opaque, in the selected fill on the frame. */
+.csv-grid [data-row-dragging] > [role="gridcell"] {
+  background-color: var(--color-frame);
+  background-image: linear-gradient(var(--color-selected), var(--color-selected));
 }
 
 /* Find matches in rendered views. Text matches are painted with the CSS Custom Highlight API, so
