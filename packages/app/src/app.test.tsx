@@ -754,18 +754,23 @@ describe("App", () => {
   });
 
   it("closes the mobile explorer drawer after selecting a file", async () => {
-    const user = userEvent.setup();
-    const mockWorkspace = createMockWorkspaceCapability();
-    const adapter: AppAdapter = { platform: "web", workspace: mockWorkspace };
+    const viewport = stubViewport(false);
+    try {
+      const user = userEvent.setup();
+      const mockWorkspace = createMockWorkspaceCapability();
+      const adapter: AppAdapter = { platform: "web", workspace: mockWorkspace };
 
-    render(<App adapter={adapter} />);
+      render(<App adapter={adapter} />);
 
-    await openFolderFromWelcome(user);
-    expect(screen.getByRole("button", { name: "Close explorer" })).toBeInTheDocument();
+      await openFolderFromWelcome(user);
+      expect(screen.getByRole("button", { name: "Close explorer" })).toBeInTheDocument();
 
-    await user.click(screen.getByText("readme.md"));
+      await user.click(screen.getByText("readme.md"));
 
-    expect(screen.getByRole("button", { name: "Open explorer" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Open explorer" })).toBeInTheDocument();
+    } finally {
+      viewport.restore();
+    }
   });
 
   it("keeps a closed explorer out of the tab order, since it is only slid out of view", async () => {
