@@ -66,6 +66,32 @@ describe("alignment", () => {
     expect(next.cells.size).toBe(0);
   });
 
+  it("shows a column's new alignment in a row that has its own, and leaves the rest of that row", () => {
+    const before = look({ rows: new Map([[2, "center"]]) });
+    const next = setAlignment(before, {
+      selection: selectColumns({ from: 1, to: 1 }, bounds),
+      bounds,
+      align: "left",
+    });
+    const at = (column: number) => cellAlignment(next, { cell: { row: 2, column }, value: "1", reading: POINT });
+
+    expect(at(1)).toBe("left");
+    expect(at(0)).toBe("center");
+  });
+
+  it("aligns the whole table over the rows' own alignment, and keeps nothing for them", () => {
+    const before = look({ rows: new Map([[2, "center"]]), cells: new Map([["1,1", "right"]]) });
+    const next = setAlignment(before, {
+      selection: selectColumns({ from: 0, to: bounds.columnCount - 1 }, bounds),
+      bounds,
+      align: "left",
+    });
+
+    expect(cellAlignment(next, { cell: { row: 2, column: 0 }, value: "1", reading: POINT })).toBe("left");
+    expect(next.rows.size).toBe(0);
+    expect(next.cells.size).toBe(0);
+  });
+
   it("sets a range of cells' own alignment", () => {
     const next = setAlignment(EMPTY_LOOK, {
       selection: extendSelection(selectCell({ row: 1, column: 0 }), { row: 2, column: 0 }),

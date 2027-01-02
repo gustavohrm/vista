@@ -91,8 +91,7 @@ const en = {
       },
       frontMatter: {
         label: "Front matter in rich text",
-        description:
-          "The block of fields at the top of a Markdown note. Rich text never changes it; edit it in the raw view.",
+        description: "How the rich text view shows the block of fields at the top of a Markdown note.",
         properties: "Properties",
         hidden: "Hidden",
         raw: "Open raw",
@@ -308,6 +307,8 @@ const en = {
     },
     workspace: {
       alreadyPart: '"{name}" is already part of this workspace.',
+      alreadyPartInside: '"{name}" is already part of this workspace, inside "{other}".',
+      containsPart: '"{name}" contains "{other}", which is already part of this workspace.',
       delete: {
         message: "Vista forgets this workspace and its tabs. Your folders and files aren't changed.",
         title: 'Delete "{name}"?',

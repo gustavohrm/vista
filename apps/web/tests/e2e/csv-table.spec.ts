@@ -36,7 +36,81 @@ function firstColumn(page: Page) {
     );
 }
 
+/** Opens a folder of the origin private file system, which a reload reopens, holding people.csv and a note. */
+async function openKeptFolder(page: Page) {
+  await page.addInitScript(() => {
+    const picker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle("team");
+    Object.defineProperty(window, "showDirectoryPicker", { value: picker, configurable: true });
+  });
+  await page.goto("/app/");
+  await page.evaluate(async () => {
+    const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle("team", { create: true });
+    const people = Array.from({ length: 300 }, (_, index) => `Person ${index + 1},Writer`);
+    const files = { "people.csv": `Name,Role\n${people.join("\n")}\n`, "notes.md": "Notes\n" };
+    for (const [name, text] of Object.entries(files)) {
+      // oxlint-disable-next-line no-await-in-loop -- two small files
+      const writable = await (await folder.getFileHandle(name, { create: true })).createWritable();
+      // oxlint-disable-next-line no-await-in-loop -- as above
+      await writable.write(text);
+      // oxlint-disable-next-line no-await-in-loop -- as above
+      await writable.close();
+    }
+  });
+  await page.getByRole("main").getByRole("button", { name: "Open Folder" }).click();
+  await page.getByRole("navigation", { name: "File Explorer" }).getByText("people.csv").click();
+  await expect(page.getByRole("gridcell", { name: "Person 1", exact: true })).toBeVisible();
+}
+
+test.describe("what a CSV table keeps", () => {
+  test("is where it was when its tab shows again", async ({ page }) => {
+    await openKeptFolder(page);
+    await page.getByRole("gridcell", { name: "Person 1", exact: true }).click();
+    await page.keyboard.press("Control+End");
+    const last = page.getByRole("gridcell", { name: "Person 300", exact: true });
+    await expect(last).toBeInViewport();
+
+    await page.getByRole("navigation", { name: "File Explorer" }).getByText("notes.md").click();
+    await expect(page.getByRole("grid")).toHaveCount(0);
+    await page.getByRole("tab", { name: "people.csv" }).click();
+
+    await expect(last).toBeInViewport();
+    await expect(page.getByRole("gridcell", { name: "Person 1", exact: true })).toHaveCount(0);
+  });
+
+  test("holds an alignment through a reload", async ({ page }) => {
+    await openKeptFolder(page);
+    // The alignment is the value's, inside its cell.
+    const cell = page.getByRole("gridcell", { name: "Person 1", exact: true }).getByText("Person 1", { exact: true });
+    await expect(cell).toHaveCSS("text-align", "left");
+    await cell.click();
+    await page.getByRole("button", { name: "Align Right" }).click();
+    await expect(cell).toHaveCSS("text-align", "right");
+
+    await page.reload();
+
+    await expect(cell).toHaveCSS("text-align", "right");
+  });
+});
+
 test.describe("CSV table", () => {
+  test("pastes a range copied from a spreadsheet over the cells, adding the rows it needs", async ({ page }) => {
+    await openTable(page);
+    await page.getByRole("gridcell", { name: "Linus" }).click();
+
+    await page.getByRole("grid").evaluate((grid) => {
+      const data = new DataTransfer();
+      data.setData("text/plain", "Edsger\tProfessor\nBarbara\tProfessor");
+      data.setData(
+        "text/html",
+        "<table><tr><td>Edsger</td><td>Professor</td></tr><tr><td>Barbara</td><td>Professor</td></tr></table>",
+      );
+      grid.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+    });
+
+    await expect.poll(() => firstColumn(page)).toEqual(["Ada", "Grace", "Edsger", "Barbara"]);
+    await expect(page.getByRole("gridcell", { name: "Professor" })).toHaveCount(2);
+  });
+
   test("lines the table up with the first tab", async ({ page }) => {
     await openTable(page);
     const tab = page.getByRole("tab", { name: "people.csv" });

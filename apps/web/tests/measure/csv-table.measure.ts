@@ -5,7 +5,7 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 // How long the CSV table takes to open a file of short values, from the click on the file to its first rows
-// drawn, and how smoothly it scrolls, for each size the CSV table spec weighs for `MAX_TABLE_CELLS`
+// drawn, how smoothly it scrolls, and how long an edit takes to show, for each size the CSV table spec weighs for `MAX_TABLE_CELLS`
 // (`packages/app/src/domain/csv.ts`). A size above the current limit opens in the raw view and is skipped, so
 // measuring it takes the limit raised first.
 //
@@ -95,12 +95,36 @@ function timeScroll(page: Page): Promise<{ fps: number; longestFrame: number }> 
   );
 }
 
+/** Milliseconds from the Enter that ends an edit of the first row's first cell to the frame after the app is done with it. */
+async function timeEdit(page: Page, value: string): Promise<number> {
+  const cell = page.getByRole("gridcell").first();
+  await cell.click();
+  await page.keyboard.type(value);
+  await page.evaluate(() => {
+    const record = window as unknown as { editedIn?: number };
+    delete record.editedIn;
+    document.addEventListener(
+      "keydown",
+      () => {
+        const pressed = performance.now();
+        requestAnimationFrame(() => setTimeout(() => (record.editedIn = performance.now() - pressed)));
+      },
+      { capture: true, once: true },
+    );
+  });
+  await page.keyboard.press("Enter");
+  const editedIn = await page.waitForFunction(() => (window as unknown as { editedIn?: number }).editedIn);
+  await expect(cell).toHaveText(value);
+  return (await editedIn.jsonValue()) as number;
+}
+
 const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)]!;
 
 for (const cells of SIZES) {
-  test(`opens and scrolls ${cells.toLocaleString("en-US")} cells`, async ({ browser }) => {
+  test(`opens, scrolls, and edits ${cells.toLocaleString("en-US")} cells`, async ({ browser }) => {
     const opens: number[] = [];
     const scrolls: { fps: number; longestFrame: number }[] = [];
+    const edits: number[] = [];
     // One run at a time, so no run takes the machine from another.
     for (let run = 0; run < RUNS; run++) {
       // oxlint-disable-next-line eslint/no-await-in-loop -- the runs must not overlap
@@ -110,6 +134,8 @@ for (const cells of SIZES) {
       // oxlint-disable-next-line eslint/no-await-in-loop -- the runs must not overlap
       opens.push(await timeOpen(page, `cells-${cells}.csv`));
       // oxlint-disable-next-line eslint/no-await-in-loop -- the runs must not overlap
+      edits.push(await timeEdit(page, `edit${run}`));
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the runs must not overlap
       scrolls.push(await timeScroll(page));
       // oxlint-disable-next-line eslint/no-await-in-loop -- the runs must not overlap
       await page.close();
@@ -118,6 +144,8 @@ for (const cells of SIZES) {
       cells,
       openMs: Math.round(median(opens)),
       opens: opens.map(Math.round),
+      editMs: Math.round(median(edits)),
+      edits: edits.map(Math.round),
       fps: Math.round(median(scrolls.map((scroll) => scroll.fps))),
       longestFrameMs: Math.round(median(scrolls.map((scroll) => scroll.longestFrame))),
     };

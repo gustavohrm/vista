@@ -1,6 +1,6 @@
 import { parserCtx, serializerCtx } from "@milkdown/core";
 import { Fragment, Slice, type Node, type Schema } from "@milkdown/prose/model";
-import { Plugin, PluginKey } from "@milkdown/prose/state";
+import { Plugin, PluginKey, TextSelection } from "@milkdown/prose/state";
 import { findWrapping } from "@milkdown/prose/transform";
 import type { EditorView } from "@milkdown/prose/view";
 import { $prose } from "@milkdown/utils";
@@ -124,14 +124,33 @@ function copiedDocument(schema: Schema, content: Fragment): Node | null {
  */
 let lastCopiedText: string | null = null;
 
+const URL_PATTERN = /^(https?:\/\/|mailto:)\S+$/i;
+
+/** Links the selected text to `pasted` when it is a URL, returning whether it did. */
+function linkSelection(view: EditorView, pasted: string): boolean {
+  const { selection, schema, tr } = view.state;
+  const href = pasted.trim();
+  const link = schema.marks.link;
+  if (!link || selection.empty || !(selection instanceof TextSelection) || !URL_PATTERN.test(href)) {
+    return false;
+  }
+  const { $from, $to, from, to } = selection;
+  // Text that takes no link, such as a code block's, is replaced by the URL as any paste would.
+  if (!$from.sameParent($to) || !tr.addMark(from, to, link.create({ href })).doc.rangeHasMark(from, to, link)) {
+    return false;
+  }
+  view.dispatch(tr);
+  return true;
+}
+
 /** How long after Ctrl+Shift+V its paste is taken as plain text, in milliseconds. */
 const PLAIN_PASTE_WINDOW = 1_000;
 
 /**
  * The rich view's handling of the clipboard and of files dropped on it. An image file pasted or
  * dropped is saved through `getAddImage` and inserted where it was pasted or dropped. Text pasted
- * is read as Markdown, HTML is converted into the note's blocks and marks without its raw HTML, and
- * Ctrl+Shift+V pastes plain text. A copy puts the Markdown on the clipboard as text, beside the HTML.
+ * is read as Markdown, HTML is converted into the note's blocks and marks without its raw HTML, a URL
+ * pasted over selected text links it, and Ctrl+Shift+V pastes plain text. A copy puts the Markdown on the clipboard as text, beside the HTML.
  *
  * @param getAddImage - Returns the editor's current `onAddImage`; without one, files paste as the browser would.
  */
@@ -166,7 +185,13 @@ export function clipboardPlugins(getAddImage: () => AddImage | undefined): Milkd
             const pasted = data?.getData("text/plain") ?? "";
             const isPlain = Date.now() - plainPasteAt < PLAIN_PASTE_WINDOW;
             plainPasteAt = Number.NEGATIVE_INFINITY;
-            if (isPlain || !data || data.getData("text/html") !== "" || pasted.trim() === "") {
+            if (isPlain || !data) {
+              return false;
+            }
+            if (linkSelection(view, pasted)) {
+              return true;
+            }
+            if (data.getData("text/html") !== "" || pasted.trim() === "") {
               return false;
             }
             if (view.state.selection.$from.parent.type.spec.code) {

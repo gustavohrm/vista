@@ -83,7 +83,7 @@
       },
       "frontMatter": {
         "label": "Metadados no texto formatado",
-        "description": "O bloco de campos no início de uma nota Markdown (front matter). O texto formatado nunca o altera; edite-o na visualização bruta.",
+        "description": "Como a visualização de texto formatado mostra o bloco de campos no início de uma nota Markdown (front matter).",
         "properties": "Propriedades",
         "hidden": "Ocultos",
         "raw": "Abrir bruto"
@@ -294,6 +294,8 @@
     },
     "workspace": {
       "alreadyPart": "\"{name}\" já faz parte deste espaço de trabalho.",
+      "alreadyPartInside": "\"{name}\" já faz parte deste espaço de trabalho, dentro de \"{other}\".",
+      "containsPart": "\"{name}\" contém \"{other}\", que já faz parte deste espaço de trabalho.",
       "delete": {
         "message": "O Vista esquece este espaço de trabalho e suas abas. Suas pastas e arquivos não são alterados.",
         "title": "Excluir \"{name}\"?"
