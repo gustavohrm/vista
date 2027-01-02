@@ -27,7 +27,8 @@ Vista solo cambia tus archivos cuando se lo pides:
 - **Guardar** escribe el archivo que guardas. Nada se guarda automáticamente.
 - **Reemplazar todo** en la búsqueda escribe cada archivo que cambia, después de que lo confirmes.
 - **Nuevo archivo**, **Nueva carpeta**, **Cambiar nombre** y **Eliminar** en el explorador hacen lo que dicen. La eliminación es permanente; nada va a la papelera de tu sistema.
-- **Los detalles de un espacio de trabajo** guardados en la carpeta se escriben en `.vista/workspace.json`, en la primera carpeta del espacio de trabajo. Vista reescribe ese archivo cada vez que cambias el espacio de trabajo, como su nombre o sus carpetas. [Espacios de trabajo](/es/docs/workspaces/) describe esta opción.
+- **Pegar o soltar una imagen** en una nota guarda la imagen al instante, en una carpeta llamada `assets` junto a la nota. La nota solo se escribe cuando la guardas.
+- **Los detalles de un espacio de trabajo** guardados en la carpeta se escriben en `.vista/workspace.json`, en la primera carpeta del espacio de trabajo. Vista reescribe ese archivo cada vez que cambias el espacio de trabajo, como su nombre, sus carpetas o sus ajustes propios. [Espacios de trabajo](/es/docs/workspaces/) describe esta opción.
 
 Antes de sobrescribir cualquier otro archivo, Vista comprueba si otro programa lo cambió desde que Vista lo leyó, y si fue así, te pregunta antes.
 
@@ -41,7 +42,7 @@ Al guardar, el archivo solo se reemplaza cuando la versión nueva está completa
 
 ### El archivo propio de Vista
 
-De forma predeterminada, Vista no escribe nada propio en tus carpetas. La única excepción es un espacio de trabajo cuyos detalles eliges guardar **En la carpeta**: entonces Vista escribe el nombre, el icono, el color y las ubicaciones de las demás carpetas del espacio de trabajo en `.vista/workspace.json` dentro de su primera carpeta, para que el espacio de trabajo viaje con la carpeta. Nunca escribe ahí tus pestañas abiertas ni tu configuración. Volver a elegir **En este dispositivo** elimina ese archivo, después de preguntar.
+De forma predeterminada, Vista no escribe nada propio en tus carpetas. La única excepción es un espacio de trabajo cuyos detalles eliges guardar **En la carpeta**: entonces Vista escribe el nombre, el icono, el color, los ajustes propios y las ubicaciones de las demás carpetas del espacio de trabajo en `.vista/workspace.json` dentro de su primera carpeta, para que el espacio de trabajo viaje con la carpeta. Nunca escribe ahí tus pestañas abiertas ni la configuración de Vista. Volver a elegir **En este dispositivo** elimina ese archivo, después de preguntar.
 
 ## Qué guarda Vista en tu dispositivo
 
@@ -50,6 +51,7 @@ Vista guarda algunas cosas propias, fuera de tus carpetas:
 - tus espacios de trabajo: sus nombres, iconos, colores y qué carpetas contienen;
 - cómo llegar a cada carpeta: la ubicación de la carpeta en el disco en la aplicación de escritorio, o el registro de permiso del navegador para ella en Chrome y Edge;
 - las pestañas abiertas de cada espacio de trabajo, la vista de cada una y qué carpetas estaban expandidas;
+- el aspecto de cada tabla CSV: su alineación, los anchos de sus columnas y las columnas con texto ajustado;
 - tu configuración, tema, idioma y atajos de teclado.
 
 La aplicación web los guarda en el almacenamiento del navegador para vista.coden.dev, y la aplicación de escritorio en sus propios datos de aplicación. Las dos no comparten nada. Borrar los datos del sitio en el navegador hace que la aplicación web los olvide; tus carpetas y archivos no se ven afectados.
@@ -72,4 +74,4 @@ Vista no tiene un formato propio. Una nota Markdown es un archivo `.md`, una tab
 
 El explorador oculta algunas carpetas, como `.git` y `node_modules`, para que el árbol sea fácil de leer. Vista no las cambia, pero eliminar una carpeta elimina todo lo que contiene, incluidas esas carpetas ocultas.
 
-Algo que conviene saber al editar Markdown en la vista de texto enriquecido: al guardar se puede reescribir parte del formato sin cambiar su significado, como los marcadores de lista escritos como `-` que pasan a ser `*`. La vista sin formato conserva tus caracteres exactamente como los escribes. El frontmatter de una nota, los campos entre líneas `---` al principio, nunca lo reescribe la vista de texto enriquecido.
+Algo que conviene saber al editar Markdown en la vista de texto enriquecido: al guardar se puede reescribir parte del formato de los bloques que editaste sin cambiar su significado, como los espacios que alinean las columnas de una tabla. El resto de la nota queda como estaba. La vista sin formato conserva tus caracteres exactamente como los escribes. El frontmatter de una nota, los campos entre líneas `---` al principio, nunca lo reescribe la vista de texto enriquecido, salvo los campos que edites en sus propiedades.
