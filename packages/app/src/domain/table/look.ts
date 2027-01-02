@@ -109,8 +109,8 @@ function withColumn(columns: ReadonlyMap<number, ColumnLook>, column: number, ch
 
 /**
  * Aligns the selection. Whole columns, header included, get the column's alignment and whole rows
- * the row's, each clearing the cells' own alignment inside them, so what was just chosen shows; any
- * other range gets its cells' own.
+ * the row's, each clearing the cells' own alignment inside them, so what was just chosen shows; where
+ * an aligned row crosses a column, its cell there gets its own. Any other range gets its cells' own.
  */
 export function setAlignment(
   look: TableLook,
@@ -134,6 +134,15 @@ export function setAlignment(
         columns = withColumn(columns, column, { align });
       }
       clearCells((cell) => cell.column >= left && cell.column <= right);
+      if (left === 0 && right >= bounds.columnCount - 1) {
+        rows.clear();
+      }
+      // A row's own alignment wins over its column's, so its cells here take the new one themselves.
+      for (const row of rows.keys()) {
+        for (let column = left; column <= right; column++) {
+          cells.set(cellKeyOf({ row, column }), align);
+        }
+      }
     } else if (left === 0 && right >= bounds.columnCount - 1) {
       for (let row = top; row <= bottom; row++) {
         rows.set(row, align);
