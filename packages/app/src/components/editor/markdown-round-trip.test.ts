@@ -134,6 +134,17 @@ describe("Markdown round-trip fidelity", () => {
     expect(underscores.trim()).toBe("This is _emphasis_ and __strong__ text.");
   });
 
+  describe("dividers", () => {
+    it.each(["Above\n\n---\n\nBelow\n", "> ---\n"])("writes %j with dashes", async (source) => {
+      expect(await roundTrip(source)).toBe(source);
+    });
+
+    // Dashes right under the text above would read as the underline of a heading.
+    it.each(["- one\n  ***\n", "> [!NOTE]\n> ***\n", "- ***\n"])("writes %j with stars", async (source) => {
+      expect(await roundTrip(source)).toBe(source);
+    });
+  });
+
   describe("callouts", () => {
     it.each(["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"])("reads and writes back a %s alert", async (type) => {
       const source = `> [!${type}]\n> Body text.\n`;
@@ -266,6 +277,11 @@ describe("Markdown round-trip fidelity", () => {
     ])("reads and writes back %s", async (_case, source) => {
       expect(await roundTrip(source)).toBe(source);
       expect(nodesOf(await parse(source), "footnote_reference").length).toBeGreaterThan(0);
+    });
+
+    it.each(["[^](x)", "[^][x]", "[^]: x"])("keeps %j text, where it could read as a link", async (text) => {
+      const source = `\\${text}\n\n[x]: /x\n`;
+      expect(await parse(await roundTrip(source))).toEqual(await parse(source));
     });
 
     it("keeps a caret that only looks like a footnote as text", async () => {
