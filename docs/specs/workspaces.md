@@ -21,7 +21,7 @@ Vista is an Obsidian-, Notion-, and VS Code-inspired personal workspace applicat
 
 A workspace is one or more folders, plus a name, an icon, a colour, and a session that remembers its open tabs. Every open folder belongs to a workspace: there is no separate "folder mode", so the user never has to wonder whether a workspace must be created first. The start screen says this in one sentence before anything is opened: `A workspace is one or more folders. Vista remembers its tabs and its look; your files stay where they are.`
 
-A workspace has no settings of its own, only its details: the name, icon, colour, folders, and where the details are kept, which its page in [Settings](#workspaces-in-settings) edits. Settings stay global, because a workspace value overriding a global one would leave the user asking which of the two applies. This can be revisited once a setting has a concrete reason to differ per workspace.
+A workspace has its details, the name, icon, colour, folders, and where the details are kept, and the few settings it sets for itself, as [Settings for each workspace](#settings-for-each-workspace) describes; its page in [Settings](#workspaces-in-settings) edits both. Every other setting is Vista's.
 
 ### Opening a folder
 
@@ -48,7 +48,7 @@ Open Folder was once the only way to start a workspace, because a New Workspace 
 - **Folders may not overlap.** Adding `C:\notes\work` to a workspace that has `C:\notes`, or the reverse, is refused with `"{name}" is already part of this workspace, inside "{other}".` or `"{name}" contains "{other}", which is already part of this workspace.` Overlapping folders would show the same file twice and open it in two tabs, and saving one tab would overwrite the other's edits. Adding a folder that is already in the workspace is refused too. Hosts compare folders with `relate`, as [Platform capability contract](#platform-capability-contract) describes.
 - **A folder may belong to several workspaces**, such as a shared `notes` folder in both a Work and a Personal workspace. The workspaces do not share sessions.
 - **Removing a folder from a workspace, or deleting a workspace, never changes the user's folders or files.** Both confirmations say so: `Your folders and files aren't changed.` Only Vista's own file can change: removing a folder from a workspace kept in its folder rewrites its `.vista/workspace.json` without it.
-- **Files do not move between folders.** Renaming and moving work within one folder. Dragging an entry onto another workspace folder shows `Moving between folders isn't supported yet.` and moves nothing. A move across folders needs a host operation that copies between two folders, which the contract does not have yet; it is a later change, not a limitation to work around.
+- **Files do not move between folders.** Renaming works within one folder, and the explorer offers no way to move an entry to another. A move across folders needs a host operation that copies between two folders, which the contract does not have yet; it is a later change, not a limitation to work around.
 
 ### Where a workspace's details live
 
@@ -327,7 +327,7 @@ There is no menu bar. Every action has a visible home elsewhere: workspace actio
 
 Every action is a command, as defined in [Commands and shortcuts](../architecture.md#commands-and-shortcuts), so the palette, the right-click menus, and the Keyboard Shortcuts list show the same label and shortcut, and grey out a command that can't run. Commands are grouped by category:
 
-- **Workspace**: Open Folder, New Workspace, Add Folder to Workspace, Workspace Settings.
+- **Workspace**: Open Folder, New Workspace, Add Folder to Workspace, Workspace Settings, Close Workspace.
 - **File**: New File, New Folder, Save, Save All, Copy Path, Copy Relative Path, Reveal in File Explorer (desktop only). New File and New Folder create the entry in the active file's folder, or in the workspace's first folder when no file is open, and the name field opens there in the explorer, so the user sees where it lands. When the first folder can't be reached yet, they use the first folder that can, since the name field still shows where the entry will land. New File is `Ctrl+N` on the desktop and has no key in the browser, which keeps `Ctrl+N` for a new window, while `Alt+N` is `Option+N` on a Mac and types the tilde of `ñ` and `ã`; New Folder has no key.
 - **Tabs**: Close Tab, Close All Tabs, Next Tab, Previous Tab, Move Tab Left, Move Tab Right.
 - **Edit**: Undo, Redo, Cut, Copy, Paste, Find, Replace, Find in Files, Replace in Files.
@@ -525,7 +525,7 @@ Copy Relative Path copies the path within the entry's own folder. Copy Path and 
 
 - **A folder Vista can't reach** keeps its root row, which says why and what to do: **Allow Access** on the web when the browser needs permission again, **Locate…** beside **Remove Folder from Workspace** when a folder from `.vista/workspace.json` was not found, and **Remove Folder from Workspace** alone when it no longer exists. Removing a folder that was not found drops its location from the file. The workspace's other folders work normally.
 - **Two folders with the same name**: on desktop, each root row adds its parent location in grey, as in `notes  ~/work`. The browser has no location to show, so same-named folders differ only by their order there. A label per folder was considered and left out until this proves to be a real problem.
-- **Moving between folders** is refused, as [Folder rules](#folder-rules) describes.
+- **Moving between folders** is not offered, as [Folder rules](#folder-rules) describes.
 
 - **Delete confirmation**: choosing "Delete" opens a modal dialog titled `Delete "{name}"?` with **Cancel** and **Delete** buttons, and nothing is removed until Delete is confirmed. The message warns that a folder's contents are deleted with it. When an open tab inside the deleted entry has unsaved edits, the message also warns that those edits will be lost. The dialog is a native `<dialog>`, so Escape cancels it.
 

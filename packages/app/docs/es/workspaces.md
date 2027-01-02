@@ -67,7 +67,7 @@ Los cambios se aplican al instante, tanto si el espacio de trabajo está abierto
 
 ## Dónde se guardan los detalles de un espacio de trabajo
 
-El nombre, el icono, el color y la lista de carpetas de un espacio de trabajo pueden guardarse en uno de dos lugares. Lo eliges en su página, en **Dónde se guardan sus detalles**.
+El nombre, el icono, el color, la lista de carpetas y los ajustes propios de un espacio de trabajo pueden guardarse en uno de dos lugares. Lo eliges en su página, en **Dónde se guardan sus detalles**.
 
 - **En este dispositivo.** La opción predeterminada. Vista guarda los detalles en su propio almacenamiento y no escribe nada en tus carpetas.
 - **En la carpeta**, la opción que se muestra con el nombre de la carpeta, como **En notes/.vista**. Vista escribe los detalles en un archivo llamado `workspace.json` dentro de una carpeta `.vista` en la primera carpeta del espacio de trabajo. Así los detalles viajan con la carpeta: si un servicio de sincronización o git lleva la carpeta a otra computadora, abrirla allí en Vista abre el mismo espacio de trabajo, con sus otras carpetas. Tus pestañas abiertas nunca se escriben en este archivo; se quedan en cada dispositivo.

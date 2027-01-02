@@ -78,21 +78,36 @@ Some keys can't be recorded. Vista shows the reason below the key.
 
 These keys belong to the editors and every text field, so they can't be changed or given to another command. Settings lists them with `The editor handles this key.`
 
-| Command                | Keys                |
-| ---------------------- | ------------------- |
-| Undo                   | `Ctrl + Z`          |
-| Redo                   | `Ctrl + Y`          |
-| Cut                    | `Ctrl + X`          |
-| Copy                   | `Ctrl + C`          |
-| Paste                  | `Ctrl + V`          |
-| Select All             | `Ctrl + A`          |
-| Select Line            | `Alt + L`           |
-| Add Next Occurrence    | `Ctrl + D`          |
-| Select All Occurrences | `Ctrl + Shift + L`  |
-| Add Cursor Above       | `Ctrl + Alt + Up`   |
-| Add Cursor Below       | `Ctrl + Alt + Down` |
+| Command                | Keys                 |
+| ---------------------- | -------------------- |
+| Undo                   | `Ctrl + Z`           |
+| Redo                   | `Ctrl + Y`           |
+| Cut                    | `Ctrl + X`           |
+| Copy                   | `Ctrl + C`           |
+| Paste                  | `Ctrl + V`           |
+| Select All             | `Ctrl + A`           |
+| Select Line            | `Alt + L`            |
+| Add Next Occurrence    | `Ctrl + D`           |
+| Select All Occurrences | `Ctrl + Shift + L`   |
+| Add Cursor Above       | `Ctrl + Alt + Up`    |
+| Add Cursor Below       | `Ctrl + Alt + Down`  |
+| Bold                   | `Ctrl + B`           |
+| Italic                 | `Ctrl + I`           |
+| Strikethrough          | `Ctrl + Alt + X`     |
+| Inline Code            | `Ctrl + E`           |
+| Link                   | `Ctrl + K`           |
+| Text                   | `Ctrl + Alt + 0`     |
+| Heading 1              | `Ctrl + Alt + 1`     |
+| Heading 2              | `Ctrl + Alt + 2`     |
+| Heading 3              | `Ctrl + Alt + 3`     |
+| Bulleted List          | `Ctrl + Alt + 8`     |
+| Numbered List          | `Ctrl + Alt + 7`     |
+| Quote                  | `Ctrl + Shift + B`   |
+| Code Block             | `Ctrl + Alt + C`     |
+| Move Up                | `Alt + Shift + Up`   |
+| Move Down              | `Alt + Shift + Down` |
 
-Select Line and the occurrence and cursor commands work in the raw view only.
+Select Line and the occurrence and cursor commands work in the raw view only. The formatting keys, from **Bold** to **Move Down**, work in the rich text view only.
 
 Other keys the raw editor or Vim mode use, such as Vim's `Ctrl + R`, can be given to a command. The command then wins over the editor for that key.
 
@@ -101,7 +116,9 @@ Other keys the raw editor or Vim mode use, such as Vim's `Ctrl + R`, can be give
 A few keys work in one place and aren't commands:
 
 - `Shift + Left` and `Shift + Right` move the focused tab.
-- `Shift + Up` and `Shift + Down` move the focused row of a CSV table.
+- In a CSV table, the arrows, Tab, and Enter move between cells, `Ctrl` with an arrow goes to the edge of the data, and Shift with an arrow extends the selection. Delete clears the selected cells.
+- `F6` moves from a CSV table to the bar above it, and `Shift + F6` back.
+- Left from a CSV table's first column focuses the row's number, and Up from a column's name focuses the column. There, `Shift + Up` and `Shift + Down` move the row, and `Shift + Left` and `Shift + Right` the column.
 - `Shift + Delete` removes the highlighted workspace from Recent in the workspace switcher.
 - Enter and `Shift + Enter` go to the next and previous match in the find bar.
 

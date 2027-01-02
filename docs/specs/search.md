@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-12-21
+last_updated: 2027-01-02
 scope: Workspace search, the view behind the left rail's Search button, the readers that make each format searchable, the in-memory index, the query language and its filters, the results and how they are sorted, opened, and shown in the explorer, replace across files, the limits, and the stages it ships in.
 ---
 
@@ -70,7 +70,7 @@ Later readers add fields of their own, such as a PDF's page text, an image's cam
 The index lives in a Web Worker, so building it and searching it never stall typing. It holds, for each file, its folder and path, size, modification time, creation time where the host knows one, and its fields.
 
 - **Building.** It starts when the workspace opens, reading through the adapter at most 16 files at once, the native host's limit for a scan. The view shows `Indexing 1,204 of 5,000 files…`, and a search while it builds shows the results so far with the same note.
-- **What is skipped.** A file over **Largest file to open (MB)**, a binary file by the rule [Opening a file](workspaces.md#opening-a-file) uses, and a folder that can't be reached, such as one that needs permission again on the web, are not indexed. A file that isn't UTF-8 is indexed as it would open, decoded with replacement characters, and its results say **Read-only**. The view's footer counts what was skipped, as in `2 files over the 10 MB limit and 1 folder that needs access weren't searched.`, so a missing result has a visible reason.
+- **What is skipped.** A file over **Largest file to open (MB)**, a binary file by the rule [Opening a file](workspaces.md#opening-a-file) uses, and a folder that can't be reached, such as one that needs permission again on the web, are not indexed. A file that isn't UTF-8 is indexed as it would open, decoded with replacement characters, and its results say **Read-only**. The view's footer counts what was skipped, as in `2 files over the 10 MB limit and 1 folder that can't be reached weren't searched.`, so a missing result has a visible reason.
 - **Vista's own changes.** A save, a rename, a move, a delete, or a new file or folder updates the index at once.
 - **Other programs' changes.** When the window regains focus after 30 seconds or more away, and when the user chooses **Refresh**, Vista lists the folders again, compares each file's size and modification time, and reads again only the files that changed or are new. Hosts report no changes as they happen, so this is the nearest the index can stay without a new host operation; a watch is a later change to the host contract, not a part of this one.
 - **Unsaved edits.** A file open in a tab with unsaved edits is searched in its buffer, not on disk, so the results match what the user sees.

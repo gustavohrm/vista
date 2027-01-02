@@ -78,21 +78,36 @@ Algumas teclas não podem ser gravadas. O Vista mostra o motivo abaixo da tecla.
 
 Estas teclas pertencem aos editores e a todos os campos de texto, então não podem ser alteradas nem dadas a outro comando. As Configurações as listam com `O editor cuida desta tecla.`
 
-| Comando                         | Teclas              |
-| ------------------------------- | ------------------- |
-| Desfazer                        | `Ctrl + Z`          |
-| Refazer                         | `Ctrl + Y`          |
-| Recortar                        | `Ctrl + X`          |
-| Copiar                          | `Ctrl + C`          |
-| Colar                           | `Ctrl + V`          |
-| Selecionar tudo                 | `Ctrl + A`          |
-| Selecionar linha                | `Alt + L`           |
-| Adicionar próxima ocorrência    | `Ctrl + D`          |
-| Selecionar todas as ocorrências | `Ctrl + Shift + L`  |
-| Adicionar cursor acima          | `Ctrl + Alt + Up`   |
-| Adicionar cursor abaixo         | `Ctrl + Alt + Down` |
+| Comando                         | Teclas               |
+| ------------------------------- | -------------------- |
+| Desfazer                        | `Ctrl + Z`           |
+| Refazer                         | `Ctrl + Y`           |
+| Recortar                        | `Ctrl + X`           |
+| Copiar                          | `Ctrl + C`           |
+| Colar                           | `Ctrl + V`           |
+| Selecionar tudo                 | `Ctrl + A`           |
+| Selecionar linha                | `Alt + L`            |
+| Adicionar próxima ocorrência    | `Ctrl + D`           |
+| Selecionar todas as ocorrências | `Ctrl + Shift + L`   |
+| Adicionar cursor acima          | `Ctrl + Alt + Up`    |
+| Adicionar cursor abaixo         | `Ctrl + Alt + Down`  |
+| Negrito                         | `Ctrl + B`           |
+| Itálico                         | `Ctrl + I`           |
+| Tachado                         | `Ctrl + Alt + X`     |
+| Código em linha                 | `Ctrl + E`           |
+| Link                            | `Ctrl + K`           |
+| Texto                           | `Ctrl + Alt + 0`     |
+| Título 1                        | `Ctrl + Alt + 1`     |
+| Título 2                        | `Ctrl + Alt + 2`     |
+| Título 3                        | `Ctrl + Alt + 3`     |
+| Lista com marcadores            | `Ctrl + Alt + 8`     |
+| Lista numerada                  | `Ctrl + Alt + 7`     |
+| Citação                         | `Ctrl + Shift + B`   |
+| Bloco de código                 | `Ctrl + Alt + C`     |
+| Mover para cima                 | `Alt + Shift + Up`   |
+| Mover para baixo                | `Alt + Shift + Down` |
 
-Selecionar linha e os comandos de ocorrência e de cursor só funcionam na visualização de texto bruto.
+Selecionar linha e os comandos de ocorrência e de cursor só funcionam na visualização de texto bruto. As teclas de formatação, de **Negrito** a **Mover para baixo**, só funcionam na visualização de texto formatado.
 
 Outras teclas que o editor de texto bruto ou o modo Vim usam, como o `Ctrl + R` do Vim, podem ser dadas a um comando. Nesse caso, o comando tem prioridade sobre o editor para essa tecla.
 
@@ -101,7 +116,9 @@ Outras teclas que o editor de texto bruto ou o modo Vim usam, como o `Ctrl + R` 
 Algumas teclas funcionam em um só lugar e não são comandos:
 
 - `Shift + Left` e `Shift + Right` movem a aba com foco.
-- `Shift + Up` e `Shift + Down` movem a linha com foco de uma tabela CSV.
+- Em uma tabela CSV, as setas, Tab e Enter passam de uma célula a outra, `Ctrl` com uma seta vai até a borda dos dados, e Shift com uma seta amplia a seleção. Delete limpa as células selecionadas.
+- `F6` vai de uma tabela CSV para a barra acima dela, e `Shift + F6` volta.
+- Esquerda na primeira coluna de uma tabela CSV leva o foco ao número da linha, e Para cima no nome de uma coluna leva o foco à coluna. Ali, `Shift + Up` e `Shift + Down` movem a linha, e `Shift + Left` e `Shift + Right`, a coluna.
 - `Shift + Delete` remove dos recentes o espaço de trabalho destacado no seletor de espaços de trabalho.
 - Enter e `Shift + Enter` vão para a ocorrência seguinte e a anterior na barra de localizar.
 

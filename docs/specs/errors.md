@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-11-26
+last_updated: 2027-01-02
 scope: How workspace failures are classified, presented to the user, and logged across the shared app and the web and native hosts.
 ---
 
@@ -23,7 +23,7 @@ The adapter decides the kind, because only it knows what a `NotAllowedError` or 
 
 Rejected: classifying in the shared app, which would need it to know each platform's errors and break the rule that `packages/app` stays host-free.
 
-The Rust host (`apps/native/src-tauri/src/lib.rs`) defines no commands and no error type. It only registers plugins, so every native file operation fails in TypeScript, where the desktop adapter classifies it.
+The Rust host (`apps/native/src-tauri/src/lib.rs`) defines no error type. Its one command, `show_snap_layouts`, touches no files, and every file operation goes through a plugin, so it fails in TypeScript, where the desktop adapter classifies it.
 
 ## What the user sees
 
@@ -65,6 +65,6 @@ A failure to create the Markdown editor is logged with `console.error` and not s
 
 Logs stay on the local console, as [Security](../guidelines/security.md) requires. A log may name the operation, the kind, and the file and folder names and paths involved, because a log that cannot say which file failed cannot be acted on, and a name is far less sensitive than what the file holds. A log never includes note content. Rejected: keeping names out of logs, which leaves a failure in a workspace of many files undiagnosable for a gain the local console does not need. Failures are logged with `console.error`, or `console.warn` for a swallow, and a fixed prefix. No logger abstraction exists.
 
-## Rust, when it has commands
+## Rust, when a command touches files
 
-If Tauri commands are added, they return the same kinds through a Rust enum exported to TypeScript. Until then, the Rust host has no error type.
+If a Tauri command that touches files is added, it returns the same kinds through a Rust enum exported to TypeScript. Until then, the Rust host has no error type.

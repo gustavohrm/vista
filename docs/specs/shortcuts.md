@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-12-01
+last_updated: 2027-01-02
 scope: Customizable keyboard shortcuts, which commands can be given keys, how a key is added, removed, and reset in Settings, which keys are refused, how a key already in use is handled, and how the choices are stored and shown.
 ---
 
@@ -111,7 +111,7 @@ Keeping the shortcuts in a store of their own, `vista.shortcuts`, was rejected: 
 
 ## Applying the keys
 
-A command's `shortcut` becomes `shortcuts`, a list. `AppShell` resolves each command's list from its default and the stored choices before building the command list, so the window listener, which runs the command any of whose keys matches, `reservedShortcuts`, which holds every key of every command, the palette, menus, and tooltips read the one resolved list as they read the fixed one today. The start screen's and the empty frame's hints, and the title bar's Go to File, read the first key of their commands instead of the constants they use now, and a hint whose command has no key is not shown. A change applies at once, without a reload.
+A command's `shortcuts` is a list. `AppShell` resolves each command's list from its default and the stored choices before building the command list, so the window listener, which runs the command any of whose keys matches, `reservedShortcuts`, which holds every key of every command, the palette, menus, and tooltips read the one resolved list. The start screen's and the empty frame's hints, and the title bar's Go to File, read the first key of their commands and a hint whose command has no key is not shown. A change applies at once, without a reload.
 
 ## Tests
 

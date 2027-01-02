@@ -6,7 +6,7 @@ order: 4
 
 # Pesquisar no espaço de trabalho
 
-A pesquisa procura dentro de todos os arquivos Markdown, CSV e de texto simples do espaço de trabalho aberto, em todas as pastas dele. Ela também pesquisa o que uma nota diz sobre si mesma, como o título e as tags.
+A pesquisa procura dentro de todos os arquivos Markdown, CSV e demais arquivos de texto, como `.json`, do espaço de trabalho aberto, em todas as pastas dele. Ela também pesquisa o que uma nota diz sobre si mesma, como o título e as tags.
 
 Para encontrar um arquivo pelo nome, use **Ir para arquivo** (`Ctrl + P`). Para encontrar texto no arquivo aberto, use a barra de localizar (`Ctrl + F`), como descreve [Arquivos e visualizações](/pt-BR/docs/files-and-views/).
 
@@ -37,19 +37,19 @@ O **?** ao lado do título lista exemplos de pesquisa.
 
 Um filtro é uma chave, dois-pontos e um valor, sem espaços, como em `in:trabalho`. Uma vírgula entre valores significa qualquer um deles: `type:md,csv`. Um `-` antes da chave deixa esses arquivos de fora: `-in:arquivo`.
 
-| Filtro      | Exemplo               | Encontra                                                                                               |
-| ----------- | --------------------- | ------------------------------------------------------------------------------------------------------ |
-| `in:`       | `in:trabalho`         | Arquivos em uma pasta do espaço de trabalho, ou em uma pasta dentro dela, como `in:trabalho/rascunhos` |
-| `type:`     | `type:md`             | Arquivos de um formato: `md`, `csv`, `txt`, ou `markdown`, `text`                                      |
-| `modified:` | `modified:<7d`        | Arquivos alterados nos últimos 7 dias                                                                  |
-| `created:`  | `created:2026`        | Arquivos criados em 2026; só no app para desktop                                                       |
-| `size:`     | `size:>1mb`           | Arquivos maiores que 1 MB                                                                              |
-| `name:`     | `name:readme`         | Texto só no nome do arquivo                                                                            |
-| `path:`     | `path:projetos`       | Texto só no caminho do arquivo                                                                         |
-| `title:`    | `title:planejamento`  | O título de uma nota                                                                                   |
-| `heading:`  | `heading:metas`       | Qualquer cabeçalho de uma nota                                                                         |
-| `tag:`      | `tag:trabalho,ideias` | As tags de uma nota                                                                                    |
-| `header:`   | `header:email`        | A primeira linha de um arquivo CSV                                                                     |
+| Filtro      | Exemplo               | Encontra                                                                                                   |
+| ----------- | --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `in:`       | `in:trabalho`         | Arquivos em uma pasta do espaço de trabalho, ou em uma pasta dentro dela, como `in:trabalho/rascunhos`     |
+| `type:`     | `type:md`             | Arquivos de um formato: `md`, `csv`, `txt`, ou `markdown`, `text`; ou qualquer outra extensão, como `json` |
+| `modified:` | `modified:<7d`        | Arquivos alterados nos últimos 7 dias                                                                      |
+| `created:`  | `created:2026`        | Arquivos criados em 2026; só no app para desktop                                                           |
+| `size:`     | `size:>1mb`           | Arquivos maiores que 1 MB                                                                                  |
+| `name:`     | `name:readme`         | Texto só no nome do arquivo                                                                                |
+| `path:`     | `path:projetos`       | Texto só no caminho do arquivo                                                                             |
+| `title:`    | `title:planejamento`  | O título de uma nota                                                                                       |
+| `heading:`  | `heading:metas`       | Qualquer cabeçalho de uma nota                                                                             |
+| `tag:`      | `tag:trabalho,ideias` | As tags de uma nota                                                                                        |
+| `header:`   | `header:email`        | A primeira linha de um arquivo CSV                                                                         |
 
 **Datas**, para `modified:` e `created:`, podem ser:
 

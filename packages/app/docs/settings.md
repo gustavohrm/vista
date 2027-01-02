@@ -73,4 +73,4 @@ The browser version has no update controls. It is the version the site serves wh
 
 ## Where settings are kept
 
-Settings are kept on your device: in the browser's storage for the web app, and in the app's own data for the desktop app. The two keep separate settings. Your workspace folders hold none of them. See [Your files and privacy](/docs/your-files-and-privacy/).
+Settings are kept on your device: in the browser's storage for the web app, and in the app's own data for the desktop app. The two keep separate settings. Your workspace folders hold none of them, except the settings a workspace sets for itself when you keep its details in the folder. See [Your files and privacy](/docs/your-files-and-privacy/).

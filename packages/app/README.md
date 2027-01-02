@@ -15,10 +15,12 @@ The package root exports:
 - `ThemeCapability`: contract for managing and observing light/dark theme preference.
 - `WorkspaceFolder`: a folder the host gave access to, with its id, name, root path, and access mode. A workspace holds one or more of them.
 - `FolderRelation`: how two folders relate: `same`, `contains`, `inside`, or `separate`.
-- `FileStat`, `FileContents`, `WorkspaceError`, `WorkspaceErrorKind`: a file's version, its bytes with that version, and the error a write raises when the file changed on disk.
+- `FileStat`, `FileContents`: a file's version, and its bytes with that version.
+- `WorkspaceError`, `WorkspaceErrorKind`, `WORKSPACE_ERROR_KINDS`: the error every failed workspace operation raises, and the kinds of failure it names, as [Errors](../../docs/specs/errors.md) describes.
+- `classifyWorkspaceFailures`, `PlatformFailures`: wraps a host's workspace capability so its platform's errors are raised as a `WorkspaceError`.
 - `WorkspaceNode`: hierarchical tree node representing a file or directory, with its path relative to its folder's root.
 - `FileDocument`: active document buffer with path, name, extension, content, and dirty flag.
-- `WindowCapability`, `UpdaterCapability`, `AvailableUpdate`: optional host capabilities for the window and for updating the installed app. An `AvailableUpdate` carries the new version and, when the release source gives one, its release date as `YYYY-MM-DD`.
+- `WindowCapability`, `WindowControls`, `UpdaterCapability`, `AvailableUpdate`: optional host capabilities for the window, its buttons, and for updating the installed app. An `AvailableUpdate` carries the new version and, when the release source gives one, its release date as `YYYY-MM-DD`.
 - `ViewMode`: document presentation mode, `"raw"` or `"enriched"`.
 - `getFileKind`, `normalizeExtension`, `supportsEnrichedView`: file-type helpers that classify a file, normalize its extension, and report whether its enriched view is available.
 - `useTheme`, `getThemeInstance`: access to the theme state and the underlying theme manager.
