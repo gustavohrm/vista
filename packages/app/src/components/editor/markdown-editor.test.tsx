@@ -81,6 +81,12 @@ describe("MarkdownEditor", () => {
     it("leaves a caret in brackets as it was in the text edited", async () => {
       expect(await edit("Not a note [^] here", { from: "here", to: "there" })).toBe("Not a note [^] there\n");
     });
+
+    it("leaves a wiki link as it was in the text edited", async () => {
+      expect(await edit("See [[my_plan|the plan]] here", { from: "here", to: "there" })).toBe(
+        "See [[my_plan|the plan]] there\n",
+      );
+    });
   });
 
   describe("replacing for the find bar", () => {

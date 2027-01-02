@@ -80,6 +80,69 @@ describe("Markdown round-trip fidelity", () => {
     expect(result.trim()).toBe("See [Vista](https://example.com/vista) for more.");
   });
 
+  describe("wiki links", () => {
+    it.each([
+      ["a name", "See [[Plan]] now.\n"],
+      ["a shown text and a heading", "[[Plan|the plan]] and [[work/Plan#Goals]]\n"],
+      ["an embed", "![[Plan]]\n"],
+      ["a list item", "- [[Plan]]\n"],
+      ["a heading", "# [[Plan]]\n"],
+      ["a quote", "> [[Plan]]\n"],
+      ["a table cell, with its pipe escaped", "| [[Plan\\|the plan]] |\n| ------------------ |\n"],
+      ["two side by side", "[[One]][[Two]]\n"],
+      ["a name with underscores", "[[my_plan_v2]] and [[_draft]]\n"],
+      ["a name with other punctuation", "[[R&D ~ 2026 (v1.2), it's #1]]\n"],
+      ["an accented name", "[[Reunião de março]]\n"],
+      ["a file's name", "[[new.md]] and [[v1.2/raw.csv]]\n"],
+      ["bold text around it", "**[[Plan]]** and *[[Other]]*\n"],
+      ["a price before it", "Costs $5, see [[Plan]].\n"],
+    ])("leaves %s as it was written", async (_form, source) => {
+      expect(await roundTrip(source)).toBe(source);
+    });
+
+    // Every ASCII punctuation mark, where it could open, close, or sit inside a mark, and twice, so two could pair.
+    it("reads the same after writing, whatever punctuation its name holds", async () => {
+      const marks = Array.from({ length: 95 }, (_, at) => String.fromCharCode(32 + at)).filter(
+        (char) => !/[\w\s]/.test(char) || char === "_",
+      );
+      const forms = marks.flatMap((mark) => {
+        const escaped = `\\${mark}`;
+        return [
+          `\\[\\[${escaped}a]] \\[\\[b${escaped}]]`,
+          `\\[\\[a${escaped}b]] \\[\\[c${escaped}d]]`,
+          `\\[\\[a ${escaped} b]] \\[\\[c ${escaped} d]]`,
+          `\\[\\[${escaped}-a]] \\[\\[b-${escaped}-]]`,
+          `_x \\[\\[${escaped}a]]_`,
+          `*x \\[\\[${escaped}a]]*`,
+          `~~x \\[\\[${escaped}a]]~~`,
+          `\\[\\[Plan]]${escaped}a)`,
+        ];
+      });
+      const source = `${forms.join("\n\n")}\n`;
+
+      await withEditor(source, (read, write) => {
+        const before = read(source);
+        expect(read(write(before))).toEqual(before);
+      });
+    });
+
+    it.each([
+      ["a link", "\\[\\[Plan]]\\(there)\n"],
+      ["an entity", "\\[\\[a \\&amp; b]]\n"],
+      ["math", "\\[\\[\\$a\\$]]\n"],
+      ["a footnote", "\\[\\[^1]]\n\n[^1]: Note.\n"],
+    ])("keeps the escape that stops it from reading as %s", async (_form, source) => {
+      expect(await parse(await roundTrip(source))).toEqual(await parse(source));
+    });
+
+    it.each(["an \\[open] bracket\n", "\\[\\[never closed\n", "\\[\\[]]\n"])(
+      "still escapes the brackets of %j, which is no wiki link",
+      async (source) => {
+        expect(await roundTrip(source)).toBe(source);
+      },
+    );
+  });
+
   it("preserves fenced code blocks including the language tag", async () => {
     const source = "```ts\nconst x = 1;\n```\n";
     const result = await roundTrip(source);
