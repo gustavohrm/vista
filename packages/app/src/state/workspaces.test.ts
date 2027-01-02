@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { WORKSPACES_STORAGE_KEY, sessionStorageKey, type Session } from "../domain/workspaces";
+import { i18n } from "../i18n";
 import { LEGACY_FOLDER_ID, type WorkspaceFolder } from "../ports";
 import { createMemoryWorkspace } from "../test-support/memory-workspace";
 import { WORKSPACES_BACKUP_KEY, checkFolderOverlap, createWorkspaceStore, type KeyValueStorage } from "./workspaces";
@@ -683,6 +684,14 @@ describe("checkFolderOverlap", () => {
     [{ id: "f2", name: "disk", rootPath: "/" }, '"disk" contains "notes", which is already part of this workspace.'],
   ])("refuses %o", async (candidate, message) => {
     expect(await checkFolderOverlap(capability, [notes], candidate)).toBe(message);
+  });
+
+  it("refuses in the interface's language", async () => {
+    await i18n.setLocale("pt-BR");
+
+    expect(await checkFolderOverlap(capability, [notes], folder("f2", "/notes/work"))).toBe(
+      '"work" já faz parte deste espaço de trabalho, dentro de "notes".',
+    );
   });
 
   it("accepts a separate folder", async () => {
