@@ -15,7 +15,7 @@ Durable direction for Vista: the current focus, what is planned, what is possibl
 Release 0.0.5. This is what the release tracks today, not a closed list: work can be added to it before it ships. Source: the owner's direction for 0.0.5.
 
 - **A finished landing page and docs.** `/` and `/docs/` move from a working first version to pages ready for anyone to use, in all three languages, tracked in [issue #136](https://github.com/gustavohrm/vista/issues/136).
-- **Graph view and backlinks.** The rail's **Graph** button, shown disabled with `Coming soon` today, opens a graph of the workspace, and a note shows the notes that link to it. Which files become nodes and links, and where backlinks show, are open questions; the design is not written yet. Tracked in [issue #141](https://github.com/gustavohrm/vista/issues/141). Sources: `docs/specs/workspaces.md`, "Shell layout"; `README.md`.
+- **Graph view and backlinks.** The rail's **Graph** button, shown disabled with `Coming soon` today, opens a graph of the workspace, and a note shows the notes that link to it. The design is in [Graph view and backlinks](specs/graph.md), whose stages say what is built. Tracked in [issue #141](https://github.com/gustavohrm/vista/issues/141).
 
 ## Planned
 
