@@ -292,6 +292,18 @@ describe("CsvTableEditor clipboard", () => {
     expect(onChange).toHaveBeenLastCalledWith("A,B\n1,2\n");
   });
 
+  it("cuts only the first of several ranges, the one the clipboard takes", async () => {
+    const { user, onChange } = setup("A,B\n1,2\n3,4\n");
+
+    await user.click(cell("1"));
+    await user.keyboard("{Control>}");
+    await user.click(cell("4"));
+    await user.keyboard("{/Control}");
+    expect(fireClipboard("cut").get("text/plain")).toBe("1");
+
+    expect(onChange).toHaveBeenLastCalledWith("A,B\n,2\n3,4\n");
+  });
+
   it("runs the Edit menu's undo and select all on the grid", async () => {
     const { user, onChange } = setup("A\n1\n");
 

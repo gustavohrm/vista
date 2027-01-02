@@ -167,7 +167,7 @@ function keepUnclosedMath(tree: MarkdownTree, text: string): void {
       return [node];
     }
     const value = typeof node.value === "string" && node.value ? `$$\n${node.value}` : "$$";
-    return [{ type: "paragraph", children: [{ type: "html", value }] }];
+    return [{ type: "paragraph", children: [{ type: "html", value }], position: node.position }];
   });
 }
 

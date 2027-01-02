@@ -78,21 +78,36 @@ Algunas teclas no se pueden grabar. Vista muestra el motivo debajo de la tecla.
 
 Estas teclas pertenecen a los editores y a todos los campos de texto, así que no se pueden cambiar ni asignar a otro comando. La Configuración las muestra con `El editor se encarga de esta tecla.`
 
-| Comando                             | Teclas              |
-| ----------------------------------- | ------------------- |
-| Deshacer                            | `Ctrl + Z`          |
-| Rehacer                             | `Ctrl + Y`          |
-| Cortar                              | `Ctrl + X`          |
-| Copiar                              | `Ctrl + C`          |
-| Pegar                               | `Ctrl + V`          |
-| Seleccionar todo                    | `Ctrl + A`          |
-| Seleccionar línea                   | `Alt + L`           |
-| Añadir siguiente coincidencia       | `Ctrl + D`          |
-| Seleccionar todas las coincidencias | `Ctrl + Shift + L`  |
-| Añadir cursor arriba                | `Ctrl + Alt + Up`   |
-| Añadir cursor abajo                 | `Ctrl + Alt + Down` |
+| Comando                             | Teclas               |
+| ----------------------------------- | -------------------- |
+| Deshacer                            | `Ctrl + Z`           |
+| Rehacer                             | `Ctrl + Y`           |
+| Cortar                              | `Ctrl + X`           |
+| Copiar                              | `Ctrl + C`           |
+| Pegar                               | `Ctrl + V`           |
+| Seleccionar todo                    | `Ctrl + A`           |
+| Seleccionar línea                   | `Alt + L`            |
+| Añadir siguiente coincidencia       | `Ctrl + D`           |
+| Seleccionar todas las coincidencias | `Ctrl + Shift + L`   |
+| Añadir cursor arriba                | `Ctrl + Alt + Up`    |
+| Añadir cursor abajo                 | `Ctrl + Alt + Down`  |
+| Negrita                             | `Ctrl + B`           |
+| Cursiva                             | `Ctrl + I`           |
+| Tachado                             | `Ctrl + Alt + X`     |
+| Código en línea                     | `Ctrl + E`           |
+| Enlace                              | `Ctrl + K`           |
+| Texto                               | `Ctrl + Alt + 0`     |
+| Título 1                            | `Ctrl + Alt + 1`     |
+| Título 2                            | `Ctrl + Alt + 2`     |
+| Título 3                            | `Ctrl + Alt + 3`     |
+| Lista con viñetas                   | `Ctrl + Alt + 8`     |
+| Lista numerada                      | `Ctrl + Alt + 7`     |
+| Cita                                | `Ctrl + Shift + B`   |
+| Bloque de código                    | `Ctrl + Alt + C`     |
+| Mover arriba                        | `Alt + Shift + Up`   |
+| Mover abajo                         | `Alt + Shift + Down` |
 
-Seleccionar línea y los comandos de coincidencias y de cursores solo funcionan en la vista sin formato.
+Seleccionar línea y los comandos de coincidencias y de cursores solo funcionan en la vista sin formato. Las teclas de formato, de **Negrita** a **Mover abajo**, solo funcionan en la vista de texto enriquecido.
 
 Otras teclas que usan el editor de texto sin formato o el modo Vim, como `Ctrl + R` de Vim, se pueden asignar a un comando. Entonces el comando tiene prioridad sobre el editor para esa tecla.
 
@@ -101,7 +116,9 @@ Otras teclas que usan el editor de texto sin formato o el modo Vim, como `Ctrl +
 Algunas teclas funcionan en un lugar concreto y no son comandos:
 
 - `Shift + Left` y `Shift + Right` mueven la pestaña enfocada.
-- `Shift + Up` y `Shift + Down` mueven la fila enfocada de una tabla CSV.
+- En una tabla CSV, las flechas, Tab y Enter pasan de una celda a otra, `Ctrl` con una flecha va al borde de los datos, y Shift con una flecha amplía la selección. Supr borra el contenido de las celdas seleccionadas.
+- `F6` pasa de una tabla CSV a la barra que tiene encima, y `Shift + F6` vuelve.
+- Izquierda desde la primera columna de una tabla CSV enfoca el número de la fila, y Arriba desde el nombre de una columna enfoca la columna. Ahí, `Shift + Up` y `Shift + Down` mueven la fila, y `Shift + Left` y `Shift + Right`, la columna.
 - `Shift + Delete` quita de los recientes el espacio de trabajo resaltado en el selector de espacios de trabajo.
 - Enter y `Shift + Enter` van a la coincidencia siguiente y a la anterior en la barra de búsqueda.
 

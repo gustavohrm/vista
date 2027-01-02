@@ -1,12 +1,12 @@
 ---
-status: APPROVED
-last_updated: 2026-12-21
-scope: The table view of a CSV file, from 0.0.5 on: the grid and its keys, selection, the cell bar, copying and pasting ranges, inserting, deleting, and moving rows and columns, sorting, filtering, alignment, column widths, wrapping, the fill handle, undo, the selection's sum, how large a file the table opens, and what Vista stores about a table on the device.
+status: IMPLEMENTED
+last_updated: 2027-01-02
+scope: The table view of a CSV file: the grid and its keys, selection, the cell bar, copying and pasting ranges, inserting, deleting, and moving rows and columns, sorting, filtering, alignment, column widths, wrapping, the fill handle, undo, the selection's sum, how large a file the table opens, and what Vista stores about a table on the device.
 ---
 
 # CSV table
 
-This document defines the table view of a `.csv` file from 0.0.5 on, so that working in a CSV file feels like working in a spreadsheet such as Excel while the file on disk stays a plain CSV any other tool reads. [CSV table](workspaces.md#csv-table) keeps what it defines about the header, the file's separator and line breaks, the final line break, the table's place in the frame, and moving a row by its number; this document adds to it and, where it says so, replaces a rule there.
+This document defines the table view of a `.csv` file, so that working in a CSV file feels like working in a spreadsheet such as Excel while the file on disk stays a plain CSV any other tool reads. [CSV table](workspaces.md#csv-table) keeps what it defines about the header, the file's separator and line breaks, the final line break, the table's place in the frame, and moving a row by its number; this document adds to it.
 
 ## The file stays plain CSV
 
@@ -18,33 +18,33 @@ Formulas are not offered. A CSV file can't hold a formula's result, so `=SUM(B2:
 
 The table draws only the rows and columns in view, plus a few beyond each edge, so its cost follows the window, not the file. The header row and the row numbers stay in view while the table scrolls.
 
-**How large a file opens in the table.** `MAX_TABLE_CELLS` stays a constant, counted as today, and is raised to the largest of 100,000, 250,000, 500,000, and 1,000,000 cells at which opening a file of short values in the table, from the click to the first rows drawn, takes under one second on the reference machine the implementing change names, and scrolling keeps 60 frames a second. The change records the measurement here, replacing the 10,000 cells and the cost per cell [CSV table](workspaces.md#csv-table) gives, and the larger file still opens in the raw view as that section describes.
+**How large a file opens in the table.** `MAX_TABLE_CELLS` in `packages/app/src/domain/csv.ts` is 1,000,000 cells, counted as the widest record's cells times the number of records. It is the largest of the sizes measured at which opening a file of short values, from the click to the first rows drawn, takes under one second and scrolling keeps 60 frames a second. On 2026-12-21, in the web build in Chromium on an 8-core desktop, opening took 203 ms at 100,000 cells, 242 ms at 250,000, 482 ms at 500,000, and 628 ms at 1,000,000, as `pnpm --filter=@vista/web measure` reports. A larger file opens in the raw view, as [CSV table](workspaces.md#csv-table) describes.
 
 **The active cell.** One cell is active, drawn with the accent's outline. Clicking a cell makes it active.
 
-| Key                       | Does                                                                                           |
-| ------------------------- | ---------------------------------------------------------------------------------------------- |
-| Arrows                    | Move the active cell                                                                           |
-| `Tab`, `Shift+Tab`        | Move right or left, to the next row's first cell after the last column                         |
-| `Shift+Enter`             | Move up                                                                                        |
-| `Ctrl` + an arrow         | Move to the edge of the data in that direction, as in Excel                                    |
-| `Home`, `End`             | The row's first or last cell                                                                   |
-| `Ctrl+Home`, `Ctrl+End`   | The first cell of the header, the last cell of the last row                                    |
-| `PageUp`, `PageDown`      | A screen up or down                                                                            |
-| `Shift` with any of these | Extend the selection from the active cell                                                      |
-| `Ctrl+A`                  | Select every cell                                                                              |
-| `F2`, `Enter`             | Edit the active cell, the cursor at its end                                                    |
-| Typing a character        | Edit the active cell, replacing its value with what is typed                                   |
-| `Delete`, `Backspace`     | Clear the selected cells                                                                       |
-| `Escape`                  | While editing, put the cell back as it was; otherwise, reduce the selection to the active cell |
+| Key                     | Does                                                                                           |
+| ----------------------- | ---------------------------------------------------------------------------------------------- |
+| Arrows                  | Move the active cell                                                                           |
+| `Tab`, `Shift+Tab`      | Move right or left, to the next row's first cell after the last column                         |
+| `Shift+Enter`           | Move up                                                                                        |
+| `Ctrl` + an arrow       | Move to the edge of the data in that direction, as in Excel                                    |
+| `Home`, `End`           | The row's first or last cell                                                                   |
+| `Ctrl+Home`, `Ctrl+End` | The first cell of the header, the last cell of the last row                                    |
+| `PageUp`, `PageDown`    | A screen up or down, counted in rows of one line                                               |
+| `Shift` with a motion   | Extend the selection: with the arrows, `Home`, `End`, and the page keys                        |
+| `Ctrl+A`                | Select every cell                                                                              |
+| `F2`, `Enter`           | Edit the active cell, the cursor at its end                                                    |
+| Typing a character      | Edit the active cell, replacing its value with what is typed                                   |
+| `Delete`, `Backspace`   | Clear the selected cells                                                                       |
+| `Escape`                | While editing, put the cell back as it was; otherwise, reduce the selection to the active cell |
 
 While a cell is edited, the arrow keys move the cursor in its text, `Enter` writes the value and moves down, `Shift+Enter` up, and `Tab` writes it and moves as above, and `Alt+Enter` adds a line break to the value, which CSV quotes. A double click edits the cell under the pointer. Since `Tab` moves between cells, the grid takes focus as one control, at its active cell, and `F6` moves focus from it to the cell bar and `Shift+F6` back, so the keyboard can always leave the grid.
 
-**Selection.** Dragging across cells, or `Shift+click`, selects a range. Clicking a column's header selects the column, with its name as the active cell, and clicking a row number selects the row; `Shift+click` on them selects several, since dragging a row number moves the row and dragging a header moves the column. `Ctrl+click` adds a cell, row, or column to the selection. The selected cells have the selection's fill; the active cell keeps its outline inside it.
+**Selection.** Dragging across cells, or `Shift+click`, selects a range. Clicking a column's header selects the column, with its name as the active cell, and clicking a row number selects the row; `Shift+click` on them selects several, since dragging a row number moves the row and dragging a header moves the column. Clicking a header or number inside a selection of several whole columns or rows keeps the selection, so its menu and a drag act on all of them. `Ctrl+click` adds a cell, row, or column to the selection. The selected cells have the selection's fill; the active cell keeps its outline inside it.
 
 ## The cell bar
 
-A bar above the table, the table's first row of controls, shows the active cell's whole value in a field that grows to five lines and then scrolls. The field doesn't repeat where the active cell is, which its outline, its column's header, and its row number already show; a screen reader reads it as the field's name, such as `Value of Price, row 4`. Editing the field edits the cell, as typing in the cell does, and `Enter` writes it, `Alt+Enter` adds a line break, and `Escape` puts it back. The bar is where a value too long for its cell is read and edited.
+A bar above the table, the table's first row of controls, shows the active cell's whole value in a field that grows with the value's line breaks to five lines and then scrolls; a long value without line breaks stays on one line that scrolls. The field doesn't repeat where the active cell is, which its outline, its column's header, and its row number already show; a screen reader reads it as the field's name, such as `Value of Price, row 4`. Editing the field edits the cell, as typing in the cell does, and `Enter` writes it, `Alt+Enter` adds a line break, and `Escape` puts it back. The bar is where a value too long for its cell is read and edited.
 
 At the bar's right end, buttons act on the selection: **Align Left**, **Align Center**, and **Align Right**, pressed when the whole selection has that alignment, and **Wrap Text**, pressed when every column the selection touches wraps. They are the home of these actions, as the [core philosophy](workspaces.md#core-philosophy) requires; the right-click menu mirrors them.
 
@@ -67,11 +67,11 @@ Setting an alignment for whole rows or columns clears the cells' own alignment i
 
 ## Rows and columns
 
-A column's header shows a chevron while the pointer is on it, which opens the **column menu**: **Insert Column Left**, **Insert Column Right**, **Sort A to Z**, **Sort Z to A**, **Filter…**, and **Delete Column**. A row's number opens the **row menu** on click: **Insert Row Above**, **Insert Row Below**, and **Delete Row**. These menus are the home of these actions. With several columns or rows selected, the items act on all of them, and their labels say so, as **Delete 3 Columns**. The header row has no **Insert Row Above** and can't be deleted, since it is the column names. **Add column** and **Add row** at the table's edges stay, as [CSV table](workspaces.md#csv-table) describes.
+A column's header shows a chevron while the pointer is on it, which opens the **column menu**: **Insert Column Left**, **Insert Column Right**, **Sort A to Z**, **Sort Z to A**, **Filter…**, and **Delete Column**. A row's number opens the **row menu** on click: **Insert Row Above**, **Insert Row Below**, and **Delete Row**. These menus are the home of these actions. With several columns or rows selected, the insert and delete items act on all of them, and their labels say so, as **Delete 3 Columns**. The header row has no **Insert Row Above** and can't be deleted, since it is the column names. **Add column** and **Add row** at the table's edges stay, as [CSV table](workspaces.md#csv-table) describes.
 
 Right-clicking a cell opens a menu that mirrors these, for the selection: **Cut**, **Copy**, **Paste**, the insert and delete items for its rows and columns, the sort and filter items for its column, and the alignment and **Wrap Text** of the cell bar.
 
-**Moving.** A row moves as [CSV table](workspaces.md#csv-table) describes. A column moves the same way, by dragging its header, the columns it passes sliding aside, `Escape` putting it back; a press that doesn't move selects the column, as a click does. The keyboard reaches the row numbers as a column before the first and the headers' move handles as a row above the header, as a grid's row headers are: `Left` from a row's first cell focuses its number and `Up` from a header cell its column's handle, which outlines the whole header; on them the arrows move between numbers or handles, `Shift+Up` and `Shift+Down` on a number or `Shift+Left` and `Shift+Right` on a handle move the line one place, and `Right`, `Down`, or `Escape` return to the cells. Several selected rows or columns move together. Moving rewrites the order of the fields in every record, header included.
+**Moving.** A row moves as [CSV table](workspaces.md#csv-table) describes. A column moves the same way, by dragging its header, the columns it passes sliding aside, `Escape` putting it back; a press that doesn't move acts as a click does. The keyboard reaches the row numbers as a column before the first and the headers' move handles as a row above the header, as a grid's row headers are: `Left` from a row's first cell focuses its number and `Up` from a header cell its column's handle, which outlines the whole header; on them the arrows move between numbers or handles, `Shift+Up` and `Shift+Down` on a number or `Shift+Left` and `Shift+Right` on a handle move the line one place, and `Right`, `Down`, or `Escape` return to the cells. Several selected rows or columns move together. Moving rewrites the order of the fields in every record, header included.
 
 **Sorting** rewrites the order of the rows below the header in the file, as in Excel, so it is an edit that marks the tab unsaved and can be undone. It is stable, and it compares numbers as numbers and other values in the interface language's order, ignoring case, with empty cells last in both directions.
 
@@ -79,7 +79,7 @@ Right-clicking a cell opens a menu that mirrors these, for the selection: **Cut*
 
 ## Copying and pasting
 
-**Copy** puts the selection on the clipboard as tab-separated text, rows on lines, which Excel, Sheets, and other tables paste as cells, and as an HTML table beside it. A selection of several ranges copies the first. **Cut** copies and then clears the cells. **Paste** reads tab-separated text, or an HTML table, into cells from the active cell:
+**Copy** puts the selection on the clipboard as tab-separated text, rows on lines, which Excel, Sheets, and other tables paste as cells, and as an HTML table beside it. A selection of several ranges copies the first. **Cut** copies and then clears the cells it copied, never one the clipboard doesn't hold. **Paste** reads tab-separated text, or an HTML table, into cells from the active cell:
 
 - What is pasted is written over the cells from the active cell right and down. Rows and columns are added at the end when it reaches past them, so pasting a range from Excel into an empty table builds it.
 - A single value pasted onto a selection of several cells is written into every cell of the selection.
@@ -125,11 +125,11 @@ A column is 120 pixels wide by default. Dragging the edge of its header resizes 
 
 ## Commands
 
-The menu items above are commands in a new **Table** category, enabled only in the table view, so the palette lists them with the same label as their home: Insert Row Above, Insert Row Below, Insert Column Left, Insert Column Right, Delete Rows, Delete Columns, Sort A to Z, Sort Z to A, Filter, Clear All Filters, Align Left, Align Center, Align Right, and Wrap Text. The grid's keys above are the table's own, as the editors' keys are, so they show as hints and are not customizable.
+The menu items above are commands in the **Table** category, enabled only in the table view, so the palette lists them with the same label as their home: Insert Row Above, Insert Row Below, Insert Column Left, Insert Column Right, Delete Rows, Delete Columns, Sort A to Z, Sort Z to A, Filter, Clear All Filters, Align Left, Align Center, Align Right, and Wrap Text. The grid's keys above are the table's own, as the editors' keys are, so they show as hints and are not customizable.
 
 ## Touch
 
-A tap makes a cell active, a second tap edits it, and a long press opens the right-click menu. Dragging scrolls; a selection is extended by dragging the handles at its corners. Moving a row or column by dragging stays off on touch, as moving rows is today, and the menus move them instead with **Move Up**, **Move Down**, **Move Left**, and **Move Right**, which show on touch screens only.
+A tap makes a cell active, a second tap edits it, and a long press opens the right-click menu. Dragging scrolls; a selection is extended by dragging the handles at its corners. Moving a row or column by dragging is off on touch, and the menus move them instead with **Move Up**, **Move Down**, **Move Left**, and **Move Right**, which show on touch screens only.
 
 ## Out of scope
 
@@ -141,4 +141,4 @@ A tap makes a cell active, a second tap edits it, and a long press opens the rig
 
 ## Testing
 
-Unit tests cover the grid's key handling, the selection, the paste rules, the fill step, the sort order, the number rule, and reading `vista.tables` field by field. Component tests cover each menu item and command, the cell bar, filtering, and undo across each kind of edit. End-to-end tests cover pasting a range copied from another table, moving a column, and the kept alignment coming back after a reload. The file's round trip keeps its existing tests in `packages/app/src/domain/csv.test.ts`, with sorting and moving columns added.
+Unit tests cover the grid's key handling, the selection, the paste rules, the fill step, the sort order, the number rule, and reading `vista.tables` field by field. Component tests cover each menu item and command, the cell bar, filtering, and undo across each kind of edit. End-to-end tests cover pasting a range copied from another table, moving a column, and the kept alignment coming back after a reload. The file's round trip keeps its existing tests in `packages/app/src/domain/csv.test.ts`, sorting and moving columns included.

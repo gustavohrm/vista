@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-11-23
+last_updated: 2027-01-02
 scope: Setup, how the root scripts are implemented, the TypeScript and Vitest configuration, the order of `pnpm verify`, narrowing a run, adding a package, and generated and ignored output.
 ---
 
@@ -116,16 +116,16 @@ oxlint and oxfmt take paths: `pnpm lint:check packages/app/src` and `pnpm exec o
 
 These paths are produced by the tools and ignored by git. None is edited by hand.
 
-| Path                                     | Produced by                                          |
-| ---------------------------------------- | ---------------------------------------------------- |
-| `dist/`                                  | `build:web` and `build:native`, the bundles          |
-| `apps/site/.astro/`                      | Astro, its generated types                           |
-| `target/`, `**/target/`                  | cargo, for the Rust crate in `apps/native/src-tauri` |
-| `apps/native/src-tauri/gen/`             | The Tauri build, including its generated schemas     |
-| `.wrangler/`                             | Wrangler, for local Worker state and `wrangler dev`  |
-| `coverage/`, `**/coverage/`              | `test:coverage`                                      |
-| `test-results/`, `playwright-report/`    | `test:e2e`                                           |
-| `*.tsbuildinfo`                          | `tsc` incremental builds                             |
-| `*.local`, `.env`, `.env.*`, `.dev.vars` | Local configuration and credentials, never committed |
+| Path                                     | Produced by                                                |
+| ---------------------------------------- | ---------------------------------------------------------- |
+| `dist/`                                  | `build:site`, `build:web`, and `build:native`, the bundles |
+| `apps/site/.astro/`                      | Astro, its generated types                                 |
+| `target/`, `**/target/`                  | cargo, for the Rust crate in `apps/native/src-tauri`       |
+| `apps/native/src-tauri/gen/`             | The Tauri build, including its generated schemas           |
+| `.wrangler/`                             | Wrangler, for local Worker state and `wrangler dev`        |
+| `coverage/`, `**/coverage/`              | `test:coverage`                                            |
+| `test-results/`, `playwright-report/`    | `test:e2e`                                                 |
+| `*.tsbuildinfo`                          | `tsc` incremental builds                                   |
+| `*.local`, `.env`, `.env.*`, `.dev.vars` | Local configuration and credentials, never committed       |
 
 The formatters and linters skip the build output and generated paths through their own ignore lists, so generated files are never reformatted or reported. `.prettierignore` carries the same set for Markdown, and oxfmt reads it as well.

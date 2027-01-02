@@ -7,6 +7,7 @@ import type { OpenDocument } from "../../state/documents";
 import { tableKey, type TableStore } from "../../state/tables";
 import { Menu, type MenuEntry } from "../menu/menu";
 import { CsvTableEditor, type TableStatus } from "./csv-table-editor";
+import type { TableSession } from "./csv-table/table-session";
 import { createDomFindTarget, type RenderedTextEditor } from "./dom-find";
 import { FindBar, type FindMode } from "./find-bar";
 import type { FindTarget } from "./find-target";
@@ -25,7 +26,8 @@ interface EditorPaneProps {
   platform: string;
   /** The active tab's document, or null when no tab is open. */
   document: OpenDocument | null;
-  onContentChange: (newContent: string) => void;
+  /** Called with the key of the tab edited, which may no longer be the one shown, and its new text. */
+  onContentChange: (key: string, newContent: string) => void;
   /** Called with the active tab's key when its raw editor cursor or selection moves. */
   onCursorChange: (key: string, cursor: CursorInfo) => void;
   /** Called with the active tab's key when vim's mode changes, and with null when vim goes off. */
@@ -67,6 +69,8 @@ interface EditorPaneProps {
   onAddImage?: (file: File) => Promise<string | null>;
   /** The properties each open tab shows as their text, by tab key, kept by the owner of the tabs; see `MarkdownEditor`. */
   propertiesShownAsText?: Map<string, Set<string>>;
+  /** What each open tab keeps of its CSV table, by tab key, kept by the owner of the tabs; see `CsvTableEditor`. */
+  tableSessions?: Map<string, TableSession>;
   /** Shown in place of an editor while no tab is open. */
   emptyState?: ReactNode;
 }
@@ -98,6 +102,7 @@ export function EditorPane({
   copyText,
   onAddImage,
   propertiesShownAsText,
+  tableSessions,
   emptyState,
 }: EditorPaneProps) {
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
@@ -130,6 +135,16 @@ export function EditorPane({
           ? tableFindTargetRef.current
           : renderedFindTarget,
     [enriched, isRawShown, renderedFindTarget],
+  );
+
+  const docKey = doc?.key;
+  const handleChange = useCallback(
+    (newContent: string) => {
+      if (docKey !== undefined) {
+        onContentChange(docKey, newContent);
+      }
+    },
+    [docKey, onContentChange],
   );
 
   if (!doc) {
@@ -178,7 +193,7 @@ export function EditorPane({
             content={doc.content}
             fileName={doc.name}
             readOnly={doc.isReadOnly}
-            onChange={onContentChange}
+            onChange={handleChange}
             onCursorChange={(cursor) => onCursorChange(doc.key, cursor)}
             onVimModeChange={(mode) => onVimModeChange(doc.key, mode)}
             stateCache={rawEditorStates}
@@ -194,7 +209,7 @@ export function EditorPane({
               <MarkdownEditor
                 key={`${doc.key}:${doc.revision}`}
                 content={doc.content}
-                onChange={onContentChange}
+                onChange={handleChange}
                 onReady={() => setMarkdownRenders((count) => count + 1)}
                 loadImage={loadImage}
                 showFrontMatter={showFrontMatter}
@@ -214,11 +229,12 @@ export function EditorPane({
               <CsvTableEditor
                 key={doc.key}
                 content={doc.content}
-                onChange={onContentChange}
+                onChange={handleChange}
                 findTargetRef={tableFindTargetRef}
                 clipboardMenuItems={tableClipboardMenuItems}
                 store={tableStore}
                 storeKey={tableKey(doc.folderId, doc.path)}
+                session={tableSessionOf(tableSessions, doc.key)}
                 onStatusChange={onTableStatusChange}
                 onShownRowsChange={handleTableShownRowsChange}
               />
@@ -237,6 +253,19 @@ export function EditorPane({
       )}
     </main>
   );
+}
+
+/** What a tab keeps of its table, created the first time the tab asks for it. */
+function tableSessionOf(byTab: Map<string, TableSession> | undefined, key: string): TableSession | undefined {
+  if (!byTab) {
+    return undefined;
+  }
+  let session = byTab.get(key);
+  if (!session) {
+    session = {};
+    byTab.set(key, session);
+  }
+  return session;
 }
 
 /** The set of properties a tab shows as text, created the first time the tab asks for it. */

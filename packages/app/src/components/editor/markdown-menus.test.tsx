@@ -74,7 +74,7 @@ describe("the rich view's menus", () => {
       await user.keyboard("{ArrowDown}{Enter}Plan");
 
       expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-      await waitFor(() => expect(written()).toBe("Intro\n\n## Plan\n"));
+      await waitFor(() => expect(written()).toBe("Intro\n\n## Plan"));
     });
 
     it("chooses an item clicked, keeping the cursor in the editor", async () => {
@@ -85,7 +85,7 @@ describe("the rich view's menus", () => {
       await user.click(await screen.findByRole("option", { name: /Quote/ }));
       await user.keyboard("Said");
 
-      await waitFor(() => expect(written()).toBe("Intro\n\n> Said\n"));
+      await waitFor(() => expect(written()).toBe("Intro\n\n> Said"));
     });
 
     it("closes on Escape and leaves the / as typed", async () => {
@@ -133,7 +133,7 @@ describe("the rich view's menus", () => {
       await user.click(within(menu).getByRole("menuitem", { name: "Heading 2" }));
       await user.keyboard("Middle");
 
-      await waitFor(() => expect(written()).toBe("Intro\n\n## Middle\n\nEnd\n"));
+      await waitFor(() => expect(written()).toBe("Intro\n\n## Middle\n\nEnd"));
     });
 
     it("shows beside the empty line the cursor is on", async () => {
@@ -156,7 +156,7 @@ describe("the rich view's menus", () => {
       expect(field).toHaveFocus();
       await user.type(field, "pics/cat.png{Enter}");
 
-      await waitFor(() => expect(written()).toBe("Intro\n\n![](pics/cat.png)\n"));
+      await waitFor(() => expect(written()).toBe("Intro\n\n![](pics/cat.png)"));
     });
   });
 
@@ -188,17 +188,17 @@ describe("the rich view's menus", () => {
     it("duplicates, moves, and deletes the block", async () => {
       const first = await openBlockMenu("First\n\nSecond", "First");
       await first.user.click(within(first.menu).getByRole("menuitem", { name: /Move Down/ }));
-      await waitFor(() => expect(first.written()).toBe("Second\n\nFirst\n"));
+      await waitFor(() => expect(first.written()).toBe("Second\n\nFirst"));
 
       fireEvent.mouseOver(textNodeWith(first.editable, "Second").node.parentElement!);
       await first.user.click(screen.getByRole("button", { name: "Block Options" }));
       await first.user.click(screen.getByRole("menuitem", { name: /Duplicate/ }));
-      await waitFor(() => expect(first.written()).toBe("Second\n\nSecond\n\nFirst\n"));
+      await waitFor(() => expect(first.written()).toBe("Second\n\nSecond\n\nFirst"));
 
       fireEvent.mouseOver(textNodeWith(first.editable, "First").node.parentElement!);
       await first.user.click(screen.getByRole("button", { name: "Block Options" }));
       await first.user.click(screen.getByRole("menuitem", { name: /Delete/ }));
-      await waitFor(() => expect(first.written()).toBe("Second\n\nSecond\n"));
+      await waitFor(() => expect(first.written()).toBe("Second\n\nSecond"));
     });
 
     it("turns the block into another text block, marking what it is", async () => {
@@ -209,7 +209,7 @@ describe("the rich view's menus", () => {
       expect(within(kinds).getByRole("menuitemradio", { name: "Text" })).toBeChecked();
       await user.click(within(kinds).getByRole("menuitemradio", { name: "Heading 3" }));
 
-      await waitFor(() => expect(written()).toBe("First\n\n### Second\n"));
+      await waitFor(() => expect(written()).toBe("First\n\n### Second"));
     });
 
     it("moves the block the cursor is in with Alt+Shift+Up and Alt+Shift+Down", async () => {
@@ -218,7 +218,7 @@ describe("the rich view's menus", () => {
 
       await user.keyboard("{Alt>}{Shift>}{ArrowUp}{/Shift}{/Alt}");
 
-      await waitFor(() => expect(written()).toBe("First\n\nThird\n\nSecond\n"));
+      await waitFor(() => expect(written()).toBe("First\n\nThird\n\nSecond"));
     });
   });
 
@@ -421,7 +421,7 @@ describe("the rich view's menus", () => {
 
       await user.keyboard("{Escape}");
 
-      await waitFor(() => expect(written()).toBe("Intro\n"));
+      await waitFor(() => expect(written()).toBe("Intro"));
     });
   });
 
@@ -480,6 +480,6 @@ describe("the rich view's menus", () => {
 
     act(() => findRichTextEditor(editable)?.runFormat("heading2"));
 
-    await waitFor(() => expect(written()).toBe("First\n\n## Second\n"));
+    await waitFor(() => expect(written()).toBe("First\n\n## Second"));
   });
 });

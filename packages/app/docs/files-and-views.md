@@ -22,25 +22,46 @@ To switch views, use the switch at the right end of the tabs row: **Rich text** 
 
 ### Markdown
 
-The rich text view shows headings, emphasis, lists, links, code blocks, quotations, tables, task lists, and strikethrough. Click a task's checkbox to tick it.
+The rich text view shows headings, emphasis, lists, links, code blocks, quotations, tables, task lists, strikethrough, callouts, toggles, math, and footnotes. Click a task's checkbox to tick it.
 
-Images in a document show in place. A relative path is read from the document's own folder, and a path starting with `/` from the top of its workspace folder. Images from the web, with an `https` address, show in the browser; the desktop app does not load them. An image that is missing or not loaded shows its description instead. Vista never changes the image's path in your text. Pasting or dropping an image into a document is not available, and image files can't be opened on their own.
+**Adding and changing blocks.** Rest the pointer on a block, such as a paragraph or a table, to see two buttons at its left. The **+** opens a menu of blocks to insert: headings, lists, **Quote**, **Callout**, **Toggle**, **Code Block**, **Math Block**, **Table**, **Image**, **Divider**, and **Footnote**. Typing `/` at the start of a line or after a space opens the same menu, and what you type next filters it. Drag the grip beside the **+** to move the block, or click it for **Turn Into**, **Duplicate**, **Move Up**, **Move Down**, and **Delete**. On a touch screen, both buttons show beside the block you are editing, and the menu moves it.
 
-**What rich text editing can change.** Vista writes Markdown back from the formatted document, so saving after editing in the rich text view can change how some unchanged parts are written, without changing what they mean. For example, list items written with `-` or `+` are saved with `*`. A note that starts with frontmatter, a block of fields between `---` lines, keeps that block exactly as written, apart from the fields you edit in its properties, described below. [Settings](/docs/settings/#files) can hide the block instead, or open those notes in the **Raw** view. If you need a file's characters kept exactly, edit it in the **Raw** view.
+**Formatting text and links.** Select text to see the format bar: **Bold**, **Italic**, **Strikethrough**, **Inline Code**, **Inline Math**, and **Link**. Pasting a web address over selected text links the text to it. Click a link to open, edit, or remove it, or open it at once with `Ctrl` and a click. A link to a file in the workspace opens that file in a tab. [Keyboard shortcuts](/docs/keyboard-shortcuts/) lists the keys for formatting.
 
-**Properties.** Above the text, the rich text view shows the frontmatter's fields as a table of **Property** and **Value**, and you can edit both in place. A value shows exactly as written, such as `true`, `2026-12-03`, `[draft, ideas]`, or `"A title: with a colon"`, and you change it by typing: to turn `true` into `false`, type `false`. A value written over several lines, such as a list of `- item` lines, shows those lines in a field that grows to fit them. A value is saved to the note as you type it, and Escape puts it back as it was; a new name is applied when you leave its field or press Enter. Only the lines of the field you changed are rewritten, so comments, quoting, and the order of the other fields stay as they were. Type a name in **Add Property** to add a field at the end, and use the remove button at the end of a row to remove one; removing the last field removes the whole block. A name can't be empty, hold a colon, or repeat another field's. A block Vista can't read as a simple list of fields, such as one with nested fields, shows as written, and **Edit in Raw** opens it in the **Raw** view. To start frontmatter in a note that has none, write it in the **Raw** view.
+**Callouts, toggles, code, and math.** Click a callout's icon to change its type, such as **Note** or **Warning**. A toggle's triangle shows or hides its content without changing the file. A code block has a list of languages, which colours the code, and a button that copies it. Click a formula to edit its TeX.
+
+**Tables.** Rest the pointer on a cell to see a handle for its row and one for its column. Click a handle to insert or delete a row or column, or to align a column, and drag it to move the row or column. The **+** buttons at the table's edges add a row or a column at the end.
+
+**Pasting.** Markdown, and text copied from a web page or a word processor, paste with their formatting. `Ctrl + Shift + V` pastes plain text.
+
+**Outline.** In a wide window, a note longer than the view with two headings or more shows a dash for each heading at its right edge. Rest the pointer there for the list of headings, and click one to go to it.
+
+Images in a document show in place. A relative path is read from the document's own folder, and a path starting with `/` from the top of its workspace folder. Images from the web, with an `https` address, show in the browser; the desktop app does not load them. An image that is missing or not loaded shows its description instead. Click an image to change its path or its description, or to remove it; Vista never changes the path by itself. Image files can't be opened on their own.
+
+Pasting or dropping a PNG, JPEG, GIF, WebP, or SVG image into a note saves the image at once, in a folder named `assets` beside the note. The note's own text is saved only when you save the note, and an image you no longer use stays in `assets` until you delete it. An image over the **Largest file to open (MB)** in [Settings](/docs/settings/#files) isn't added. In browsers other than Chrome and Edge, images can't be added this way.
+
+**What rich text editing can change.** Vista writes back only the blocks you edit, such as a paragraph, a list, or a table, and leaves the rest of the note as it was. Inside a block you edit, it can change how some parts are written, without changing what they mean. For example, editing a table's cell lines its columns up with spaces. A note that starts with frontmatter, a block of fields between `---` lines, keeps that block exactly as written, apart from the fields you edit in its properties, described below. [Settings](/docs/settings/#files) can hide the block instead, or open those notes in the **Raw** view. If you need a file's characters kept exactly, edit it in the **Raw** view.
+
+**Properties.** Above the text, the rich text view shows the frontmatter's fields as a table of **Property** and **Value**, and you can edit both in place. A value of `true` or `false` shows as a checkbox, a date such as `2026-12-03` as a date field, and a list, such as `[draft, ideas]` or `- item` lines, as its items, each with a button that removes it, and a field that adds one. Any other value shows exactly as written, such as `"A title: with a colon"`, in a field that grows to fit it. To type one of the first three yourself, open the options at the end of its row and choose **Edit as Text**. A value is saved to the note as you type it, and Escape puts it back as it was; a new name is applied when you leave its field or press Enter. Only the lines of the field you changed are rewritten, so comments, quoting, and the order of the other fields stay as they were. Type a name in **Add Property** to add a field at the end, and use the remove button at the end of a row to remove one; removing the last field removes the whole block. A name can't be empty, hold a colon, or repeat another field's. A block Vista can't read as a simple list of fields, such as one with nested fields, shows as written, and **Edit in Raw** opens it in the **Raw** view. To start frontmatter in a note that has none, write it in the **Raw** view.
 
 ### CSV
 
-The table treats the first row as the column names. You edit them like any other cell.
+The table works like a spreadsheet, while the file stays plain CSV, with no formulas. It treats the first row as the column names, which you edit like any other cell.
 
-- **Add column**, the plus at the end of the header, adds a column at the end.
-- **Add row**, under the table, adds a row at the end.
-- To move a row, drag its number, or focus the number and press `Shift + Up` or `Shift + Down`.
+- **Edit.** Type in a cell to replace its value, or press Enter or `F2`, or double-click it, to edit the value. `Alt + Enter` adds a line break. The bar above the table shows the whole value of the active cell, and you can edit it there too.
+- **Select.** Drag across cells, or click with Shift held. Click a column's name or a row's number to select all of it, and hold `Ctrl` to add to the selection. The status bar shows the sum, average, and count of the numbers selected.
+- **Copy and paste.** Cells copied from Excel, Google Sheets, or another table paste as cells, and the other way round. The table grows to fit what you paste. When you select several separate ranges, copying and cutting take the first one only.
+- **Fill.** Drag the small square at the selection's corner to repeat its values, or to continue a series such as `1, 2`.
+- **Add and delete.** **Add column**, the plus at the end of the header, and **Add row**, under the table, add one at the end. Click a row's number, or the arrow on a column's header, for a menu that inserts and deletes them elsewhere.
+- **Move.** Drag a row's number or a column's header, or use the keys in [Keyboard shortcuts](/docs/keyboard-shortcuts/).
+- **Sort and filter.** Both are in the column's menu. **Sort A to Z** and **Sort Z to A** change the order of the rows in the file. **Filter…** only hides rows, until you close the tab, and the status bar shows how many are left.
+- **Alignment, wrapping, and widths.** The bar above the table aligns the selected cells and wraps their text. Drag the edge of a column's header to resize the column, or double-click the edge to fit it. These are kept on your device, never in the file.
+
+`Ctrl + Z` undoes each of these edits to the file, and `Ctrl + Y` redoes it.
 
 Saving keeps the file's separator, such as `;` or a tab, and its line breaks.
 
-A file with more than 10,000 cells opens in the raw view only, because a table that large would make the window slow. The status bar then shows **Raw only**.
+A file with more than 1,000,000 cells opens in the raw view only, because a table that large would make the window slow. The status bar then shows **Raw only**.
 
 ### The raw editor
 
@@ -50,7 +71,7 @@ The raw view is a text editor with line numbers, word wrap, multiple cursors, an
 
 ### Find in a file
 
-`Ctrl + F` opens the find bar over the document, and `Ctrl + H` opens it with a replace row. Enter and `Shift + Enter` move between matches. You can match case, match whole words, or use a regular expression. Replace works only in the raw view. To search every file, see [Search the workspace](/docs/search/).
+`Ctrl + F` opens the find bar over the document, and `Ctrl + H` opens it with a replace row. Enter and `Shift + Enter` move between matches. You can match case, match whole words, or use a regular expression. Replace works in every view, except in a file opened read-only. It leaves a note's properties as they are, and in a CSV table with a filter, find and replace skip the hidden rows. To search every file, see [Search the workspace](/docs/search/).
 
 ## Files Vista can't open, or opens read-only
 

@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-12-21
+last_updated: 2027-01-02
 scope: Workspaces of one or more local folders, the application shell, file tree representation, document view modes, and persistence across hosts.
 ---
 
@@ -21,7 +21,7 @@ Vista is an Obsidian-, Notion-, and VS Code-inspired personal workspace applicat
 
 A workspace is one or more folders, plus a name, an icon, a colour, and a session that remembers its open tabs. Every open folder belongs to a workspace: there is no separate "folder mode", so the user never has to wonder whether a workspace must be created first. The start screen says this in one sentence before anything is opened: `A workspace is one or more folders. Vista remembers its tabs and its look; your files stay where they are.`
 
-A workspace has no settings of its own, only its details: the name, icon, colour, folders, and where the details are kept, which its page in [Settings](#workspaces-in-settings) edits. Settings stay global, because a workspace value overriding a global one would leave the user asking which of the two applies. This can be revisited once a setting has a concrete reason to differ per workspace.
+A workspace has its details, the name, icon, colour, folders, and where the details are kept, and the few settings it sets for itself, as [Settings for each workspace](#settings-for-each-workspace) describes; its page in [Settings](#workspaces-in-settings) edits both. Every other setting is Vista's.
 
 ### Opening a folder
 
@@ -48,7 +48,7 @@ Open Folder was once the only way to start a workspace, because a New Workspace 
 - **Folders may not overlap.** Adding `C:\notes\work` to a workspace that has `C:\notes`, or the reverse, is refused with `"{name}" is already part of this workspace, inside "{other}".` or `"{name}" contains "{other}", which is already part of this workspace.` Overlapping folders would show the same file twice and open it in two tabs, and saving one tab would overwrite the other's edits. Adding a folder that is already in the workspace is refused too. Hosts compare folders with `relate`, as [Platform capability contract](#platform-capability-contract) describes.
 - **A folder may belong to several workspaces**, such as a shared `notes` folder in both a Work and a Personal workspace. The workspaces do not share sessions.
 - **Removing a folder from a workspace, or deleting a workspace, never changes the user's folders or files.** Both confirmations say so: `Your folders and files aren't changed.` Only Vista's own file can change: removing a folder from a workspace kept in its folder rewrites its `.vista/workspace.json` without it.
-- **Files do not move between folders.** Renaming and moving work within one folder. Dragging an entry onto another workspace folder shows `Moving between folders isn't supported yet.` and moves nothing. A move across folders needs a host operation that copies between two folders, which the contract does not have yet; it is a later change, not a limitation to work around.
+- **Files do not move between folders.** Renaming works within one folder, and the explorer offers no way to move an entry to another. A move across folders needs a host operation that copies between two folders, which the contract does not have yet; it is a later change, not a limitation to work around.
 
 ### Where a workspace's details live
 
@@ -204,11 +204,13 @@ The Enriched view for `.md`/`.markdown` files (`packages/app/src/components/edit
 
 **Images.** An image's source resolves from the Markdown file's folder, or from the root of the workspace folder that holds it when it starts with `/`. Percent escapes such as `%20` are decoded, and a query or fragment is dropped. The file's bytes are read through the platform's `readFile` capability and shown through a `blob:` URL, typed by its extension so SVG works; the URLs are revoked when the editor closes. The Markdown text is never rewritten. A path that climbs out of that folder with `..`, a Windows drive path, and any scheme other than `http`, `https`, and `data:image/` are not loaded. Web images load in the browser, but the desktop app's content security policy blocks them. An image that is missing, unreadable, or blocked shows a placeholder with its alt text, or its path when it has none. Pasting or dropping images, and the image's popover, are defined in [Rich Markdown editing](rich-markdown.md#images). An image viewer for image files is not built.
 
-**Known limitation**: no WYSIWYG Markdown editor guarantees byte-for-byte round-trip on arbitrary existing Markdown. Parsing and re-serializing content the user never touched can still normalize source-level formatting that doesn't affect meaning. List bullet markers were one such case, every marker written as `*`, until Milkdown 7.25, which keeps `-`, `*`, and `+` as written. Normalization is not data loss, and the cases that hold are enumerated and asserted in `packages/app/src/components/editor/markdown-round-trip.test.ts` rather than left undocumented.
+**Only the blocks edited are rewritten.** An edit writes again the top-level blocks it changed, such as a paragraph or a whole list, and every other block keeps its text byte for byte, with the blank lines around it, the line breaks, and whether the file ends with one. That is Milkdown's `preserveSource`, which the editor turns on, and `packages/app/src/components/editor/markdown-editor.test.tsx` asserts it for the constructs a rewrite would change.
+
+**Known limitation**: a block that is edited is written in the editor's own form, which can change how the rest of that block is written without changing what it means: a table's columns are padded, a heading underlined with `=` starts with `#`, and an escape that protects nothing, such as `\$5`, loses its backslash. Where keeping the other blocks would make the note read differently, the whole note is written in that form. Normalization is not data loss, and the forms that hold are asserted in `packages/app/src/components/editor/markdown-round-trip.test.ts`.
 
 #### Front matter
 
-A note that starts with front matter, a block that opens with `---` on its first line and closes with `---` or `...`, keeps that block exactly as written in the rich text view. The commonmark parser would read it as a thematic break and a setext heading, and write it back as them, which breaks the fields for every tool that reads them, Vista's own [search](search.md#readers) among them. So the editor never sees it: `splitFrontMatter` in `packages/app/src/domain/search/front-matter.ts`, the same detection search uses, cuts the block, with the blank lines after it, from the text the editor is seeded with, and each change the editor reports is that block followed by the editor's Markdown. The block is edited in its properties, as below, or in the raw view.
+A note that starts with front matter, a block that opens with `---` on its first line and closes with `---` or `...`, keeps that block exactly as written in the rich text view. The commonmark parser would read it as a thematic break and a setext heading, and write it back as them, which breaks the fields for every tool that reads them, Vista's own [search](search.md#readers) among them. So the editor never sees it: `splitFrontMatter` in `packages/app/src/domain/search/front-matter.ts`, the same detection search uses, cuts the block, with the blank lines after it, from the text the editor is seeded with, and each change the editor reports is that block followed by the editor's Markdown. A note without front matter never gains one by accident: when the text above a divider is deleted and the note would then start with a block between two `---` lines, its first divider is written `***`. The block is edited in its properties, as below, or in the raw view.
 
 How the block shows is the **Front matter in rich text** choice in the Files section of [Settings](#settings), stored as `files.frontMatter`:
 
@@ -325,7 +327,7 @@ There is no menu bar. Every action has a visible home elsewhere: workspace actio
 
 Every action is a command, as defined in [Commands and shortcuts](../architecture.md#commands-and-shortcuts), so the palette, the right-click menus, and the Keyboard Shortcuts list show the same label and shortcut, and grey out a command that can't run. Commands are grouped by category:
 
-- **Workspace**: Open Folder, New Workspace, Add Folder to Workspace, Workspace Settings.
+- **Workspace**: Open Folder, New Workspace, Add Folder to Workspace, Workspace Settings, Close Workspace.
 - **File**: New File, New Folder, Save, Save All, Copy Path, Copy Relative Path, Reveal in File Explorer (desktop only). New File and New Folder create the entry in the active file's folder, or in the workspace's first folder when no file is open, and the name field opens there in the explorer, so the user sees where it lands. When the first folder can't be reached yet, they use the first folder that can, since the name field still shows where the entry will land. New File is `Ctrl+N` on the desktop and has no key in the browser, which keeps `Ctrl+N` for a new window, while `Alt+N` is `Option+N` on a Mac and types the tilde of `ñ` and `ã`; New Folder has no key.
 - **Tabs**: Close Tab, Close All Tabs, Next Tab, Previous Tab, Move Tab Left, Move Tab Right.
 - **Edit**: Undo, Redo, Cut, Copy, Paste, Find, Replace, Find in Files, Replace in Files.
@@ -523,7 +525,7 @@ Copy Relative Path copies the path within the entry's own folder. Copy Path and 
 
 - **A folder Vista can't reach** keeps its root row, which says why and what to do: **Allow Access** on the web when the browser needs permission again, **Locate…** beside **Remove Folder from Workspace** when a folder from `.vista/workspace.json` was not found, and **Remove Folder from Workspace** alone when it no longer exists. Removing a folder that was not found drops its location from the file. The workspace's other folders work normally.
 - **Two folders with the same name**: on desktop, each root row adds its parent location in grey, as in `notes  ~/work`. The browser has no location to show, so same-named folders differ only by their order there. A label per folder was considered and left out until this proves to be a real problem.
-- **Moving between folders** is refused, as [Folder rules](#folder-rules) describes.
+- **Moving between folders** is not offered, as [Folder rules](#folder-rules) describes.
 
 - **Delete confirmation**: choosing "Delete" opens a modal dialog titled `Delete "{name}"?` with **Cancel** and **Delete** buttons, and nothing is removed until Delete is confirmed. The message warns that a folder's contents are deleted with it. When an open tab inside the deleted entry has unsaved edits, the message also warns that those edits will be lost. The dialog is a native `<dialog>`, so Escape cancels it.
 

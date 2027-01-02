@@ -94,6 +94,7 @@ function readToggles(siblings: MarkdownTree[]): MarkdownTree[] {
       isOpen: opening[1] !== undefined,
       summary: decodeSummary(opening[2] ?? ""),
       children: readToggles(body),
+      position: node.position && closing.position && { start: node.position.start, end: closing.position.end },
     });
     index = end;
   }

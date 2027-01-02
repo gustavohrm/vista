@@ -27,7 +27,8 @@ O Vista só altera seus arquivos quando você pede:
 - **Salvar** grava o arquivo que você salva. Nada é salvo automaticamente.
 - **Substituir tudo**, na pesquisa, grava cada arquivo que altera, depois que você confirma.
 - **Novo arquivo**, **Nova pasta**, **Renomear** e **Excluir**, no explorador, fazem o que dizem. A exclusão é permanente; nada vai para a lixeira do sistema.
-- **Os detalhes de um espaço de trabalho** guardados na pasta são gravados em `.vista/workspace.json`, na primeira pasta do espaço de trabalho. O Vista regrava esse arquivo sempre que você muda o espaço de trabalho, como o nome ou as pastas dele. [Espaços de trabalho](/pt-BR/docs/workspaces/) descreve essa opção.
+- **Colar ou soltar uma imagem** em uma nota salva a imagem na hora, em uma pasta chamada `assets` ao lado da nota. A nota só é gravada quando você a salva.
+- **Os detalhes de um espaço de trabalho** guardados na pasta são gravados em `.vista/workspace.json`, na primeira pasta do espaço de trabalho. O Vista regrava esse arquivo sempre que você muda o espaço de trabalho, como o nome, as pastas ou as configurações próprias dele. [Espaços de trabalho](/pt-BR/docs/workspaces/) descreve essa opção.
 
 Antes de gravar sobre qualquer outro arquivo, o Vista verifica se outro programa o alterou depois que o Vista o leu, e, se sim, pergunta antes.
 
@@ -41,7 +42,7 @@ Um salvamento só substitui o arquivo quando a nova versão está completa, ent�
 
 ### O arquivo do próprio Vista
 
-Por padrão, o Vista não grava nada próprio nas suas pastas. A única exceção é um espaço de trabalho cujos detalhes você escolhe guardar **Na pasta**: o Vista então grava o nome, o ícone, a cor e os locais das outras pastas do espaço de trabalho em `.vista/workspace.json`, na primeira pasta dele, para que o espaço de trabalho acompanhe a pasta. Ele nunca grava ali suas abas abertas nem suas configurações. Escolher **Neste dispositivo** de novo exclui esse arquivo, depois de perguntar.
+Por padrão, o Vista não grava nada próprio nas suas pastas. A única exceção é um espaço de trabalho cujos detalhes você escolhe guardar **Na pasta**: o Vista então grava o nome, o ícone, a cor, as configurações próprias e os locais das outras pastas do espaço de trabalho em `.vista/workspace.json`, na primeira pasta dele, para que o espaço de trabalho acompanhe a pasta. Ele nunca grava ali suas abas abertas nem as configurações do Vista. Escolher **Neste dispositivo** de novo exclui esse arquivo, depois de perguntar.
 
 ## O que o Vista guarda no seu dispositivo
 
@@ -50,6 +51,7 @@ O Vista guarda algumas coisas próprias, fora das suas pastas:
 - seus espaços de trabalho: os nomes, ícones e cores deles e quais pastas eles têm;
 - como chegar a cada pasta: o local da pasta no disco, no app para desktop, ou o registro de permissão do navegador para ela, no Chrome e no Edge;
 - as abas abertas de cada espaço de trabalho, a visualização de cada uma e quais pastas estavam expandidas;
+- a aparência de cada tabela CSV: o alinhamento, as larguras das colunas e as colunas com quebra de texto;
 - suas configurações, tema, idioma e atalhos de teclado.
 
 O app web guarda isso no armazenamento do navegador para vista.coden.dev, e o app para desktop, nos próprios dados do app. Os dois não compartilham nada. Limpar os dados do site no navegador faz o app web esquecê-los; suas pastas e arquivos não são afetados.
@@ -72,4 +74,4 @@ O Vista não tem formato próprio. Uma nota Markdown é um arquivo `.md`, uma ta
 
 O explorador oculta algumas pastas, como `.git` e `node_modules`, para manter a árvore legível. O Vista não as altera, mas excluir uma pasta exclui tudo o que há nela, incluindo essas pastas ocultas.
 
-Um detalhe ao editar Markdown na visualização de texto formatado: salvar pode reescrever parte da formatação sem mudar o significado, como marcadores de lista escritos como `-` que viram `*`. A visualização de texto bruto mantém seus caracteres exatamente como você os digita. O frontmatter de uma nota, os campos entre linhas `---` no início, nunca é regravado pela visualização de texto formatado.
+Um detalhe ao editar Markdown na visualização de texto formatado: salvar pode reescrever parte da formatação dos blocos que você editou sem mudar o significado, como os espaços que alinham as colunas de uma tabela. O resto da nota fica como estava. A visualização de texto bruto mantém seus caracteres exatamente como você os digita. O frontmatter de uma nota, os campos entre linhas `---` no início, nunca é regravado pela visualização de texto formatado, exceto os campos que você edita nas propriedades dele.
