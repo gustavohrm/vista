@@ -49,8 +49,12 @@ test.describe("Search results", () => {
   test("keeps the whole match in view beside the X a hovered row shows", async ({ page }) => {
     await search(page, "zinnia");
     const row = page.getByRole("treeitem").filter({ has: page.locator("mark") });
-    await row.hover();
     const mark = row.locator("mark");
+    // The answer for a word typed halfway, such as `zinn`, shows the same row, and the whole word's, a new
+    // query, brings back a row dismissed before it.
+    await expect(mark).toHaveCount(1);
+    await expect(mark).toHaveText("zinnia");
+    await row.hover();
     const dismiss = row.getByLabel("Dismiss");
     await expect(dismiss).toBeVisible();
     await expect
