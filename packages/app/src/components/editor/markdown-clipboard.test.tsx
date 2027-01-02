@@ -156,7 +156,7 @@ describe("the rich view's clipboard", () => {
 
       fireEvent.paste(editable, { clipboardData: transfer({ "text/plain": "## Plan\n\nSee **this**." }) });
 
-      await waitFor(() => expect(written()).toBe("Intro\n\n## Plan\n\nSee **this**.\n"));
+      await waitFor(() => expect(written()).toBe("Intro\n\n## Plan\n\nSee **this**."));
     });
 
     it("reads Markdown pasted inside a line into the line", async () => {
@@ -173,7 +173,7 @@ describe("the rich view's clipboard", () => {
 
       fireEvent.paste(editable, { clipboardData: transfer({ "text/plain": "one\ntwo" }) });
 
-      await waitFor(() => expect(written()).toBe("Intro\n\none\n\ntwo\n"));
+      await waitFor(() => expect(written()).toBe("Intro\n\none\n\ntwo"));
     });
 
     it("pastes Markdown as plain text with Ctrl+Shift+V", async () => {
@@ -184,7 +184,7 @@ describe("the rich view's clipboard", () => {
       fireEvent.paste(editable, { clipboardData: transfer({ "text/plain": "## Plan" }) });
       fireEvent.keyUp(editable, { key: "Shift", keyCode: 16 });
 
-      await waitFor(() => expect(written()).toBe("Intro\n\n\\## Plan\n"));
+      await waitFor(() => expect(written()).toBe("Intro\n\n\\## Plan"));
       expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     });
 
@@ -210,7 +210,7 @@ describe("the rich view's clipboard", () => {
         }),
       });
 
-      await waitFor(() => expect(written()).toBe("Intro\n\n## Plan\n\nSee **this** and red words.\n"));
+      await waitFor(() => expect(written()).toBe("Intro\n\n## Plan\n\nSee **this** and red words."));
     });
 
     it("never takes raw HTML from it", async () => {
@@ -223,7 +223,7 @@ describe("the rich view's clipboard", () => {
         }),
       });
 
-      await waitFor(() => expect(written()).toBe("Intro\n\nHi there\n"));
+      await waitFor(() => expect(written()).toBe("Intro\n\nHi there"));
     });
   });
 
@@ -246,7 +246,7 @@ describe("the rich view's clipboard", () => {
 
       fireEvent.paste(editable, { clipboardData: transfer(data) });
 
-      await waitFor(() => expect(written()).toBe("Press <kbd>K</kbd> now\n\nEndPress <kbd>K</kbd> now\n"));
+      await waitFor(() => expect(written()).toBe("Press <kbd>K</kbd> now\n\nEndPress <kbd>K</kbd> now"));
     });
   });
 });

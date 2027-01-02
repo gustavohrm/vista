@@ -1,10 +1,18 @@
-import { defaultValueCtx, Editor, editorViewCtx, editorViewOptionsCtx, nodeViewCtx, rootCtx } from "@milkdown/core";
+import {
+  defaultValueCtx,
+  Editor,
+  editorViewCtx,
+  editorViewOptionsCtx,
+  nodeViewCtx,
+  preserveSourceCtx,
+  rootCtx,
+} from "@milkdown/core";
 import { history } from "@milkdown/plugin-history";
 import { listener, listenerCtx } from "@milkdown/plugin-listener";
 import { NodeSelection } from "@milkdown/prose/state";
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 
-import { splitFrontMatter } from "../../domain/search/front-matter";
+import { joinFrontMatter, splitFrontMatter } from "../../domain/search/front-matter";
 import { t, useLocale } from "../../i18n";
 import type { DomMatch, RenderedTextEditor } from "./dom-find";
 import { FrontMatterProperties } from "./front-matter-properties";
@@ -434,6 +442,8 @@ export function MarkdownEditor({
       .config((ctx) => {
         ctx.set(rootCtx, root);
         ctx.set(defaultValueCtx, initialContentRef.current);
+        // Only the blocks edited are written again; the rest of the note stays as it was read.
+        ctx.set(preserveSourceCtx, true);
         // A function, so each update names the editor in the interface language in use.
         ctx.set(editorViewOptionsCtx, { attributes: () => ({ "aria-label": t("markdown.editor") }) });
         // Appended, not passed as `nodeViews` in editorViewOptionsCtx: core spreads that option
@@ -451,7 +461,7 @@ export function MarkdownEditor({
         ]);
         ctx.get(listenerCtx).markdownUpdated((_ctx, markdown) => {
           bodyRef.current = markdown;
-          onChangeRef.current(frontMatterRef.current + markdown);
+          onChangeRef.current(joinFrontMatter(frontMatterRef.current, markdown));
         });
       })
       // First, so the slash menu's keys come before the editor's own, as Enter choosing an item rather than splitting the line.
@@ -550,7 +560,7 @@ export function MarkdownEditor({
           onChange={(block) => {
             frontMatterRef.current = block;
             setFrontMatter(block);
-            onChangeRef.current(block + bodyRef.current);
+            onChangeRef.current(joinFrontMatter(block, bodyRef.current));
           }}
           onEditRaw={onEditRaw}
           shownAsText={propertiesShownAsText}
