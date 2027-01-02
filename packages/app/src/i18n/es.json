@@ -83,7 +83,7 @@
       },
       "frontMatter": {
         "label": "Metadatos en texto enriquecido",
-        "description": "El bloque de campos al principio de una nota Markdown (front matter). El texto enriquecido nunca lo cambia; edítalo en la vista sin formato.",
+        "description": "Cómo muestra la vista de texto enriquecido el bloque de campos al principio de una nota Markdown (front matter).",
         "properties": "Propiedades",
         "hidden": "Ocultos",
         "raw": "Abrir sin formato"
@@ -294,6 +294,8 @@
     },
     "workspace": {
       "alreadyPart": "\"{name}\" ya forma parte de este espacio de trabajo.",
+      "alreadyPartInside": "\"{name}\" ya forma parte de este espacio de trabajo, dentro de \"{other}\".",
+      "containsPart": "\"{name}\" contiene \"{other}\", que ya forma parte de este espacio de trabajo.",
       "delete": {
         "message": "Vista olvida este espacio de trabajo y sus pestañas. Tus carpetas y archivos no cambian.",
         "title": "¿Eliminar \"{name}\"?"
