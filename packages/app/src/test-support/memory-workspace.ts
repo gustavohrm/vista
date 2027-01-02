@@ -98,13 +98,13 @@ export function createMemoryWorkspace(
     }),
     createFile: vi.fn(async (_workspace, path) => {
       if (stored.has(path)) {
-        throw new Error(`"${path}" already exists.`);
+        throw new WorkspaceError("already-exists", `"${path}" already exists.`);
       }
       put(path, "");
     }),
     createDirectory: vi.fn(async (_workspace, path) => {
       if (hasEntry(path)) {
-        throw new Error(`"${path}" already exists.`);
+        throw new WorkspaceError("already-exists", `"${path}" already exists.`);
       }
       directories.add(path);
     }),

@@ -17,3 +17,6 @@ declare module "*.svg?raw" {
 interface ImportMeta {
   glob(pattern: string, options: { query: "?raw"; import: "default"; eager: true }): Record<string, string>;
 }
+
+/** KaTeX's styles, loaded with KaTeX the first time a note shows math. */
+declare module "katex/dist/katex.min.css";

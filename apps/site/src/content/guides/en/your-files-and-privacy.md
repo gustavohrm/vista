@@ -27,7 +27,8 @@ Vista changes your files only when you ask it to:
 - **Saving** writes the file you save. Nothing is saved automatically.
 - **Replace All** in search writes each file it changes, after you confirm.
 - **New File**, **New Folder**, **Rename**, and **Delete** in the explorer do what they say. Deleting is permanent; nothing goes to your system's trash.
-- **Workspace details** kept in the folder are written to `.vista/workspace.json` in the workspace's first folder. Vista rewrites that file whenever you change the workspace, such as its name or its folders. [Workspaces](/docs/workspaces/) describes this choice.
+- **Pasting or dropping an image** into a note saves the image at once, in a folder named `assets` beside the note. The note itself is written only when you save it.
+- **Workspace details** kept in the folder are written to `.vista/workspace.json` in the workspace's first folder. Vista rewrites that file whenever you change the workspace, such as its name, its folders, or the settings it sets for itself. [Workspaces](/docs/workspaces/) describes this choice.
 
 Before writing over any other file, Vista checks whether another program changed it since Vista read it, and asks you first if it did.
 
@@ -41,7 +42,7 @@ A save replaces the file only once the new version is complete, so a crash or a 
 
 ### Vista's own file
 
-By default, Vista writes nothing of its own into your folders. The one exception is a workspace whose details you choose to keep **In the folder**: Vista then writes the workspace's name, icon, colour, and the locations of its other folders to `.vista/workspace.json` in its first folder, so the workspace travels with the folder. It never writes your open tabs or settings there. Choosing **On this device** again deletes that file, after asking.
+By default, Vista writes nothing of its own into your folders. The one exception is a workspace whose details you choose to keep **In the folder**: Vista then writes the workspace's name, icon, colour, the settings it sets for itself, and the locations of its other folders to `.vista/workspace.json` in its first folder, so the workspace travels with the folder. It never writes your open tabs or Vista's own settings there. Choosing **On this device** again deletes that file, after asking.
 
 ## What Vista keeps on your device
 
@@ -50,6 +51,7 @@ Vista keeps a few things of its own, outside your folders:
 - your workspaces: their names, icons, colours, and which folders they hold;
 - how to reach each folder: the folder's location on disk in the desktop app, or the browser's permission record for it in Chrome and Edge;
 - each workspace's open tabs, the view of each, and which folders were expanded;
+- how each CSV table looks: its alignment, column widths, and wrapped columns;
 - your settings, theme, language, and keyboard shortcuts.
 
 The web app keeps these in the browser's storage for vista.coden.dev, and the desktop app in its own app data. The two don't share anything. Clearing the site's data in the browser makes the web app forget them; your folders and files are not affected.
@@ -72,4 +74,4 @@ Vista has no format of its own. A Markdown note is a `.md` file, a table is a `.
 
 The explorer hides some folders, such as `.git` and `node_modules`, to keep the tree readable. Vista doesn't change them, but deleting a folder deletes everything in it, these hidden folders included.
 
-One thing to know when editing Markdown in the rich text view: saving can rewrite some formatting without changing its meaning, such as list markers written as `-` becoming `*`. The raw view keeps your characters exactly as you type them. A note's frontmatter, the fields between `---` lines at its start, is never rewritten by the rich text view.
+One thing to know when editing Markdown in the rich text view: saving can rewrite some formatting in the blocks you edited without changing its meaning, such as the spaces that line up a table's columns. The rest of the note stays as it was. The raw view keeps your characters exactly as you type them. A note's frontmatter, the fields between `---` lines at its start, is never rewritten by the rich text view, apart from the fields you edit in its properties.

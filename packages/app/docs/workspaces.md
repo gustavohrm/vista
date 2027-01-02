@@ -52,7 +52,7 @@ At the top of the group:
 - **New Workspace** asks for a folder and makes a new workspace from it, even when that folder already belongs to another workspace. It does not open the new workspace; choose **Open** on its page when you are ready.
 - **Search Workspaces** filters the list by name.
 
-When there are more than eight workspaces, **See all** lists them all.
+When there are more than eight workspaces, **See All** lists them all.
 
 A workspace's page holds:
 
@@ -67,7 +67,7 @@ Changes apply at once, whether or not the workspace is open.
 
 ## Where a workspace's details are kept
 
-A workspace's name, icon, colour, and list of folders can be kept in one of two places. You choose on its page, under **Where its details are kept**.
+A workspace's name, icon, colour, list of folders, and the settings it sets for itself can be kept in one of two places. You choose on its page, under **Where its details are kept**.
 
 - **On this device.** The default. Vista keeps the details in its own storage, and writes nothing into your folders.
 - **In the folder**, the choice shown with the folder's name, as **In notes/.vista**. Vista writes the details to a file named `workspace.json` in a `.vista` folder inside the workspace's first folder. The details then travel with the folder: if a sync service or git carries the folder to another computer, opening it there in Vista opens the same workspace, with its other folders. Your open tabs are never written to this file; they stay on each device.

@@ -238,6 +238,13 @@
     }
   },
   "app": {
+    "images": {
+      "notImage": "\"{name}\" no es una imagen. Solo se pueden añadir a una nota imágenes PNG, JPEG, GIF, WebP y SVG.",
+      "tooLarge": "\"{name}\" supera el límite de {limit, number} MB, así que no se añadió. Puedes aumentar el límite en Configuración.",
+      "readOnly": "\"{note}\" es de solo lectura, así que no se le pueden añadir imágenes.",
+      "fallback": "No se pueden añadir imágenes a las notas de esta carpeta, porque este navegador la abrió en un modo que no crea archivos.",
+      "notOnDisk": "\"{note}\" no está guardada en su carpeta, así que la imagen no tiene dónde ir. Guarda la nota primero."
+    },
     "files": {
       "changedMany": "{count, number} archivos abiertos cambiaron en el disco. Al guardarlos, Vista preguntará antes de sobrescribir las otras versiones.",
       "changedOnDisk": {
@@ -349,6 +356,34 @@
       "inFiles": "Buscar en archivos",
       "replaceInFiles": "Reemplazar en archivos"
     },
+    "format": {
+      "text": "Texto",
+      "heading1": "Título 1",
+      "heading2": "Título 2",
+      "heading3": "Título 3",
+      "bulletList": "Lista con viñetas",
+      "orderedList": "Lista numerada",
+      "taskList": "Lista de tareas",
+      "quote": "Cita",
+      "callout": "Destacado",
+      "toggle": "Sección plegable",
+      "codeBlock": "Bloque de código",
+      "mathBlock": "Bloque de fórmula",
+      "table": "Tabla",
+      "image": "Imagen",
+      "divider": "Divisor",
+      "footnote": "Nota al pie",
+      "duplicate": "Duplicar",
+      "moveUp": "Mover arriba",
+      "moveDown": "Mover abajo",
+      "delete": "Eliminar",
+      "bold": "Negrita",
+      "italic": "Cursiva",
+      "strikethrough": "Tachado",
+      "inlineCode": "Código en línea",
+      "inlineMath": "Fórmula en línea",
+      "link": "Enlace"
+    },
     "goto": {
       "file": "Ir al archivo",
       "line": "Ir a la línea"
@@ -390,6 +425,22 @@
       "close": "Cerrar espacio de trabajo",
       "new": "Nuevo espacio de trabajo…",
       "settings": "Configuración del espacio de trabajo…"
+    },
+    "table": {
+      "insertRowAbove": "Insertar fila arriba",
+      "insertRowBelow": "Insertar fila abajo",
+      "insertColumnLeft": "Insertar columna a la izquierda",
+      "insertColumnRight": "Insertar columna a la derecha",
+      "deleteRows": "Eliminar filas",
+      "deleteColumns": "Eliminar columnas",
+      "sortAscending": "Ordenar de A a Z",
+      "sortDescending": "Ordenar de Z a A",
+      "filter": "Filtrar",
+      "clearAllFilters": "Borrar todos los filtros",
+      "alignLeft": "Alinear a la izquierda",
+      "alignCenter": "Centrar",
+      "alignRight": "Alinear a la derecha",
+      "wrapText": "Ajustar texto"
     }
   },
   "common": {
@@ -652,7 +703,11 @@
     "bytes": "{size} B",
     "kilobytes": "{size} KB",
     "megabytes": "{size} MB",
-    "plainText": "Texto plano"
+    "plainText": "Texto plano",
+    "rowsShown": "{shown, number} de {total, number} filas",
+    "sum": "Suma {value}",
+    "average": "Promedio {value}",
+    "count": "Recuento {value}"
   },
   "tabs": {
     "label": "Archivos abiertos",
@@ -710,20 +765,117 @@
     "propertyValue": "Valor de {key}",
     "addProperty": "Añadir propiedad",
     "removeProperty": "Quitar {key}",
+    "propertyOptions": "Opciones de {key}",
+    "editAsText": "Editar como texto",
+    "addListItem": "Añadir a {key}",
+    "removeListItem": "Quitar {item} de {key}",
     "editInRaw": "Editar sin formato",
     "propertyEmpty": "Una propiedad necesita un nombre.",
     "propertyColon": "El nombre de una propiedad no puede tener dos puntos.",
-    "propertyTaken": "\"{key}\" ya es una propiedad."
+    "propertyTaken": "\"{key}\" ya es una propiedad.",
+    "calloutType": "Tipo de aviso",
+    "calloutNote": "Nota",
+    "calloutTip": "Consejo",
+    "calloutImportant": "Importante",
+    "calloutWarning": "Advertencia",
+    "calloutCaution": "Precaución",
+    "showContent": "Mostrar contenido",
+    "hideContent": "Ocultar contenido",
+    "tex": "TeX",
+    "language": "Lenguaje",
+    "plainText": "Texto sin formato",
+    "copyCode": "Copiar código",
+    "copied": "Copiado",
+    "addBlock": "Añadir bloque",
+    "blockOptions": "Opciones del bloque",
+    "insertBlock": "Insertar bloque",
+    "turnInto": "Convertir en",
+    "formatBar": "Formato",
+    "openLink": "Abrir",
+    "editLink": "Editar",
+    "removeLink": "Quitar enlace",
+    "linkFields": "Editar enlace",
+    "linkText": "Texto",
+    "linkDestination": "Destino",
+    "imagePath": "Ruta de la imagen",
+    "imagePopover": "Imagen",
+    "altText": "Texto alternativo",
+    "removeImage": "Quitar imagen",
+    "table": {
+      "rowOptions": "Opciones de la fila",
+      "columnOptions": "Opciones de la columna",
+      "insertRowAbove": "Insertar fila arriba",
+      "insertRowBelow": "Insertar fila abajo",
+      "moveUp": "Mover arriba",
+      "moveDown": "Mover abajo",
+      "deleteRow": "Eliminar fila",
+      "insertColumnLeft": "Insertar columna a la izquierda",
+      "insertColumnRight": "Insertar columna a la derecha",
+      "moveLeft": "Mover a la izquierda",
+      "moveRight": "Mover a la derecha",
+      "alignLeft": "Alinear a la izquierda",
+      "alignCenter": "Centrar",
+      "alignRight": "Alinear a la derecha",
+      "deleteColumn": "Eliminar columna",
+      "addColumn": "Añadir columna",
+      "addRow": "Añadir fila"
+    },
+    "outline": "Esquema"
   },
   "csv": {
     "row": "Fila",
     "column": "Columna {column, number}",
-    "columnName": "Nombre de la columna {column, number}",
     "addColumn": "Añadir columna",
     "addRow": "Añadir fila",
     "moveRow": "Mover fila {row, number}",
-    "moveRowHint": "Arrastra para mover la fila, o pulsa Shift + Up o Shift + Down",
-    "cell": "{column}, fila {row, number}"
+    "grid": "Tabla",
+    "location": "{column}, fila {row, number}",
+    "headerLocation": "{column}, encabezado",
+    "cellValue": "Valor de {location}",
+    "rowActions": "Acciones de la fila",
+    "columnActions": "Acciones de {column}",
+    "tableActions": "Acciones de la tabla",
+    "moveRowHint": "Haz clic para ver las acciones de la fila, arrástrala para moverla o pulsa Shift + Up o Shift + Down",
+    "moveColumn": "Mover {column}",
+    "resizeColumn": "Cambiar el ancho de {column}",
+    "resizeColumnHint": "Arrastra para cambiar el ancho de la columna o haz doble clic para ajustarla",
+    "filtered": "Filtrada",
+    "fill": "Arrastra para rellenar",
+    "insertRowAbove": {
+      "one": "Insertar fila arriba",
+      "other": "Insertar {count, number} filas arriba"
+    },
+    "insertRowBelow": {
+      "one": "Insertar fila abajo",
+      "other": "Insertar {count, number} filas abajo"
+    },
+    "insertColumnLeft": {
+      "one": "Insertar columna a la izquierda",
+      "other": "Insertar {count, number} columnas a la izquierda"
+    },
+    "insertColumnRight": {
+      "one": "Insertar columna a la derecha",
+      "other": "Insertar {count, number} columnas a la derecha"
+    },
+    "deleteRow": {
+      "one": "Eliminar fila",
+      "other": "Eliminar {count, number} filas"
+    },
+    "deleteColumn": {
+      "one": "Eliminar columna",
+      "other": "Eliminar {count, number} columnas"
+    },
+    "filterMenu": "Filtrar…",
+    "clearFilter": "Borrar filtro",
+    "moveUp": "Mover arriba",
+    "moveDown": "Mover abajo",
+    "moveLeft": "Mover a la izquierda",
+    "moveRight": "Mover a la derecha",
+    "filterPanel": "Filtrar {column}",
+    "filterContains": "Contiene",
+    "filterSelectAll": "Seleccionar todo",
+    "filterEmptyValue": "(Vacío)",
+    "filterTruncated": "Se muestran los primeros {count, number} valores"
   },
   "findBar": {
     "region": "Buscar en el archivo",
@@ -810,8 +962,10 @@
       "edit": "Editar",
       "selection": "Selección",
       "view": "Ver",
+      "format": "Formato",
       "go": "Ir",
-      "settings": "Configuración"
+      "settings": "Configuración",
+      "table": "Tabla"
     }
   },
   "appearance": {
@@ -860,7 +1014,8 @@
       "delete": "No se pudo eliminar \"{name}\".",
       "reveal": "No se pudo mostrar {name} en el explorador de archivos.",
       "openLink": "No se pudo abrir el enlace.",
-      "copy": "No se pudo copiar al portapapeles."
+      "copy": "No se pudo copiar al portapapeles.",
+      "addImage": "No se pudo añadir \"{name}\"."
     },
     "reasons": {
       "permissionDenied": "Vista no tiene permiso para usar esta carpeta. Vuelve a abrir la carpeta y permite el acceso cuando se te pida.",

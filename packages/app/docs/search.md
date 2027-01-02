@@ -6,7 +6,7 @@ order: 4
 
 # Search the workspace
 
-Search looks inside every Markdown, CSV, and plain text file in the open workspace, across all of its folders. It also searches what a note says about itself, such as its title and tags.
+Search looks inside every Markdown, CSV, and other text file, such as `.json`, in the open workspace, across all of its folders. It also searches what a note says about itself, such as its title and tags.
 
 To find a file by name, use **Go to file** (`Ctrl + P`) instead. To find text in the open file, use the find bar (`Ctrl + F`), as [Files and views](/docs/files-and-views/) describes.
 
@@ -37,19 +37,19 @@ The **?** next to the title lists example queries.
 
 A filter is a key, a colon, and a value, with no spaces, as in `in:work`. A comma between values means any of them: `type:md,csv`. A `-` before the key leaves those files out: `-in:archive`.
 
-| Filter      | Example          | Finds                                                                        |
-| ----------- | ---------------- | ---------------------------------------------------------------------------- |
-| `in:`       | `in:work`        | Files in a workspace folder, or a folder inside it, such as `in:work/drafts` |
-| `type:`     | `type:md`        | Files of a format: `md`, `csv`, `txt`, or `markdown`, `text`                 |
-| `modified:` | `modified:<7d`   | Files changed in the last 7 days                                             |
-| `created:`  | `created:2026`   | Files created in 2026; desktop app only                                      |
-| `size:`     | `size:>1mb`      | Files larger than 1 MB                                                       |
-| `name:`     | `name:readme`    | Text in the file name only                                                   |
-| `path:`     | `path:projects`  | Text in the file's path only                                                 |
-| `title:`    | `title:roadmap`  | A note's title                                                               |
-| `heading:`  | `heading:goals`  | Any heading in a note                                                        |
-| `tag:`      | `tag:work,ideas` | A note's tags                                                                |
-| `header:`   | `header:email`   | A CSV file's first row                                                       |
+| Filter      | Example          | Finds                                                                                                |
+| ----------- | ---------------- | ---------------------------------------------------------------------------------------------------- |
+| `in:`       | `in:work`        | Files in a workspace folder, or a folder inside it, such as `in:work/drafts`                         |
+| `type:`     | `type:md`        | Files of a format: `md`, `csv`, `txt`, or `markdown`, `text`; or any other extension, such as `json` |
+| `modified:` | `modified:<7d`   | Files changed in the last 7 days                                                                     |
+| `created:`  | `created:2026`   | Files created in 2026; desktop app only                                                              |
+| `size:`     | `size:>1mb`      | Files larger than 1 MB                                                                               |
+| `name:`     | `name:readme`    | Text in the file name only                                                                           |
+| `path:`     | `path:projects`  | Text in the file's path only                                                                         |
+| `title:`    | `title:roadmap`  | A note's title                                                                                       |
+| `heading:`  | `heading:goals`  | Any heading in a note                                                                                |
+| `tag:`      | `tag:work,ideas` | A note's tags                                                                                        |
+| `header:`   | `header:email`   | A CSV file's first row                                                                               |
 
 **Dates**, for `modified:` and `created:`, can be:
 

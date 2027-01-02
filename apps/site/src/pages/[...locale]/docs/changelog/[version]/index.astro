@@ -45,22 +45,18 @@ const title = fill(messages.versionTitle, { version: entry.version });
   {!release.translated && <p class="notice">{messages.untranslated}</p>}
   <ReleaseNotes locale={locale} release={release} level={2} />
   <nav class="pager" aria-label={messages.all}>
-    {
-      newer && (
-        <a href={localizePath(`/docs/changelog/${newer}/`, locale)}>
-          <i class="ic-lucide-arrow-left" aria-hidden="true" />
-          {fill(messages.newer, { version: newer })}
-        </a>
-      )
-    }
+    {newer && (
+      <a href={localizePath(`/docs/changelog/${newer}/`, locale)}>
+        <i class="ic-lucide-arrow-left" aria-hidden="true" />
+        {fill(messages.newer, { version: newer })}
+      </a>
+    )}
     <a href={localizePath("/docs/changelog/", locale)}>{messages.all}</a>
-    {
-      older && (
-        <a href={localizePath(`/docs/changelog/${older}/`, locale)}>
-          {fill(messages.older, { version: older })}
-          <i class="ic-lucide-arrow-right" aria-hidden="true" />
-        </a>
-      )
-    }
+    {older && (
+      <a href={localizePath(`/docs/changelog/${older}/`, locale)}>
+        {fill(messages.older, { version: older })}
+        <i class="ic-lucide-arrow-right" aria-hidden="true" />
+      </a>
+    )}
   </nav>
 </DocsPage>

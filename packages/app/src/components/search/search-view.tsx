@@ -1098,9 +1098,8 @@ function describeFooter(
   if (skipped && skipped["too-large"] > 0) {
     parts.push(t("search.skipped.tooLarge", { count: skipped["too-large"], limit: maxOpenSizeMb }));
   }
-  const notText = (skipped?.binary ?? 0) + (skipped?.["no-reader"] ?? 0);
-  if (notText > 0) {
-    parts.push(t("search.skipped.notText", { count: notText }));
+  if (skipped && skipped.binary > 0) {
+    parts.push(t("search.skipped.notText", { count: skipped.binary }));
   }
   if (skipped && skipped.unreadable > 0) {
     parts.push(t("search.skipped.unreadable", { count: skipped.unreadable }));

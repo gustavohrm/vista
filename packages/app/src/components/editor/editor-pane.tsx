@@ -4,8 +4,9 @@ import type { EditorSettings } from "../../domain/settings";
 import { getViewer } from "../../domain/viewers";
 import { t } from "../../i18n";
 import type { OpenDocument } from "../../state/documents";
+import { tableKey, type TableStore } from "../../state/tables";
 import { Menu, type MenuEntry } from "../menu/menu";
-import { CsvTableEditor } from "./csv-table-editor";
+import { CsvTableEditor, type TableStatus } from "./csv-table-editor";
 import { createDomFindTarget, type RenderedTextEditor } from "./dom-find";
 import { FindBar, type FindMode } from "./find-bar";
 import type { FindTarget } from "./find-target";
@@ -24,7 +25,8 @@ interface EditorPaneProps {
   platform: string;
   /** The active tab's document, or null when no tab is open. */
   document: OpenDocument | null;
-  onContentChange: (newContent: string) => void;
+  /** Called with the key of the tab edited, which may no longer be the one shown, and its new text. */
+  onContentChange: (key: string, newContent: string) => void;
   /** Called with the active tab's key when its raw editor cursor or selection moves. */
   onCursorChange: (key: string, cursor: CursorInfo) => void;
   /** Called with the active tab's key when vim's mode changes, and with null when vim goes off. */
@@ -40,14 +42,32 @@ interface EditorPaneProps {
   /** A position in the active document to move the raw editor's cursor to. */
   pendingJump: EditorPosition | null;
   onJumpApplied: () => void;
+  /** Opens a link in a Markdown note, as `MarkdownEditor` describes. */
+  onOpenLink?: (href: string) => void;
+  /** A heading the rich Markdown view scrolls to once it shows, by its anchor; see `MarkdownEditor`. */
+  pendingHeading?: string | null;
+  /** Called once the rich view has scrolled to `pendingHeading`. */
+  onHeadingApplied?: () => void;
   /** Items of the editor's right-click menu. */
   contextMenuItems: readonly MenuEntry[];
+  /** The clipboard items the CSV table's right-click menu starts with. */
+  tableClipboardMenuItems?: readonly MenuEntry[];
+  /** Where each CSV file's alignments, widths, and wrapped columns are kept on the device. */
+  tableStore?: TableStore;
+  /** Called with the CSV table's rows under a filter and selection figures, and with null when it goes. */
+  onTableStatusChange?: (status: TableStatus | null) => void;
   /** Loads an image a Markdown document links to; see `MarkdownEditor`. */
   loadImage?: (src: string) => Promise<string | Blob | null>;
   /** Whether a Markdown note's front matter shows above its rich text; see `MarkdownEditor`. */
   showFrontMatter?: boolean;
   /** Switches the active tab to the raw view; see `MarkdownEditor`. */
   onEditRaw?: () => void;
+  /** Copies text, such as a code block's; see `MarkdownEditor`. */
+  copyText?: (text: string) => Promise<boolean>;
+  /** Saves an image file pasted or dropped into a note; see `MarkdownEditor`. */
+  onAddImage?: (file: File) => Promise<string | null>;
+  /** The properties each open tab shows as their text, by tab key, kept by the owner of the tabs; see `MarkdownEditor`. */
+  propertiesShownAsText?: Map<string, Set<string>>;
   /** Shown in place of an editor while no tab is open. */
   emptyState?: ReactNode;
 }
@@ -66,16 +86,27 @@ export function EditorPane({
   onFindClose,
   pendingJump,
   onJumpApplied,
+  onOpenLink,
+  pendingHeading,
+  onHeadingApplied,
   contextMenuItems,
+  tableClipboardMenuItems,
+  tableStore,
+  onTableStatusChange,
   loadImage,
   showFrontMatter,
   onEditRaw,
+  copyText,
+  onAddImage,
+  propertiesShownAsText,
   emptyState,
 }: EditorPaneProps) {
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
   const rawFindTargetRef = useRef<FindTarget>(null);
   const renderedViewRef = useRef<HTMLDivElement>(null);
-  // The rendered view's editor, set by the Markdown editor or the CSV table while it is shown.
+  // The table's find target, set by the CSV table while it is shown: it searches every record, drawn or not.
+  const tableFindTargetRef = useRef<FindTarget>(null);
+  // The rendered view's editor, set by the Markdown editor while it is shown.
   const renderedEditorRef = useRef<RenderedTextEditor>(null);
   const renderedFindTarget = useMemo(
     () =>
@@ -87,11 +118,29 @@ export function EditorPane({
   );
   // The Markdown editor renders its text after mounting; counting each render lets an open find bar search again.
   const [markdownRenders, setMarkdownRenders] = useState(0);
+  // A filter that changes which rows the table shows changes what an open find bar finds there.
+  const [tableFilterChanges, setTableFilterChanges] = useState(0);
+  const handleTableShownRowsChange = useCallback(() => setTableFilterChanges((count) => count + 1), []);
   const enriched = doc?.viewMode === "enriched" ? getViewer(doc.extension).enriched : undefined;
   const isRawShown = enriched === undefined;
   const getFindTarget = useCallback(
-    () => (isRawShown ? rawFindTargetRef.current : renderedFindTarget),
-    [isRawShown, renderedFindTarget],
+    () =>
+      isRawShown
+        ? rawFindTargetRef.current
+        : enriched === "csv-table"
+          ? tableFindTargetRef.current
+          : renderedFindTarget,
+    [enriched, isRawShown, renderedFindTarget],
+  );
+
+  const docKey = doc?.key;
+  const handleChange = useCallback(
+    (newContent: string) => {
+      if (docKey !== undefined) {
+        onContentChange(docKey, newContent);
+      }
+    },
+    [docKey, onContentChange],
   );
 
   if (!doc) {
@@ -113,7 +162,9 @@ export function EditorPane({
           }
           event.preventDefault();
           // The menu acts on the focused element, so it must be the field under the pointer.
-          const field = (event.target as Element).closest<HTMLElement>("input, textarea, [contenteditable='true']");
+          const field = (event.target as Element).closest<HTMLElement>(
+            "input, textarea, [contenteditable='true'], [role='grid']",
+          );
           if (field && !field.contains(document.activeElement)) {
             field.focus();
           }
@@ -123,7 +174,7 @@ export function EditorPane({
         {find && (
           <FindBar
             getTarget={getFindTarget}
-            targetKey={`${doc.key}:${isRawShown ? "raw" : `rendered:${markdownRenders}`}`}
+            targetKey={`${doc.key}:${isRawShown ? "raw" : `rendered:${markdownRenders}:${tableFilterChanges}`}`}
             content={doc.content}
             canReplace={!doc.isReadOnly}
             mode={find.mode}
@@ -138,7 +189,7 @@ export function EditorPane({
             content={doc.content}
             fileName={doc.name}
             readOnly={doc.isReadOnly}
-            onChange={onContentChange}
+            onChange={handleChange}
             onCursorChange={(cursor) => onCursorChange(doc.key, cursor)}
             onVimModeChange={(mode) => onVimModeChange(doc.key, mode)}
             stateCache={rawEditorStates}
@@ -154,12 +205,19 @@ export function EditorPane({
               <MarkdownEditor
                 key={`${doc.key}:${doc.revision}`}
                 content={doc.content}
-                onChange={onContentChange}
+                onChange={handleChange}
                 onReady={() => setMarkdownRenders((count) => count + 1)}
                 loadImage={loadImage}
                 showFrontMatter={showFrontMatter}
                 onEditRaw={onEditRaw}
+                copyText={copyText}
+                onAddImage={onAddImage}
+                propertiesShownAsText={shownAsTextOf(propertiesShownAsText, doc.key)}
                 textEditorRef={renderedEditorRef}
+                documentPath={doc.path}
+                onOpenLink={onOpenLink}
+                pendingHeading={pendingHeading}
+                onHeadingApplied={onHeadingApplied}
               />
             ) : (
               // One table per tab: a row drag lands its move after the row slides into place, and a table
@@ -167,8 +225,13 @@ export function EditorPane({
               <CsvTableEditor
                 key={doc.key}
                 content={doc.content}
-                onChange={onContentChange}
-                textEditorRef={renderedEditorRef}
+                onChange={handleChange}
+                findTargetRef={tableFindTargetRef}
+                clipboardMenuItems={tableClipboardMenuItems}
+                store={tableStore}
+                storeKey={tableKey(doc.folderId, doc.path)}
+                onStatusChange={onTableStatusChange}
+                onShownRowsChange={handleTableShownRowsChange}
               />
             )}
           </div>
@@ -185,4 +248,17 @@ export function EditorPane({
       )}
     </main>
   );
+}
+
+/** The set of properties a tab shows as text, created the first time the tab asks for it. */
+function shownAsTextOf(byTab: Map<string, Set<string>> | undefined, key: string): Set<string> | undefined {
+  if (!byTab) {
+    return undefined;
+  }
+  let keys = byTab.get(key);
+  if (!keys) {
+    keys = new Set();
+    byTab.set(key, keys);
+  }
+  return keys;
 }

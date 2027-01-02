@@ -1,6 +1,6 @@
 ---
 status: APPROVED
-last_updated: 2026-12-03
+last_updated: 2027-01-02
 scope: The public site at vista.coden.dev, which holds a landing page at the root, the web app under /app, and the docs under /docs. Covers where each part lives, where the docs' sources live, how the site and the app are built and deployed, what happens to existing links and installed web apps, and the routes that stay where they are.
 ---
 
@@ -94,7 +94,7 @@ The site and the app are two Cloudflare Workers on one origin, so the site and i
 | `vista`      | `apps/web`  | `/app` and `/app/*`; `/releases/*` and `/download/*`, as [CI, Releases](../ci.md#releases) describes                                        | By the release's `Publish` job, as today                     |
 
 - **One origin.** Both answer on `vista.coden.dev` through Cloudflare route patterns: `vista.coden.dev/*` for the site, and `vista.coden.dev/app`, `/app/*`, `/releases/*`, and `/download/*` for the app, since Cloudflare sends a request to the most specific pattern that matches. Browser storage, the installed web app's manifest and scope, existing links, and the updater's `/releases/latest.json` are unchanged, for the reason [Where each part lives](#where-each-part-lives) gives. The domain moves from a custom domain, which claims the whole hostname for one Worker, to route patterns, tried on a test hostname before `vista.coden.dev` moves.
-- **`/download/`.** The pattern `/download/*` also matches the download page itself. The app's Worker hands that one path to the site's Worker through a service binding, as it hands it to its own assets today.
+- **`/download/`.** The pattern `/download/*` also matches the download page itself. The app's Worker hands that one path to the site's Worker through a service binding.
 - **Separate builds.** `apps/web`'s build no longer builds or copies the site; each Worker's asset folder holds only its own output. Nothing is filtered out of a build, because neither build reads the other's output.
 - **The site deploys without a Cloudflare key in the repository.** The site's Worker is built and deployed by Cloudflare Workers Builds, connected to the repository in the Cloudflare dashboard, with builds on push turned off. Builds start from its deploy hook, which a workflow calls on every push to `main` and the release workflow calls once the release is published. The hook builds the head of `main`, and since released content comes from the tag, as [The docs' sources](#the-docs-sources) describes, that build publishes nothing unreleased. The app's Worker and the R2 uploads keep using the token in the `release` environment, which only `v*` tags reach, so no workflow on `main` can deploy the app. The cost is that part of the site's deploy setup is dashboard state, which [CI](../ci.md) records.
 - **The download page matches the downloads.** It names the version of the released tag, the one `latest.json` serves, as [The docs' sources](#the-docs-sources) describes, and the release calls the site's hook only after `latest.json` is uploaded, so the page never names a version the Worker can't serve.

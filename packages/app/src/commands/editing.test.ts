@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { runEditingAction } from "./editing";
+import { registerEditingHandler, runEditingAction } from "./editing";
 
 describe("runEditingAction paste", () => {
   afterEach(() => {
@@ -54,5 +54,35 @@ describe("runEditingAction paste", () => {
     resolveRead("hello");
 
     await expect(result).resolves.toBe(false);
+  });
+});
+
+describe("runEditingAction on an element with its own editing", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("hands every action to the element's handler, such as the CSV table's grid", async () => {
+    const grid = document.createElement("div");
+    document.body.append(grid);
+    const handler = vi.fn(async () => true);
+    const unregister = registerEditingHandler(grid, handler);
+
+    await expect(runEditingAction("copy", grid)).resolves.toBe(true);
+    await expect(runEditingAction("paste", grid)).resolves.toBe(true);
+    expect(handler.mock.calls).toEqual([["copy"], ["paste"]]);
+
+    unregister();
+    handler.mockClear();
+    await runEditingAction("undo", grid);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("reports what the handler reports, so a failed paste shows how to paste instead", async () => {
+    const grid = document.createElement("div");
+    document.body.append(grid);
+    registerEditingHandler(grid, async () => false);
+
+    await expect(runEditingAction("paste", grid)).resolves.toBe(false);
   });
 });

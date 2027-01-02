@@ -38,24 +38,38 @@ export function resolveImageSource(src: string, documentPath: string): ImageSour
   if (source === "" || /^[a-z][a-z\d+.-]*:/i.test(source)) {
     return { kind: "none" };
   }
-  const withoutSuffix = source.replace(/[?#].*$/, "").replaceAll("\\", "/");
-  const isFromRoot = withoutSuffix.startsWith("/");
+  const path = resolveWorkspacePath(source.replace(/[?#].*$/, ""), documentPath);
+  return path === null ? { kind: "none" } : { kind: "workspace", path };
+}
+
+/**
+ * Resolves a path written in a document, without a scheme, query, or fragment, to a workspace-relative
+ * path: from the document's folder, or from the workspace root when it starts with `/`. Percent escapes
+ * are decoded.
+ *
+ * @param written - The path as written.
+ * @param documentPath - Workspace-relative path of the document.
+ * @returns The path, or null when it is empty or climbs out of the workspace with `..`.
+ */
+export function resolveWorkspacePath(written: string, documentPath: string): string | null {
+  const withoutBackslashes = written.replaceAll("\\", "/");
+  const isFromRoot = withoutBackslashes.startsWith("/");
   const segments = isFromRoot ? [] : documentPath.split("/").slice(0, -1);
   // Decoding can produce more backslashes, from %5C.
-  for (const segment of decode(withoutSuffix).replaceAll("\\", "/").split("/")) {
+  for (const segment of decode(withoutBackslashes).replaceAll("\\", "/").split("/")) {
     if (segment === "" || segment === ".") {
       continue;
     }
     if (segment === "..") {
       if (segments.length === 0) {
-        return { kind: "none" };
+        return null;
       }
       segments.pop();
     } else {
       segments.push(segment);
     }
   }
-  return segments.length === 0 ? { kind: "none" } : { kind: "workspace", path: segments.join("/") };
+  return segments.length === 0 ? null : segments.join("/");
 }
 
 /**
@@ -68,7 +82,12 @@ export function imageMimeType(path: string): string {
   return MIME_TYPES[extension] ?? "";
 }
 
-function decode(path: string): string {
+/**
+ * Decodes percent escapes in a path or fragment.
+ *
+ * @returns The decoded text, or the text as written when a `%` starts no escape.
+ */
+export function decode(path: string): string {
   try {
     return decodeURIComponent(path);
   } catch {

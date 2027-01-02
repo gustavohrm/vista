@@ -569,19 +569,152 @@ describe("App", () => {
     // A CSV file opens in the table.
     expect(screen.getByRole("button", { name: "Table" })).toHaveAttribute("aria-pressed", "true");
     await waitFor(() => {
-      expect(screen.getByRole("textbox", { name: "Column 1 name" })).toHaveValue("Name");
-      expect(screen.getByDisplayValue("Alice")).toBeVisible();
+      expect(screen.getByRole("columnheader", { name: "Name" })).toBeVisible();
+      expect(screen.getByRole("gridcell", { name: "Alice" })).toBeVisible();
     });
 
-    // Edit cell
-    const cellInput = screen.getByDisplayValue("Alice");
-    await user.clear(cellInput);
-    await user.type(cellInput, "Alicia");
-
+    // Typing on the active cell replaces its value, and saving while it is edited writes the value first.
+    await user.click(screen.getByRole("gridcell", { name: "Alice" }));
+    await user.keyboard("Alicia");
     await user.keyboard("{Control>}s{/Control}");
 
     // The file's LF line breaks survive the table's rewrite.
     expect(writtenTexts(mockWorkspace, "data.csv")).toEqual(["Name,Age\nAlicia,30\nBob,25"]);
+  });
+
+  describe("an image pasted into a note", () => {
+    const pasteImage = (file: File) => {
+      const editable = document.querySelector<HTMLElement>(".ProseMirror")!;
+      fireEvent.paste(editable, {
+        clipboardData: { types: ["Files"], files: [file], items: [], getData: () => "" },
+      });
+    };
+    const png = (bytes = 4, name = "photo.png") => new File([new Uint8Array(bytes)], name, { type: "image/png" });
+    const MB = 1024 * 1024;
+
+    beforeEach(() => {
+      // The image inserted is shown from its bytes, which jsdom can't make a URL for.
+      const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:image");
+      const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+      return () => {
+        createObjectURL.mockRestore();
+        revokeObjectURL.mockRestore();
+      };
+    });
+
+    async function openTrip(workspace: MemoryWorkspace) {
+      const user = userEvent.setup();
+      render(<App adapter={{ platform: "web", workspace }} />);
+      await openFolderFromWelcome(user, "trip.md");
+      await user.click(screen.getByText("trip.md"));
+      await screen.findByText("Day one");
+      return user;
+    }
+
+    it("is saved in assets beside the note at once, while the note waits for Save", async () => {
+      const mockWorkspace = createMemoryWorkspace({ "trip.md": "Day one\n" });
+      const user = await openTrip(mockWorkspace);
+
+      pasteImage(png());
+
+      expect(await screen.findByText("trip-1.png")).toBeInTheDocument();
+      expect(mockWorkspace.writeFile).toHaveBeenCalledWith(expect.anything(), "assets/trip-1.png", expect.anything());
+      expect(writtenTexts(mockWorkspace, "trip.md")).toEqual([]);
+      await waitFor(() => expect(getTab("trip.md")).toHaveTextContent("(unsaved)"));
+      await user.keyboard("{Control>}s{/Control}");
+      await waitFor(() => expect(writtenTexts(mockWorkspace, "trip.md")).toEqual(["![](assets/trip-1.png)Day one\n"]));
+    });
+
+    it("is refused with a toast naming it when it isn't a PNG, JPEG, GIF, WebP, or SVG image", async () => {
+      const mockWorkspace = createMemoryWorkspace({ "trip.md": "Day one\n" });
+      await openTrip(mockWorkspace);
+
+      pasteImage(new File(["%PDF"], "ticket.pdf", { type: "application/pdf" }));
+
+      expect(
+        await findToast(
+          '"ticket.pdf" isn\'t an image. Only PNG, JPEG, GIF, WebP, and SVG images can be added to a note.',
+        ),
+      ).toBeInTheDocument();
+      expect(mockWorkspace.createFile).not.toHaveBeenCalled();
+    });
+
+    it("is refused with a toast giving the limit when it is over Largest file to open", async () => {
+      const mockWorkspace = createMemoryWorkspace({ "trip.md": "Day one\n" });
+      await openTrip(mockWorkspace);
+
+      pasteImage(png(10 * MB + 1));
+
+      expect(
+        await findToast(
+          '"photo.png" is over the 10 MB limit, so it wasn\'t added. You can raise the limit in Settings.',
+        ),
+      ).toBeInTheDocument();
+      expect(mockWorkspace.createFile).not.toHaveBeenCalled();
+    });
+
+    it("is refused with a toast in a folder opened in the web's fallback mode", async () => {
+      const mockWorkspace = createMemoryWorkspace({ "trip.md": "Day one\n" });
+      vi.mocked(mockWorkspace.pickFolder).mockResolvedValue({
+        id: "f1",
+        name: "My Notes",
+        rootPath: "/",
+        accessMode: "fallback",
+      });
+      await openTrip(mockWorkspace);
+
+      pasteImage(png());
+
+      expect(
+        await findToast(
+          "Images can't be added to notes in this folder, because this browser opened it in a mode that can't create files.",
+        ),
+      ).toBeInTheDocument();
+      expect(mockWorkspace.createFile).not.toHaveBeenCalled();
+    });
+
+    it("is refused with a toast when the note was deleted on disk", async () => {
+      const mockWorkspace = createMemoryWorkspace({ "trip.md": "Day one\n" });
+      await openTrip(mockWorkspace);
+      mockWorkspace.deleteExternally("trip.md");
+      fireEvent.focus(window);
+      expect(await within(statusBar()).findByText("Deleted on disk")).toBeInTheDocument();
+
+      pasteImage(png());
+
+      expect(
+        await findToast('"trip.md" isn\'t saved in its folder, so the image has nowhere to go. Save the note first.'),
+      ).toBeInTheDocument();
+      expect(mockWorkspace.createFile).not.toHaveBeenCalled();
+    });
+  });
+
+  it("runs the Table commands on the table shown, and says in the status bar what a filter hides", async () => {
+    const user = userEvent.setup();
+    const mockWorkspace = createMockWorkspaceCapability();
+    render(<App adapter={{ platform: "web", workspace: mockWorkspace }} />);
+    await openFolderFromWelcome(user);
+    await user.click(screen.getByText("data.csv"));
+    await user.click(await screen.findByRole("gridcell", { name: "Alice" }));
+
+    await runFromPalette(user, "Table: Sort Z to A");
+    await runFromPalette(user, "Table: Align Right");
+    await user.keyboard("{Control>}s{/Control}");
+    expect(writtenTexts(mockWorkspace, "data.csv")).toEqual(["Name,Age\nBob,25\nAlice,30"]);
+    expect(JSON.parse(localStorage.getItem("vista.tables") ?? "null").files).toHaveProperty(["workspace-1/data.csv"]);
+
+    await runFromPalette(user, "Table: Filter");
+    await user.click(
+      within(screen.getByRole("dialog", { name: "Filter Name" })).getByRole("checkbox", { name: "Bob" }),
+    );
+    const statusBar = screen.getByRole("contentinfo", { name: "Status Bar" });
+    expect(within(statusBar).getByText("1 of 2 rows")).toBeInTheDocument();
+
+    // In the raw view the Table commands are off.
+    await user.click(screen.getByRole("button", { name: "Raw" }));
+    expect(within(statusBar).queryByText("1 of 2 rows")).not.toBeInTheDocument();
+    await user.keyboard("{Control>}{Shift>}p{/Shift}{/Control}");
+    expect(screen.getByRole("option", { name: /^Table: Sort A to Z/ })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("saves an edited property with the rest of the note as it was", async () => {
@@ -592,9 +725,7 @@ describe("App", () => {
     await openFolderFromWelcome(user, "trip.md");
     await user.click(screen.getByText("trip.md"));
 
-    const draft = await screen.findByRole("textbox", { name: "Value of draft" });
-    await user.clear(draft);
-    await user.type(draft, "false{Enter}");
+    await user.click(await screen.findByRole("checkbox", { name: "Value of draft" }));
     await user.keyboard("{Control>}s{/Control}");
 
     expect(writtenTexts(mockWorkspace, "trip.md")).toEqual([
@@ -754,18 +885,23 @@ describe("App", () => {
   });
 
   it("closes the mobile explorer drawer after selecting a file", async () => {
-    const user = userEvent.setup();
-    const mockWorkspace = createMockWorkspaceCapability();
-    const adapter: AppAdapter = { platform: "web", workspace: mockWorkspace };
+    const viewport = stubViewport(false);
+    try {
+      const user = userEvent.setup();
+      const mockWorkspace = createMockWorkspaceCapability();
+      const adapter: AppAdapter = { platform: "web", workspace: mockWorkspace };
 
-    render(<App adapter={adapter} />);
+      render(<App adapter={adapter} />);
 
-    await openFolderFromWelcome(user);
-    expect(screen.getByRole("button", { name: "Close explorer" })).toBeInTheDocument();
+      await openFolderFromWelcome(user);
+      expect(screen.getByRole("button", { name: "Close explorer" })).toBeInTheDocument();
 
-    await user.click(screen.getByText("readme.md"));
+      await user.click(screen.getByText("readme.md"));
 
-    expect(screen.getByRole("button", { name: "Open explorer" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Open explorer" })).toBeInTheDocument();
+    } finally {
+      viewport.restore();
+    }
   });
 
   it("keeps a closed explorer out of the tab order, since it is only slid out of view", async () => {
@@ -4400,6 +4536,91 @@ describe("App", () => {
     });
   });
 
+  // The rich text view reports an edit 200 ms after the last one, so each of these acts at once after an edit.
+  describe("an edit in the rich text view that isn't reported yet", () => {
+    const TASKS = { "tasks.md": "- [ ] pack", "other.md": "Other note" };
+
+    async function checkTask(files: Record<string, string> = TASKS) {
+      const user = userEvent.setup();
+      const workspace = createMemoryWorkspace(files);
+      render(<App adapter={{ platform: "web", workspace }} />);
+      await openFolderFromWelcome(user, "tasks.md");
+      await user.click(screen.getByText("tasks.md"));
+      const checkbox = await screen.findByRole("checkbox", { name: "Mark task as done" });
+      return { workspace, edit: () => fireEvent.click(checkbox) };
+    }
+
+    it("shows in the raw view, with the tab unsaved", async () => {
+      const { edit } = await checkTask();
+      edit();
+      fireEvent.click(screen.getByRole("button", { name: "Raw" }));
+
+      const raw = await screen.findByRole("textbox", { name: "Raw text content of tasks.md" });
+      expect(rawEditorText(raw)).toContain("- [x] pack");
+      expect(screen.getByRole("tab", { name: /tasks\.md.*unsaved/i })).toBeInTheDocument();
+    });
+
+    it("is saved by the Save shortcut", async () => {
+      const { edit, workspace } = await checkTask();
+      edit();
+      fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+
+      await waitFor(() => expect(workspace.writeFile).toHaveBeenCalledTimes(1));
+      expect(new TextDecoder().decode(workspace.writeFile.mock.lastCall?.[2])).toContain("- [x] pack");
+    });
+
+    it("is asked about when its tab is closed", async () => {
+      const { edit } = await checkTask();
+      edit();
+      fireEvent.click(screen.getByRole("button", { name: "Close tasks.md" }));
+
+      expect(await screen.findByRole("dialog", { name: "Save changes to tasks.md?" })).toBeInTheDocument();
+    });
+
+    it("stays in its own tab when another is shown", async () => {
+      const { edit } = await checkTask();
+      edit();
+      fireEvent.click(screen.getByText("other.md"));
+
+      await screen.findByText("Other note");
+      expect(screen.getByRole("tab", { name: /tasks\.md.*unsaved/i })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "other.md" })).toBeInTheDocument();
+    });
+
+    it("is kept, and the tab marked, when the file changed on disk", async () => {
+      const { edit, workspace } = await checkTask();
+      workspace.changeExternally("tasks.md", "- [ ] pack\n- [ ] book");
+      edit();
+      fireEvent.focus(window);
+
+      await screen.findByText(/changed on disk/i);
+      expect(screen.getByRole("checkbox", { name: "Mark task as not done" })).toBeChecked();
+    });
+
+    it("follows the file when it is renamed", async () => {
+      const { edit } = await checkTask();
+      const explorer = screen.getByRole("navigation", { name: "File Explorer" });
+      fireEvent.contextMenu(within(explorer).getByText("tasks.md"));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+      const name = screen.getByRole("textbox", { name: "Entry name" });
+      fireEvent.change(name, { target: { value: "trip.md" } });
+      edit();
+      fireEvent.keyDown(name, { key: "Enter" });
+
+      expect(await screen.findByRole("tab", { name: /trip\.md.*unsaved/i })).toBeInTheDocument();
+      expect(await screen.findByRole("checkbox", { name: "Mark task as not done" })).toBeChecked();
+    });
+
+    it("is asked about when the page is left", async () => {
+      const { edit } = await checkTask();
+      edit();
+      const event = new Event("beforeunload", { cancelable: true });
+      act(() => void window.dispatchEvent(event));
+
+      expect(event.defaultPrevented).toBe(true);
+    });
+  });
+
   describe("raw editor", () => {
     it("shows the cursor position in the status bar only while the raw editor is shown", async () => {
       const user = userEvent.setup();
@@ -4542,13 +4763,13 @@ describe("App", () => {
       await openFolderFromWelcome(user);
       await user.click(screen.getByText("data.csv"));
       await user.click(screen.getByRole("button", { name: "Table" }));
-      await screen.findByDisplayValue("Alice");
+      await screen.findByRole("gridcell", { name: "Alice" });
 
       await user.keyboard("{Control>}f{/Control}");
       await user.keyboard("bob");
 
-      expect(screen.getByDisplayValue("Bob")).toHaveAttribute("data-find-match", "current");
-      expect(screen.getByDisplayValue("Alice")).not.toHaveAttribute("data-find-match");
+      expect(screen.getByRole("gridcell", { name: "Bob" })).toHaveAttribute("data-find-match", "current");
+      expect(screen.getByRole("gridcell", { name: "Alice" })).not.toHaveAttribute("data-find-match");
     });
 
     it("replaces text in CSV table cells, header included", async () => {
@@ -4557,7 +4778,7 @@ describe("App", () => {
       await openFolderFromWelcome(user);
       await user.click(screen.getByText("data.csv"));
       await user.click(screen.getByRole("button", { name: "Table" }));
-      await screen.findByDisplayValue("Alice");
+      await screen.findByRole("gridcell", { name: "Alice" });
 
       await user.keyboard("{Control>}h{/Control}");
       await user.keyboard("a");
@@ -4565,12 +4786,12 @@ describe("App", () => {
       await user.type(within(findBar).getByRole("textbox", { name: "Replace" }), "4");
       await user.click(within(findBar).getByRole("button", { name: "Replace (Enter)" }));
 
-      expect(screen.getByDisplayValue("N4me")).toBeInTheDocument();
-      expect(screen.getByDisplayValue("Age")).toHaveAttribute("data-find-match", "current");
+      expect(screen.getByRole("columnheader", { name: "N4me" })).toBeInTheDocument();
+      expect(screen.getByRole("columnheader", { name: "Age" })).toHaveAttribute("data-find-match", "current");
       await user.click(within(findBar).getByRole("button", { name: "Replace all" }));
 
-      expect(screen.getByDisplayValue("4ge")).toBeInTheDocument();
-      expect(screen.getByDisplayValue("4lice")).toBeInTheDocument();
+      expect(screen.getByRole("columnheader", { name: "4ge" })).toBeInTheDocument();
+      expect(screen.getByRole("gridcell", { name: "4lice" })).toBeInTheDocument();
       expect(within(findBar).getByRole("status")).toHaveTextContent("No results");
     });
   });
@@ -4647,7 +4868,9 @@ describe("App", () => {
         "Tabs",
         "Edit",
         "Selection",
+        "Table",
         "View",
+        "Format",
         "Go",
         "Settings",
       ]);

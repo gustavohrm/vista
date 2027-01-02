@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "screenshots": "playwright test --config=playwright.screenshots.config.ts",
+    "measure": "playwright test --config=playwright.measure.config.ts",
     "deploy": "pnpm build && wrangler deploy",
     "deploy:check": "pnpm build && wrangler deploy --dry-run",
     "preview:worker": "pnpm --filter=@vista/site build && pnpm build && wrangler dev --local -c wrangler.json -c ../site/wrangler.json",

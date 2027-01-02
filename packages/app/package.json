@@ -16,6 +16,7 @@
   "dependencies": {
     "@codemirror/commands": "catalog:",
     "@codemirror/language": "catalog:",
+    "@codemirror/language-data": "catalog:",
     "@codemirror/lint": "catalog:",
     "@codemirror/search": "catalog:",
     "@codemirror/state": "catalog:",
@@ -34,11 +35,15 @@
     "@milkdown/plugin-listener": "catalog:",
     "@milkdown/preset-commonmark": "catalog:",
     "@milkdown/preset-gfm": "catalog:",
+    "@milkdown/prose": "catalog:",
+    "@milkdown/utils": "catalog:",
     "@replit/codemirror-minimap": "catalog:",
     "@replit/codemirror-vim": "catalog:",
+    "katex": "catalog:",
     "motion": "catalog:",
     "papaparse": "catalog:",
-    "react": "catalog:"
+    "react": "catalog:",
+    "remark-math": "catalog:"
   },
   "devDependencies": {
     "@testing-library/dom": "catalog:",

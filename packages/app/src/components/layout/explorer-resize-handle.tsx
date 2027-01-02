@@ -84,6 +84,7 @@ export function ExplorerResizeHandle({ width, onResize, onCommit }: ExplorerResi
       aria-valuenow={shownWidth()}
       aria-valuemin={MIN_EXPLORER_WIDTH}
       aria-valuemax={maxWidth()}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a separator with a value is the WAI-ARIA window splitter, which takes focus; oxlint 1.98 reads every separator as static
       tabIndex={0}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}

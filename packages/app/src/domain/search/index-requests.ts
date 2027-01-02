@@ -30,10 +30,8 @@ export async function handleIndexRequest(index: SearchIndex, request: IndexReque
     case "index": {
       const { folderId, path } = request;
       const reader = await loadSearchReader(path);
-      const reading = reader?.({ path, bytes: request.bytes });
-      if (!reading) {
-        index.skip(folderId, path, "no-reader");
-      } else if (reading.kind === "binary") {
+      const reading = reader({ path, bytes: request.bytes });
+      if (reading.kind === "binary") {
         index.skip(folderId, path, "binary");
       } else {
         const { size, modifiedAt, createdAt } = request;

@@ -24,7 +24,7 @@ The pages use no client JavaScript, except `public/standalone.js` on the landing
 - `src/pages/[...locale]/`: every page, once per language; `src/pages/[locale]/404.astro` holds the translated 404 pages.
 - `src/i18n/`: the site's text, one file per language.
 - `src/content/guides/{locale}/`: the guides, the site's own pages across features, in Markdown, with the same file name in every language.
-- The feature docs live next to their code, in `packages/app/docs/`, `apps/native/docs/`, and `apps/web/docs/`, English at the folder's root and each translation under `pt-BR/` and `es/`; `src/lib/docs.ts` gathers them with the guides, and `src/build/released-docs.ts` checks the released tag's out for a build. The changelog comes from `docs/changelog/`, through `src/lib/changelog.ts`.
+- The feature docs live next to their code, in `packages/app/docs/`, and in a `docs/` folder of `apps/native` or `apps/web` once one has a feature of its own, English at the folder's root and each translation under `pt-BR/` and `es/`; `src/lib/docs.ts` gathers them with the guides, and `src/build/released-docs.ts` checks the released tag's out for a build. The changelog comes from `docs/changelog/`, through `src/lib/changelog.ts`.
 - `src/assets/screenshots/{locale}/`: the app's screenshots, taken by `pnpm --filter=@vista/web screenshots` from the demo folder in `src/lib/demo.ts`. Retake them after changing that folder or what they show. Every script is a file on the site's origin, because the content security policy in `public/_headers` allows no inline script.
 
 ## Tests

@@ -9,8 +9,8 @@ describe("loadSearchReader", () => {
     expect(await loadSearchReader(path)).toBeTypeOf("function");
   });
 
-  it.each(["a.json", "a.png", "README"])("has no reader for %s", async (path) => {
-    expect(await loadSearchReader(path)).toBeNull();
+  it.each(["a.json", "a.png", "README"])("reads %s, which has no format, as plain text", async (path) => {
+    expect(await loadSearchReader(path)).toBe(readText);
   });
 });
 

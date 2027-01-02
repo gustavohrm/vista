@@ -17,27 +17,34 @@ const linux = [
 ];
 ---
 
-<SitePage locale={locale} title={messages.title} description={messages.description} path="/download/" section="download">
-  <div class="container page-head">
+<SitePage
+  locale={locale}
+  title={messages.title}
+  description={messages.description}
+  path="/download/"
+  section="download"
+>
+  <div class="page-head container">
     <span class="horizon" aria-hidden="true"></span>
     <h1 class="display">{messages.heading}</h1>
     <p class="lead">{messages.lead}</p>
-    {
-      latest && (
-        <p class="release-line">
-          {fill(messages.version, { version: latest.entry.version, date: formatDate(latest.entry.date, locale) })}{" "}
-          <a href={localizePath(`/docs/changelog/${latest.entry.version}/`, locale)}>{messages.whatsNew}</a>
-        </p>
-      )
-    }
+    {latest && (
+      <p class="release-line">
+        {fill(messages.version, { version: latest.entry.version, date: formatDate(latest.entry.date, locale) })}{" "}
+        <a href={localizePath(`/docs/changelog/${latest.entry.version}/`, locale)}>{messages.whatsNew}</a>
+      </p>
+    )}
   </div>
 
-  <div class="container platforms">
+  <div class="platforms container">
     <section class="platform" aria-labelledby="windows">
       <i class="ic-lucide-monitor" aria-hidden="true"></i>
       <h2 id="windows">{messages.windowsTitle}</h2>
       <p>{messages.windowsText}</p>
-      <a class="button primary" href="/download/windows"><i class="ic-lucide-download" aria-hidden="true"></i>{messages.windowsAction}</a>
+      <a class="button primary" href="/download/windows">
+        <i class="ic-lucide-download" aria-hidden="true"></i>
+        {messages.windowsAction}
+      </a>
     </section>
 
     <section class="platform" aria-labelledby="linux">
@@ -45,17 +52,15 @@ const linux = [
       <h2 id="linux">{messages.linuxTitle}</h2>
       <p>{messages.linuxText}</p>
       <ul class="packages">
-        {
-          linux.map((item) => (
-            <li>
-              <a href={item.href}>
-                <i class="ic-lucide-download" aria-hidden="true" />
-                <span>{item.label}</span>
-              </a>
-              <p>{item.note}</p>
-            </li>
-          ))
-        }
+        {linux.map((item) => (
+          <li>
+            <a href={item.href}>
+              <i class="ic-lucide-download" aria-hidden="true" />
+              <span>{item.label}</span>
+            </a>
+            <p>{item.note}</p>
+          </li>
+        ))}
       </ul>
     </section>
 
@@ -63,11 +68,14 @@ const linux = [
       <i class="ic-lucide-globe" aria-hidden="true"></i>
       <h2 id="browser">{messages.browserTitle}</h2>
       <p>{messages.browserText}</p>
-      <a class="button secondary" href="/app/">{messages.browserAction}<i class="ic-lucide-arrow-right" aria-hidden="true"></i></a>
+      <a class="button secondary" href="/app/">
+        {messages.browserAction}
+        <i class="ic-lucide-arrow-right" aria-hidden="true"></i>
+      </a>
     </section>
   </div>
 
-  <div class="container notes">
+  <div class="notes container">
     <section aria-labelledby="unavailable">
       <h2 id="unavailable">{messages.macTitle}</h2>
       <p>{messages.macText}</p>

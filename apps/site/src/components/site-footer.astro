@@ -16,7 +16,7 @@ const REPOSITORY = "https://github.com/gustavohrm/vista";
 ---
 
 <footer class="site-footer">
-  <div class="container footer-grid">
+  <div class="footer-grid container">
     <div class="footer-brand">
       <img src={logoUrl} alt="Vista" width="88" height="27" />
       <p>{messages.footer.madeBy}</p>
@@ -24,23 +24,39 @@ const REPOSITORY = "https://github.com/gustavohrm/vista";
     <div class="footer-column">
       <h2>{messages.footer.product}</h2>
       <ul>
-        <li><a href="/app/">{messages.footer.openApp}</a></li>
-        <li><a href={localizePath("/download/", locale)}>{messages.footer.download}</a></li>
-        <li><a href={localizePath("/docs/changelog/", locale)}>{messages.footer.changelog}</a></li>
+        <li>
+          <a href="/app/">{messages.footer.openApp}</a>
+        </li>
+        <li>
+          <a href={localizePath("/download/", locale)}>{messages.footer.download}</a>
+        </li>
+        <li>
+          <a href={localizePath("/docs/changelog/", locale)}>{messages.footer.changelog}</a>
+        </li>
       </ul>
     </div>
     <div class="footer-column">
       <h2>{messages.footer.docs}</h2>
       <ul>
-        {guides.map((guide) => <li><a href={localizePath(`/docs/${guide.slug}/`, locale)}>{guide.entry.data.title}</a></li>)}
+        {guides.map((guide) => (
+          <li>
+            <a href={localizePath(`/docs/${guide.slug}/`, locale)}>{guide.entry.data.title}</a>
+          </li>
+        ))}
       </ul>
     </div>
     <div class="footer-column">
       <h2>{messages.footer.project}</h2>
       <ul>
-        <li><a href={REPOSITORY}>{messages.footer.source}</a></li>
-        <li><a href={`${REPOSITORY}/issues`}>{messages.footer.issues}</a></li>
-        <li><a href={`${REPOSITORY}/blob/main/LICENSE`}>{messages.footer.license}</a></li>
+        <li>
+          <a href={REPOSITORY}>{messages.footer.source}</a>
+        </li>
+        <li>
+          <a href={`${REPOSITORY}/issues`}>{messages.footer.issues}</a>
+        </li>
+        <li>
+          <a href={`${REPOSITORY}/blob/main/LICENSE`}>{messages.footer.license}</a>
+        </li>
       </ul>
     </div>
   </div>

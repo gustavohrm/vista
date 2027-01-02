@@ -21,10 +21,16 @@ describe("handleIndexRequest", () => {
     expect(index.get("f1", "a.txt")?.isReadOnly).toBe(true);
   });
 
-  it("skips a binary file and a format with no reader, and answers with the counts", async () => {
+  it("skips a binary file, and answers with the counts", async () => {
     const index = new SearchIndex();
-    await handleIndexRequest(index, indexRequest("a.txt", new Uint8Array([0])));
-    const counts = await handleIndexRequest(index, indexRequest("a.json", new TextEncoder().encode("{}")));
-    expect(counts).toMatchObject({ files: 0, skipped: { binary: 1, "no-reader": 1 } });
+    const counts = await handleIndexRequest(index, indexRequest("a.png", new Uint8Array([0x89, 0x00])));
+    expect(counts).toMatchObject({ files: 0, skipped: { binary: 1 } });
+  });
+
+  it("indexes a text file with no format of its own as plain text", async () => {
+    const index = new SearchIndex();
+    const counts = await handleIndexRequest(index, indexRequest("notes.yaml", new TextEncoder().encode("a: 1")));
+    expect(counts).toMatchObject({ files: 1, skipped: { binary: 0 } });
+    expect(index.get("f1", "notes.yaml")?.fields.find((field) => field.name === "content")?.text).toBe("a: 1");
   });
 });

@@ -26,14 +26,15 @@ export type SearchReader = (file: SearchFile) => SearchReading;
 export const SEARCHABLE_KINDS: readonly FormatId[] = FORMATS.map((format) => format.id);
 
 /**
- * Loads the reader for a file's format, which its entry in `formats.ts` names.
+ * Loads the reader for a file's format, which its entry in `formats.ts` names. A file with no format
+ * is read as plain text, as it opens in the raw view.
  *
  * @param path - The file's path, whose extension names its format.
- * @returns The format's reader, or null for a file with no format, which the index skips.
+ * @returns The format's reader, or the plain text reader for a file with no format.
  */
-export async function loadSearchReader(path: string): Promise<SearchReader | null> {
+export async function loadSearchReader(path: string): Promise<SearchReader> {
   const format = getFormat(normalizeExtension(path));
-  return format ? format.loadReader() : null;
+  return format ? format.loadReader() : readText;
 }
 
 /**

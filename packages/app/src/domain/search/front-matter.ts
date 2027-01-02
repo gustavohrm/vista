@@ -86,6 +86,19 @@ export function splitFrontMatter(text: string): SplitNote | null {
   };
 }
 
+/**
+ * Joins a note's front matter and its text, as `splitFrontMatter` parted them. Without front matter, a divider
+ * the text starts with is written with stars when its dashes would read as front matter, as when the text above
+ * it is deleted and another divider follows.
+ *
+ * @param block - The front matter as written, or an empty string.
+ * @param body - The text after it.
+ * @returns The note's text, which splits into the same two parts.
+ */
+export function joinFrontMatter(block: string, body: string): string {
+  return block === "" && splitFrontMatter(body) ? body.replace(/^---/, "***") : block + body;
+}
+
 const KEY_LINE = /^([^\s:#'"[{-][^:]*?):(?:[ \t]+(.*?))?[ \t]*$/;
 const LIST_ITEM = /^([ \t]*)-(?:[ \t]+(.*?))?[ \t]*$/;
 const SKIPPED_LINE = /^[ \t]*(?:#.*)?$/;

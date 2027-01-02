@@ -124,3 +124,28 @@ describe("StatusBar facts", () => {
     expect(screen.getByRole("contentinfo", { name: "Barra de status" })).toHaveTextContent("0 palavras");
   });
 });
+
+describe("StatusBar table", () => {
+  const table: OpenDocument = { ...file, key: "notes:data.csv", path: "data.csv", name: "data.csv", extension: "csv" };
+
+  it("says how many rows a filter shows, and the selection's figures", () => {
+    render(
+      <StatusBar
+        activeFile={table}
+        table={{ rows: { shown: 12, total: 200 }, figures: { sum: 1234.5, average: 411.5, count: 3 } }}
+      />,
+    );
+
+    expect(screen.getByText("12 of 200 rows")).toBeInTheDocument();
+    expect(screen.getByText("Sum 1,234.5")).toBeInTheDocument();
+    expect(screen.getByText("Average 411.5")).toBeInTheDocument();
+    expect(screen.getByText("Count 3")).toBeInTheDocument();
+  });
+
+  it("shows neither without a filter or a selection of numbers", () => {
+    render(<StatusBar activeFile={table} table={{ rows: null, figures: null }} />);
+
+    expect(screen.queryByText(/ rows$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Sum /)).not.toBeInTheDocument();
+  });
+});

@@ -73,4 +73,4 @@ A versão do navegador não tem controles de atualização. Ela é a versão que
 
 ## Onde as configurações ficam guardadas
 
-As configurações ficam guardadas no seu dispositivo: no armazenamento do navegador, para o app web, e nos dados do próprio app, para o app para desktop. Os dois guardam configurações separadas. As pastas dos seus espaços de trabalho não guardam nenhuma delas. Veja [Seus arquivos e sua privacidade](/pt-BR/docs/your-files-and-privacy/).
+As configurações ficam guardadas no seu dispositivo: no armazenamento do navegador, para o app web, e nos dados do próprio app, para o app para desktop. Os dois guardam configurações separadas. As pastas dos seus espaços de trabalho não guardam nenhuma delas, exceto as configurações próprias de um espaço de trabalho quando você guarda os detalhes dele na pasta. Veja [Seus arquivos e sua privacidade](/pt-BR/docs/your-files-and-privacy/).

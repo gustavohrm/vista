@@ -15,17 +15,15 @@ const { name, locale, alt, eager = false, class: className } = Astro.props;
 const image = screenshot(name, locale);
 ---
 
-{
-  image && (
-    <img
-      class:list={["shot", className]}
-      src={image.src}
-      width={image.width / 2}
-      height={image.height / 2}
-      alt={alt}
-      loading={eager ? "eager" : "lazy"}
-      decoding="async"
-      fetchpriority={eager ? "high" : undefined}
-    />
-  )
-}
+{image && (
+  <img
+    class:list={["shot", className]}
+    src={image.src}
+    width={image.width / 2}
+    height={image.height / 2}
+    alt={alt}
+    loading={eager ? "eager" : "lazy"}
+    decoding="async"
+    fetchpriority={eager ? "high" : undefined}
+  />
+)}

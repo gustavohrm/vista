@@ -9,7 +9,7 @@ export const MAX_INDEX_TEXT_BYTES = 256 * 1024 * 1024;
 const BYTES_PER_CODE_UNIT = 2;
 
 /** Why a file was left out of the index, which the Search view's footer counts. */
-export type SkipReason = "too-large" | "binary" | "no-reader" | "unreadable" | "over-memory";
+export type SkipReason = "too-large" | "binary" | "unreadable" | "over-memory";
 
 /** A file as the index holds it. */
 export interface IndexedFile {
@@ -42,7 +42,6 @@ export class SearchIndex {
   readonly #skippedBy: Record<SkipReason, number> = {
     "too-large": 0,
     binary: 0,
-    "no-reader": 0,
     unreadable: 0,
     "over-memory": 0,
   };

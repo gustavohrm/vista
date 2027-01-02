@@ -6,7 +6,7 @@ order: 4
 
 # Buscar en el espacio de trabajo
 
-La búsqueda mira dentro de todos los archivos Markdown, CSV y de texto sin formato del espacio de trabajo abierto, en todas sus carpetas. También busca en lo que una nota dice de sí misma, como su título y sus etiquetas.
+La búsqueda mira dentro de todos los archivos Markdown, CSV y demás archivos de texto, como `.json`, del espacio de trabajo abierto, en todas sus carpetas. También busca en lo que una nota dice de sí misma, como su título y sus etiquetas.
 
 Para encontrar un archivo por su nombre, usa en su lugar **Ir al archivo** (`Ctrl + P`). Para encontrar texto en el archivo abierto, usa la barra de búsqueda (`Ctrl + F`), como describe [Archivos y vistas](/es/docs/files-and-views/).
 
@@ -40,7 +40,7 @@ Un filtro es una clave, dos puntos y un valor, sin espacios, como en `in:trabajo
 | Filtro      | Ejemplo               | Encuentra                                                                                                     |
 | ----------- | --------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `in:`       | `in:trabajo`          | Archivos de una carpeta del espacio de trabajo, o de una carpeta dentro de ella, como `in:trabajo/borradores` |
-| `type:`     | `type:md`             | Archivos de un formato: `md`, `csv`, `txt`, o `markdown`, `text`                                              |
+| `type:`     | `type:md`             | Archivos de un formato: `md`, `csv`, `txt`, o `markdown`, `text`; o cualquier otra extensión, como `json`     |
 | `modified:` | `modified:<7d`        | Archivos cambiados en los últimos 7 días                                                                      |
 | `created:`  | `created:2026`        | Archivos creados en 2026; solo en la aplicación de escritorio                                                 |
 | `size:`     | `size:>1mb`           | Archivos de más de 1 MB                                                                                       |

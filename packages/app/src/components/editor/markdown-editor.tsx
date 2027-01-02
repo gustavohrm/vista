@@ -1,14 +1,33 @@
-import { defaultValueCtx, Editor, editorViewCtx, editorViewOptionsCtx, nodeViewCtx, rootCtx } from "@milkdown/core";
+import {
+  defaultValueCtx,
+  Editor,
+  editorViewCtx,
+  editorViewOptionsCtx,
+  nodeViewCtx,
+  preserveSourceCtx,
+  rootCtx,
+} from "@milkdown/core";
 import { history } from "@milkdown/plugin-history";
 import { listener, listenerCtx } from "@milkdown/plugin-listener";
-import { commonmark } from "@milkdown/preset-commonmark";
-import { gfm } from "@milkdown/preset-gfm";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { NodeSelection } from "@milkdown/prose/state";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 
-import { splitFrontMatter } from "../../domain/search/front-matter";
+import { joinFrontMatter, splitFrontMatter } from "../../domain/search/front-matter";
 import { t, useLocale } from "../../i18n";
 import type { DomMatch, RenderedTextEditor } from "./dom-find";
 import { FrontMatterProperties } from "./front-matter-properties";
+import { blockPlugins, blockViews, markdownSyntax, relabel } from "./markdown-blocks";
+import { clipboardPlugins, type AddImage } from "./markdown-clipboard";
+import { runFormatAction } from "./markdown-menus/actions";
+import {
+  createChromeController,
+  createViewStore,
+  MarkdownChrome,
+  MarkdownOutline,
+  scrollToHeading,
+} from "./markdown-menus/chrome";
+import { menuPlugins } from "./markdown-menus/plugins";
+import { registerRichTextEditor } from "./markdown-menus/registry";
 
 interface MarkdownEditorProps {
   /** Markdown content used to seed the editor when it mounts. */
@@ -30,8 +49,30 @@ interface MarkdownEditorProps {
   showFrontMatter?: boolean;
   /** Switches the tab to the raw view, offered for front matter the properties can't edit. */
   onEditRaw?: () => void;
+  /** The properties shown as their text by Edit as Text, kept by the owner of the tab; see `FrontMatterProperties`. */
+  propertiesShownAsText?: Set<string>;
   /** Set to the editor once it has rendered the document, so the find bar can replace text in it. */
   textEditorRef?: RefObject<RenderedTextEditor | null>;
+  /** Copies text, such as a code block's, reporting whether it was copied. Without it, code blocks offer no Copy. */
+  copyText?: (text: string) => Promise<boolean>;
+  /**
+   * Saves an image file pasted or dropped into the note, returning the source to insert it with, or
+   * null when it isn't added, having said why. Without it, files paste and drop as the browser would.
+   */
+  onAddImage?: AddImage;
+  /** The note's workspace-relative path, which a relative link resolves from. */
+  documentPath?: string;
+  /**
+   * Opens a link's destination: a web address, or a file in the workspace, as written in the note.
+   * A link to one of this note's own headings scrolls to it without it. Without it, other links show no Open.
+   */
+  onOpenLink?: (href: string) => void;
+  /**
+   * A heading to scroll to once the note shows, by the anchor a `#fragment` names it with, as a link
+   * opening the note asks. Scrolled to once, then `onHeadingApplied` is called.
+   */
+  pendingHeading?: string | null;
+  onHeadingApplied?: () => void;
 }
 
 /*
@@ -196,10 +237,24 @@ function createImageLoader(getLoad: () => MarkdownEditorProps["loadImage"]): Ima
  * webview. The node's attributes, and so the Markdown, stay as written. An image that cannot be
  * shown becomes a placeholder naming it.
  */
-function createImageView(initialNode: ProseNode, loader: ImageLoader): ProseNodeView {
+function createImageView(
+  initialNode: ProseNode,
+  { view, getPos, loader }: { view: ProseEditorView; getPos: ProseGetPos; loader: ImageLoader },
+): ProseNodeView {
   let node = initialNode;
   const dom = document.createElement("span");
   dom.className = "markdown-image";
+  // A press selects the image, which shows its popover; the editor would find the image from the
+  // layout, and could start a drag or a text selection instead.
+  dom.addEventListener("mousedown", (event) => {
+    const position = getPos();
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || position === undefined) {
+      return;
+    }
+    event.preventDefault();
+    view.focus();
+    view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, position)));
+  });
 
   const showPlaceholder = (current: ProseNode) => {
     const placeholder = document.createElement("span");
@@ -260,6 +315,7 @@ function createImageView(initialNode: ProseNode, loader: ImageLoader): ProseNode
       return true;
     },
     ignoreMutation: () => true,
+    stopEvent: (event) => event.type === "mousedown",
   };
 }
 
@@ -333,15 +389,32 @@ export function MarkdownEditor({
   loadImage,
   showFrontMatter = true,
   onEditRaw,
+  propertiesShownAsText,
   textEditorRef,
+  copyText,
+  onAddImage,
+  documentPath,
+  onOpenLink,
+  pendingHeading,
+  onHeadingApplied,
 }: MarkdownEditorProps) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const columnRef = useRef<HTMLDivElement>(null);
+  const [store] = useState(createViewStore);
+  const [controller] = useState(createChromeController);
+  const slashMenuId = `${useId()}slash`;
+  const [isReady, setIsReady] = useState(false);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
   const loadImageRef = useRef(loadImage);
   loadImageRef.current = loadImage;
+  const copyTextRef = useRef(copyText);
+  copyTextRef.current = copyText;
+  const onAddImageRef = useRef(onAddImage);
+  onAddImageRef.current = onAddImage;
   // The editor is seeded once, on mount, so the effect below reads the content from the first render.
   // The commonmark parser would read front matter as a rule and a heading, and write it back as
   // them, so the editor gets only the text after it, and every change is joined to it unchanged.
@@ -369,24 +442,39 @@ export function MarkdownEditor({
       .config((ctx) => {
         ctx.set(rootCtx, root);
         ctx.set(defaultValueCtx, initialContentRef.current);
+        // Only the blocks edited are written again; the rest of the note stays as it was read.
+        ctx.set(preserveSourceCtx, true);
         // A function, so each update names the editor in the interface language in use.
         ctx.set(editorViewOptionsCtx, { attributes: () => ({ "aria-label": t("markdown.editor") }) });
         // Appended, not passed as `nodeViews` in editorViewOptionsCtx: core spreads that option
         // over its own node views, so it would replace them.
         const listItemView: NodeViewEntry = ["list_item", createListItemView];
-        const imageView: NodeViewEntry = ["image", (node) => createImageView(node, imageLoader)];
-        ctx.update(nodeViewCtx, (views) => [...views, listItemView, imageView]);
+        const imageView: NodeViewEntry = [
+          "image",
+          (node, view, getPos) => createImageView(node, { view, getPos, loader: imageLoader }),
+        ];
+        ctx.update(nodeViewCtx, (views) => [
+          ...views,
+          listItemView,
+          imageView,
+          ...blockViews(() => copyTextRef.current),
+        ]);
         ctx.get(listenerCtx).markdownUpdated((_ctx, markdown) => {
           bodyRef.current = markdown;
-          onChangeRef.current(frontMatterRef.current + markdown);
+          onChangeRef.current(joinFrontMatter(frontMatterRef.current, markdown));
         });
       })
-      .use(commonmark)
-      .use(gfm)
+      // First, so the slash menu's keys come before the editor's own, as Enter choosing an item rather than splitting the line.
+      .use(menuPlugins({ onUpdate: store.set, ui: controller, slashMenuId }))
+      .use(markdownSyntax)
+      .use(clipboardPlugins(() => onAddImageRef.current))
+      .use(blockPlugins)
       .use(history)
       .use(listener);
 
     let isMounted = true;
+    let unregister = () => {};
+    let flush = () => {};
     const textEditor = createTextEditor(() => editor.action((ctx) => ctx.get(editorViewCtx)));
     const createEditor = async () => {
       try {
@@ -395,6 +483,13 @@ export function MarkdownEditor({
           if (textEditorRef) {
             textEditorRef.current = textEditor;
           }
+          const view = editor.action((ctx) => ctx.get(editorViewCtx));
+          flush = () => editor.action((ctx) => ctx.get(listenerCtx).flush());
+          unregister = registerRichTextEditor(view.dom, {
+            runFormat: (id) => runFormatAction(view, id, { source: "command", ui: controller }),
+            flush,
+          });
+          setIsReady(true);
           onReadyRef.current?.();
         }
       } catch (error) {
@@ -405,6 +500,10 @@ export function MarkdownEditor({
 
     return () => {
       isMounted = false;
+      // An edit made just before the editor goes, such as on a tab switch, would be dropped with it.
+      flush();
+      unregister();
+      store.clear();
       if (textEditorRef?.current === textEditor) {
         textEditorRef.current = null;
       }
@@ -425,6 +524,14 @@ export function MarkdownEditor({
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the ref object is the parent's, stable for the editor's life
   }, []);
 
+  useEffect(() => {
+    const view = store.view;
+    if (isReady && view && pendingHeading) {
+      scrollToHeading(view, pendingHeading);
+      onHeadingApplied?.();
+    }
+  }, [isReady, onHeadingApplied, pendingHeading, store]);
+
   // The editor writes these names into its DOM itself, so a language change rewrites them there.
   const locale = useLocale();
   const shownLocaleRef = useRef(locale);
@@ -441,22 +548,36 @@ export function MarkdownEditor({
     for (const placeholder of root.querySelectorAll<HTMLElement>(".markdown-image-placeholder")) {
       labelImagePlaceholder(placeholder);
     }
+    relabel(root);
   }, [locale]);
 
   return (
-    <div className="markdown-editor h-full w-full overflow-y-auto px-8 pt-14 pb-8">
+    <div ref={scrollRef} className="markdown-editor h-full w-full overflow-x-hidden overflow-y-auto px-12 pt-14 pb-8">
+      <MarkdownOutline store={store} scrollRef={scrollRef} />
       {frontMatter && showFrontMatter && (
         <FrontMatterProperties
           block={frontMatter}
           onChange={(block) => {
             frontMatterRef.current = block;
             setFrontMatter(block);
-            onChangeRef.current(block + bodyRef.current);
+            onChangeRef.current(joinFrontMatter(block, bodyRef.current));
           }}
           onEditRaw={onEditRaw}
+          shownAsText={propertiesShownAsText}
         />
       )}
-      <div ref={rootRef} />
+      <div ref={columnRef} className="relative mx-auto max-w-[700px]">
+        <div ref={rootRef} />
+        <MarkdownChrome
+          store={store}
+          controller={controller}
+          slashMenuId={slashMenuId}
+          scrollRef={scrollRef}
+          columnRef={columnRef}
+          documentPath={documentPath}
+          onOpenLink={onOpenLink}
+        />
+      </div>
     </div>
   );
 }

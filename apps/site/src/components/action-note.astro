@@ -14,11 +14,17 @@ const messages = messagesFor(locale).landing;
 
 <div class="actions">
   <div class="action">
-    <a class="button primary" href="/app/">{messages.openApp}<i class="ic-lucide-arrow-right" aria-hidden="true"></i></a>
+    <a class="button primary" href="/app/">
+      {messages.openApp}
+      <i class="ic-lucide-arrow-right" aria-hidden="true"></i>
+    </a>
     <p>{messages.openAppNote}</p>
   </div>
   <div class="action">
-    <a class="button secondary" href={localizePath("/download/", locale)}><i class="ic-lucide-download" aria-hidden="true"></i>{messages.download}</a>
+    <a class="button secondary" href={localizePath("/download/", locale)}>
+      <i class="ic-lucide-download" aria-hidden="true"></i>
+      {messages.download}
+    </a>
     <p>{messages.downloadNote}</p>
   </div>
 </div>

@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-11-16
+last_updated: 2027-01-02
 scope: How the test categories run with Vitest, Playwright, and cargo: file names, configuration, scripts, coverage reports, and commands.
 ---
 
@@ -45,7 +45,7 @@ CI installs Chromium with the same command, adding `--with-deps` for the Ubuntu 
 
 ## Coverage
 
-`pnpm test:coverage` writes a V8 coverage report to each package's `coverage/`. In `packages/app` it includes untested implementation files and excludes tests, setup, re-export entrypoints, and the type-only platform contract.
+`pnpm test:coverage` writes one V8 coverage report, for every package, to the root's `coverage/`. In `packages/app` it includes untested implementation files and excludes tests, setup, re-export entrypoints, and the type-only platform contract.
 
 ## Commands
 
