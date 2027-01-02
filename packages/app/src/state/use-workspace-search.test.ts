@@ -36,8 +36,8 @@ afterEach(() => {
 describe("useWorkspaceSearch", () => {
   it("builds the index when the workspace opens", async () => {
     const { result, paths } = setUp({ "a.md": "plan", "b.md": "other" });
-    await waitFor(() => expect(result.current.counts?.files).toBe(2));
-    expect(result.current.progress).toBeNull();
+    // Each file read counts at once; the progress ends after the last one.
+    await waitFor(() => expect(result.current).toMatchObject({ counts: { files: 2 }, progress: null }));
     await expect(paths("plan")).resolves.toEqual(["a.md"]);
   });
 

@@ -102,6 +102,7 @@ import { insertLineBreak } from "./csv-table/line-break";
 import { readClipboardCells, writeCellsToClipboard } from "./csv-table/table-clipboard";
 import { createTableFindTarget, type TableFindState } from "./csv-table/table-find-target";
 import { cellMenuEntries, columnMenuEntries, rowMenuEntries, type TableOperations } from "./csv-table/table-menus";
+import type { TableSession } from "./csv-table/table-session";
 import { approximateMeasure, createTextMeasure, type MeasureText } from "./csv-table/text-measure";
 import { useCoarsePointer } from "./csv-table/use-coarse-pointer";
 import { useCsvTable } from "./csv-table/use-csv-table";
@@ -147,6 +148,8 @@ interface CsvTableEditorProps {
   /** The device's store of each file's alignments, widths, and wrapped columns, and this file's key in it. */
   store?: TableStore;
   storeKey?: string;
+  /** What the tab keeps of its table while another view shows, kept by the owner of the tabs. */
+  session?: TableSession;
   /** Receives what the status bar shows about the table, and null when the table closes. */
   onStatusChange?: (status: TableStatus | null) => void;
   /** Called when a filter changes which rows show, so an open find bar searches the rows shown again. */
@@ -234,16 +237,19 @@ export function CsvTableEditor({
   clipboardMenuItems = [],
   store,
   storeKey,
+  session: tabSession,
   onStatusChange,
   onShownRowsChange,
 }: CsvTableEditorProps) {
+  const ownSessionRef = useRef<TableSession>({});
+  const session = tabSession ?? ownSessionRef.current;
   const linesMovedRef = useRef<(lines: LineMaps) => void>(undefined);
   const handleLinesMoved = useCallback((lines: LineMaps) => linesMovedRef.current?.(lines), []);
-  const table = useCsvTable(content, onChange, handleLinesMoved);
+  const table = useCsvTable(content, onChange, { onLinesMoved: handleLinesMoved, session });
   const { rows, selection, columnCount } = table;
   const rowCount = rows.length;
-  const { look, update: updateLook, follow: followLook } = useTableLook(store, storeKey);
-  const view = useTableFilter(rows, table.revision);
+  const { look, update: updateLook, follow: followLook } = useTableLook(store, { storeKey, session });
+  const view = useTableFilter(rows, { revision: table.revision, session });
   linesMovedRef.current = (lines) => {
     followLook(lines);
     view.follow(lines);
@@ -263,7 +269,11 @@ export function CsvTableEditor({
   const editRef = useRef(edit);
   editRef.current = edit;
   const [found, setFound] = useState<TableFindState>({ matches: [], current: -1 });
-  const [viewport, setViewport] = useState<GridViewport>({ scrollTop: 0, scrollLeft: 0, ...UNMEASURED_VIEWPORT });
+  const [viewport, setViewport] = useState<GridViewport>({
+    scrollTop: session.scroll?.top ?? 0,
+    scrollLeft: session.scroll?.left ?? 0,
+    ...UNMEASURED_VIEWPORT,
+  });
   const viewportRef = useRef(viewport);
   viewportRef.current = viewport;
   const [menu, setMenu] = useState<OpenMenu | null>(null);
@@ -350,6 +360,18 @@ export function CsvTableEditor({
     observer.observe(scroller);
     return () => observer.disconnect();
   }, []);
+
+  const { scrollTop, scrollLeft } = viewport;
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current;
+    if (scroller && session.scroll) {
+      scroller.scrollTop = session.scroll.top;
+      scroller.scrollLeft = session.scroll.left;
+    }
+  }, [session]);
+  useEffect(() => {
+    session.scroll = { top: scrollTop, left: scrollLeft };
+  }, [session, scrollTop, scrollLeft]);
 
   const scrollFrameRef = useRef(0);
   const handleScroll = () => {
@@ -495,18 +517,28 @@ export function CsvTableEditor({
     });
   }, [shownRows, table, toView, toViewBounds, view.shown]);
 
-  const clearSelection = useCallback(
-    () =>
+  const clearCells = useCallback(
+    (cellsOf: (selection: TableSelection) => TableSelection = (selection) => selection) =>
       table.apply((state) => ({
         rows: writeCells(
           state.rows,
-          [...selectedCells(state.selection)]
+          [...selectedCells(cellsOf(state.selection))]
             .filter((cell) => isShown(cell.row))
             .map((cell) => ({ ...cell, value: "" })),
         ),
         selection: state.selection,
       })),
     [isShown, table],
+  );
+
+  /** Clears what `copy` took, its one range, so a cut never clears a value the clipboard doesn't hold. */
+  const clearCopied = useCallback(
+    () =>
+      clearCells((selection) => {
+        const copied = selection.ranges.find((range) => toViewBounds(rangeBounds(range)) !== null);
+        return { ...selection, ranges: copied ? [copied] : [] };
+      }),
+    [clearCells, toViewBounds],
   );
 
   const paste = useCallback(
@@ -540,7 +572,7 @@ export function CsvTableEditor({
       event.clipboardData.setData("text/plain", copied.text);
       event.clipboardData.setData("text/html", copied.html);
       if (event.type === "cut") {
-        clearSelection();
+        clearCopied();
       }
     };
     const handlePaste = (event: ClipboardEvent) => {
@@ -561,7 +593,7 @@ export function CsvTableEditor({
       document.removeEventListener("cut", handleCopy);
       document.removeEventListener("paste", handlePaste);
     };
-  }, [clearSelection, copy, hasGridFocus, paste]);
+  }, [clearCopied, copy, hasGridFocus, paste]);
 
   // The Edit menu and the palette reach the grid through its own handler while it has focus.
   useEffect(() => {
@@ -584,7 +616,7 @@ export function CsvTableEditor({
         case "cut": {
           const isWritten = await writeCellsToClipboard(copy());
           if (isWritten && action === "cut") {
-            clearSelection();
+            clearCopied();
           }
           return true;
         }
@@ -599,7 +631,7 @@ export function CsvTableEditor({
       }
     };
     return registerEditingHandler(grid, run);
-  }, [bounds, clearSelection, copy, paste, table]);
+  }, [bounds, clearCopied, copy, paste, table]);
 
   // Find
 
@@ -1375,7 +1407,7 @@ export function CsvTableEditor({
         startEdit({ cell: active, value: event.key, source: "cell" });
         break;
       case "clear":
-        clearSelection();
+        clearCells();
         break;
       case "collapse":
         table.select(selectCell(active));

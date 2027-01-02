@@ -7,6 +7,7 @@ import type { OpenDocument } from "../../state/documents";
 import { tableKey, type TableStore } from "../../state/tables";
 import { Menu, type MenuEntry } from "../menu/menu";
 import { CsvTableEditor, type TableStatus } from "./csv-table-editor";
+import type { TableSession } from "./csv-table/table-session";
 import { createDomFindTarget, type RenderedTextEditor } from "./dom-find";
 import { FindBar, type FindMode } from "./find-bar";
 import type { FindTarget } from "./find-target";
@@ -68,6 +69,8 @@ interface EditorPaneProps {
   onAddImage?: (file: File) => Promise<string | null>;
   /** The properties each open tab shows as their text, by tab key, kept by the owner of the tabs; see `MarkdownEditor`. */
   propertiesShownAsText?: Map<string, Set<string>>;
+  /** What each open tab keeps of its CSV table, by tab key, kept by the owner of the tabs; see `CsvTableEditor`. */
+  tableSessions?: Map<string, TableSession>;
   /** Shown in place of an editor while no tab is open. */
   emptyState?: ReactNode;
 }
@@ -99,6 +102,7 @@ export function EditorPane({
   copyText,
   onAddImage,
   propertiesShownAsText,
+  tableSessions,
   emptyState,
 }: EditorPaneProps) {
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
@@ -230,6 +234,7 @@ export function EditorPane({
                 clipboardMenuItems={tableClipboardMenuItems}
                 store={tableStore}
                 storeKey={tableKey(doc.folderId, doc.path)}
+                session={tableSessionOf(tableSessions, doc.key)}
                 onStatusChange={onTableStatusChange}
                 onShownRowsChange={handleTableShownRowsChange}
               />
@@ -248,6 +253,19 @@ export function EditorPane({
       )}
     </main>
   );
+}
+
+/** What a tab keeps of its table, created the first time the tab asks for it. */
+function tableSessionOf(byTab: Map<string, TableSession> | undefined, key: string): TableSession | undefined {
+  if (!byTab) {
+    return undefined;
+  }
+  let session = byTab.get(key);
+  if (!session) {
+    session = {};
+    byTab.set(key, session);
+  }
+  return session;
 }
 
 /** The set of properties a tab shows as text, created the first time the tab asks for it. */
