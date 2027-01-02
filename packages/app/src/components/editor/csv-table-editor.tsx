@@ -517,18 +517,28 @@ export function CsvTableEditor({
     });
   }, [shownRows, table, toView, toViewBounds, view.shown]);
 
-  const clearSelection = useCallback(
-    () =>
+  const clearCells = useCallback(
+    (cellsOf: (selection: TableSelection) => TableSelection = (selection) => selection) =>
       table.apply((state) => ({
         rows: writeCells(
           state.rows,
-          [...selectedCells(state.selection)]
+          [...selectedCells(cellsOf(state.selection))]
             .filter((cell) => isShown(cell.row))
             .map((cell) => ({ ...cell, value: "" })),
         ),
         selection: state.selection,
       })),
     [isShown, table],
+  );
+
+  /** Clears what `copy` took, its one range, so a cut never clears a value the clipboard doesn't hold. */
+  const clearCopied = useCallback(
+    () =>
+      clearCells((selection) => {
+        const copied = selection.ranges.find((range) => toViewBounds(rangeBounds(range)) !== null);
+        return { ...selection, ranges: copied ? [copied] : [] };
+      }),
+    [clearCells, toViewBounds],
   );
 
   const paste = useCallback(
@@ -562,7 +572,7 @@ export function CsvTableEditor({
       event.clipboardData.setData("text/plain", copied.text);
       event.clipboardData.setData("text/html", copied.html);
       if (event.type === "cut") {
-        clearSelection();
+        clearCopied();
       }
     };
     const handlePaste = (event: ClipboardEvent) => {
@@ -583,7 +593,7 @@ export function CsvTableEditor({
       document.removeEventListener("cut", handleCopy);
       document.removeEventListener("paste", handlePaste);
     };
-  }, [clearSelection, copy, hasGridFocus, paste]);
+  }, [clearCopied, copy, hasGridFocus, paste]);
 
   // The Edit menu and the palette reach the grid through its own handler while it has focus.
   useEffect(() => {
@@ -606,7 +616,7 @@ export function CsvTableEditor({
         case "cut": {
           const isWritten = await writeCellsToClipboard(copy());
           if (isWritten && action === "cut") {
-            clearSelection();
+            clearCopied();
           }
           return true;
         }
@@ -621,7 +631,7 @@ export function CsvTableEditor({
       }
     };
     return registerEditingHandler(grid, run);
-  }, [bounds, clearSelection, copy, paste, table]);
+  }, [bounds, clearCopied, copy, paste, table]);
 
   // Find
 
@@ -1397,7 +1407,7 @@ export function CsvTableEditor({
         startEdit({ cell: active, value: event.key, source: "cell" });
         break;
       case "clear":
-        clearSelection();
+        clearCells();
         break;
       case "collapse":
         table.select(selectCell(active));
