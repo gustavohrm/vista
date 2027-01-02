@@ -775,7 +775,7 @@
     "propertyEmpty": "Una propiedad necesita un nombre.",
     "propertyColon": "El nombre de una propiedad no puede tener dos puntos.",
     "propertyTaken": "\"{key}\" ya es una propiedad.",
-    "calloutType": "Tipo de aviso",
+    "calloutType": "Tipo de destacado",
     "calloutNote": "Nota",
     "calloutTip": "Consejo",
     "calloutImportant": "Importante",
