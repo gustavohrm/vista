@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-11-26
+last_updated: 2027-01-02
 scope: The interface languages, how one is chosen, stored, and applied, which text is translated and which is not, how changelog entries are translated, how dates and numbers follow the language, and how translations are written, reviewed, and tested.
 ---
 
@@ -57,7 +57,7 @@ The shared app owns everything here, through `@codenhub/i18n`'s runtime-neutral 
 - **Before the first render.** The shared app starts the binding and waits for it before rendering, so the interface never shows English first and then switches. The binding sets `<html lang>` to the locale, such as `pt-BR`, so screen readers pronounce text correctly, and `dir` to `ltr`, the direction of all three languages. The hosts' `index.html` keep `lang="en"` until then.
 - **Offline.** All three dictionaries are part of the app's own code, imported statically rather than as separate chunks, so switching language never needs the network, including in the web app after the connection drops. Interface text is a few kilobytes per language, so loading every language costs less than a switch that can fail; this is revisited if the dictionaries grow large. Since nothing is fetched, a dictionary that fails to load is a build defect, and the tests below exist to catch it.
 - **Re-rendering.** The interface re-renders on a language change through `i18n.subscribe()` and `useSyncExternalStore`, from the root of the shared app, so no component shows a stale language. The Language row renders from `binding.subscribe()`, which also reports a change to `isUsingSystemLocale` and a pick of the language already shown, neither of which `i18n.subscribe()` reports.
-- **Direction.** All three languages are left to right. Adding a right-to-left language would need the layout checked under `dir="rtl"`; this draft does not cover it.
+- **Direction.** All three languages are left to right. Adding a right-to-left language would need the layout checked under `dir="rtl"`; this document does not cover it.
 
 ## What is translated
 
@@ -70,7 +70,7 @@ Every piece of text Vista writes for the user:
 - The update notice and its offers, such as `Update to {version}` and `Install it now?`, and the summary of what the update changes, as [The changelog](#the-changelog) describes.
 - What's New and the release summary in About, as [The changelog](#the-changelog) describes.
 - Text inside the editor libraries that Vista shows: CodeMirror's phrases, through CodeMirror's `EditorState.phrases` facet. Vista shows only those the raw editor announces to screen readers: `current match` and `on line` when find moves to a match, `replaced match on line $` and `replaced $ matches` when find replaces, and `Selection deleted`. The search panel's and the go-to prompt's phrases are not shown, since the find bar and the go-to dialog replace them. Each phrase is read in the interface language when CodeMirror announces it, so a language change applies at once without rebuilding the editor, and each tab keeps its state, including vim's mode. The vim extension's own messages, such as `Not an editor command` and `Pattern not found`, do not go through the facet and stay in English.
-- Messages Vista writes for failures, such as `Failed to open the selected folder.`
+- Messages Vista writes for failures, such as `Couldn't open the selected folder.`
 
 The English strings that [Workspaces](workspaces.md) and other specs quote are the `en` dictionary's text. A spec keeps quoting English; the translations follow it.
 
@@ -80,7 +80,7 @@ The English strings that [Workspaces](workspaces.md) and other specs quote are t
 - **The name Vista**, the `<title>`, and key names such as `Ctrl` and `Alt`, which follow what the keyboard shows.
 - **Logs.** Console messages stay in English, so a log in a bug report reads the same for everyone.
 - **The GitHub release.** Its notes stay the English entry, since they are read on GitHub, alongside the repository.
-- **Documentation**, the README, and the repository's own text.
+- **The repository's own documentation**, such as `docs/` and the READMEs. The user docs in `packages/app/docs/` and the site's guides are translated.
 - **The operating system's own dialogs.** The desktop app's file and folder pickers come from the operating system, which shows them in its own language. Vista does not control them.
 
 ### Platform error text
@@ -107,13 +107,9 @@ A user deciding whether to install an update reads what it changes in their own 
 
 ## Dates and numbers
 
-Dates and numbers follow the interface language, not the browser's, through the manager's `formatDate()` and `formatNumber()`, so a Portuguese interface never shows an English date or `1.2 KB` where it writes `1,2 KB`. Every number Vista shows goes through them. This changes today's behavior in these places:
+Dates and numbers follow the interface language, not the browser's, through the manager's `formatDate()` and `formatNumber()`, so a Portuguese interface never shows an English date or `1.2 KB` where it writes `1,2 KB`. Every number Vista shows goes through them. That includes the start screen's dates, What's New's release date, and the status bar's facts and position, such as `12 lines`, `1.2 KB`, and `Ln 4, Col 7`.
 
-- The start screen's dates and What's New's release date use the browser's locale, with `toLocaleDateString(undefined, …)`.
-- The status bar's large-table hint writes the cell limit with `"en-US"`.
-- The status bar's facts and position, such as `12 lines`, `1.2 KB`, `340 words`, and `Ln 4, Col 7`, are built with plain template strings and `toFixed()`, so their numbers, units, and plurals all become messages.
-
-Numbers inside a translated message are formatted by the message itself, as `{count, number}`, and counts that change the wording use ICU plurals, such as `{count, plural, one {# file} other {# files}}`, so every language gets its own plural rules.
+Numbers inside a translated message are formatted by the message itself, as `{count, number}`, and counts that change the wording have one message per plural form, as `{ one: "{count, number} file", other: "{count, number} files" }`, so every language gets its own plural rules.
 
 ## Writing translations
 
@@ -147,6 +143,6 @@ Checked by hand, as [Tests](tests.md) records for what no automated test reaches
 
 ## Dependency
 
-This adds `@codenhub/i18n` to the workspace catalog, pinned to `0.7.0`, as the other `@codenhub/*` packages are, used by `packages/app` only. It has no dependencies of its own and no import-time side effects; its browser binding changes `<html lang>` and `dir` and follows `languagechange`, as [Applying the language](#applying-the-language) and [Storage](#storage) describe. It is maintained alongside Vista and is before 1.0, so a minor upgrade may change its API; a defect found in it is fixed in its own repository, as [the code guidelines](../guidelines/code.md) describe.
+This adds `@codenhub/i18n` to the workspace catalog, pinned to `0.7.0`, as the other `@codenhub/*` packages are, used by `packages/app` and `apps/site`. It has no dependencies of its own and no import-time side effects; its browser binding changes `<html lang>` and `dir` and follows `languagechange`, as [Applying the language](#applying-the-language) and [Storage](#storage) describe. It is maintained alongside Vista and is before 1.0, so a minor upgrade may change its API; a defect found in it is fixed in its own repository, as [the code guidelines](../guidelines/code.md) describe.
 
 0.5.0 is the first version with everything this document needs. It added `binding.switchToSystemLocale()`, `binding.isUsingSystemLocale`, `binding.subscribe()`, and following `languagechange` while no choice is saved, which _System_ needs, in answer to [codenhub/codenhub#588](https://github.com/codenhub/codenhub/issues/588), which Vista filed. Markup inside a translated sentence, such as a link, is not supported: the `rich()` method that did it was removed before 0.5.0, and [codenhub/codenhub#648](https://github.com/codenhub/codenhub/issues/648) tracks it. Vista does not need it, since its dictionaries hold only text and markup stays in components, as [Writing translations](#writing-translations) says; a sentence that ever needs a link inside it is the case that issue waits for.

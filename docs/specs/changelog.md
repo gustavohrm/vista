@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-11-26
+last_updated: 2027-01-02
 scope: The changelog under docs/changelog/, the check that holds a release to it, and where its entries are shown.
 ---
 
@@ -46,7 +46,7 @@ Its frontmatter sets three fields:
 
 Then the `# {version}` heading, and the changes under the [Keep a Changelog](https://keepachangelog.com/) headings that apply, in this order: `## Added`, `## Changed`, `## Deprecated`, `## Removed`, `## Fixed`, `## Security`. Under each, a short bullet list. Describe each change from the user's side, meaning what they can now do or what stopped going wrong, not which files moved.
 
-A bullet for a change that resolves an issue SHOULD end with a link to it, as a full URL: GitHub links a bare `#123` in release notes but not in a Markdown file in the repository, where the page is also read. The app shows a link as its text only, because the desktop app opens no web pages. Inline code spans are shown as code; other Markdown is shown as written, so a bullet keeps to plain sentences and code spans.
+A bullet for a change that resolves an issue SHOULD end with a link to it, as a full URL: GitHub links a bare `#123` in release notes but not in a Markdown file in the repository, where the page is also read. The app shows a link as its text only. Inline code spans are shown as code; other Markdown is shown as written, so a bullet keeps to plain sentences and code spans.
 
 ```markdown
 ---
@@ -98,8 +98,8 @@ The app shows each entry in the interface language, from its translated page, an
 - **In the update offer.** A newer version cannot be in the running build, so `scripts/release-manifest.mjs` writes the entry's `description` into the `notes` field of `latest.json`, and each translated page's `description` into a `vista_notes` object, by language, as `{ "pt-BR": "…", "es": "…" }`. The desktop updater passes `notes` to the app, and the native adapter reads `vista_notes` from the manifest as served, since the updater does not know the field. The offer and the update notice show the summary in the interface language, or `notes` when there is none in it, as plain text.
 - **On GitHub.** The release workflow's last job creates the GitHub release for the tag with the entry's body and a link to the downloads, as a prerelease for a version with a suffix. The installers are not attached: they are served from the web app's host, as [Architecture](../architecture.md#hosting-decision) records.
 
-A public `/changelog.json` route on the Worker was considered and not added: every surface above already has the entries, and the Worker's R2 copy would not do, since [retention](../ci.md#releases) keeps only the newest version folder before 1.0. A surface that needs entries the running build lacks, such as a website page, can add the route then.
+A public `/changelog.json` route on the Worker was considered and not added: every surface above already has the entries, and the Worker's R2 copy would not do, since [retention](../ci.md#releases) keeps only the newest version folder before 1.0. A surface that needs entries the running build lacks can add the route then. The website's [changelog page](site.md#the-docs-sources) needs none, since it is built from the released tag.
 
 ## Parsing
 
-`packages/app/src/domain/changelog.ts` reads the pages for both the app and `scripts/changelog.mjs`, so what the check accepts is what the app shows. It imports nothing and uses only erasable TypeScript, because the script loads it through Node.js type stripping. Its frontmatter reader takes flat `key: value` lines only, which is all a page carries.
+`packages/app/src/domain/changelog.ts` reads the pages for the app, the site, and `scripts/changelog.mjs`, so what the check accepts is what the app and the site show. It imports nothing and uses only erasable TypeScript, because the script loads it through Node.js type stripping. Its frontmatter reader takes flat `key: value` lines only, which is all a page carries.

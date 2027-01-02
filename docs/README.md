@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-12-03
+last_updated: 2027-01-02
 scope: Index of the project documentation.
 ---
 
@@ -24,7 +24,7 @@ Every document in `docs/` is listed here. Adding, moving, or deleting one update
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [Workspace](workspace.md) | The root scripts and what each guarantees, the shared tool configurations, the pinned toolchain, installs, dependency versions, and the git hooks. |
 | [Tooling](tooling.md)     | Setup, how the scripts are implemented, the order of `pnpm verify`, narrowing a run, adding a package, and generated output.                       |
-| [CI](ci.md)               | Pinned toolchain, the `Web` and `Rust` jobs, action pinning, dependency updates, and branch protection.                                            |
+| [CI](ci.md)               | Pinned toolchain, the `Web`, `Rust`, and desktop jobs, action pinning, dependency updates, and branch protection.                                  |
 | [Assets](assets.md)       | The logo, icon, favicon, and brand font files under `assets/`, how to choose one, and how the app icons are regenerated.                           |
 
 ## Guidelines

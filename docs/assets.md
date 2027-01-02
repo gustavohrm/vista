@@ -1,6 +1,6 @@
 ---
 status: IMPLEMENTED
-last_updated: 2026-11-14
+last_updated: 2027-01-02
 scope: Brand artwork, animated logos, and the brand font under root `assets/`, and the app icons generated from them in `apps/native/src-tauri/icons/`.
 ---
 
@@ -113,7 +113,7 @@ The application does not load these files. It draws the same logo and loader inl
 | ---------------------------- | --------------------------------------------------------- | ------------------------------ |
 | `assets/social/og-image.png` | The brand idea, the horizon bar, and the logo, 1200 × 630 | Link previews for the web app. |
 
-The site serves a copy at `/og-image.png`, which the landing page's Open Graph and Twitter tags in `apps/site/src/pages/index.astro` name by absolute URL, as link previews require. The tags reuse the image's own words: its headline as the title and its line as the description.
+The site serves a copy at `/og-image.png`, which the Open Graph and Twitter tags of every page, in `apps/site/src/layouts/site-page.astro`, name by absolute URL, as link previews require. The tags reuse the image's own words: its headline as the title and its line as the description.
 
 ## Fonts
 
