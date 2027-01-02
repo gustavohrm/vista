@@ -18,6 +18,7 @@ import {
 import { findCodeMirrorView, runEditingAction, type EditingAction } from "./commands/editing";
 import { runTableAction, TABLE_ACTIONS } from "./commands/table";
 import type { TableStatus } from "./components/editor/csv-table-editor";
+import type { TableSession } from "./components/editor/csv-table/table-session";
 import { DocumentActions } from "./components/editor/document-actions";
 import { EditorPane, type FindRequest } from "./components/editor/editor-pane";
 import type { FindMode } from "./components/editor/find-bar";
@@ -361,6 +362,8 @@ function AppShell({ adapter }: AppProps) {
   const rawEditorStatesRef = useRef<RawEditorStateCache>(new Map());
   // The properties each open tab shows as their text, which last until the tab is closed.
   const propertiesShownAsTextRef = useRef(new Map<string, Set<string>>());
+  // What each open tab keeps of its CSV table: selection, undo history, filters, and scroll position.
+  const tableSessionsRef = useRef(new Map<string, TableSession>());
   // Holds the startup restore so StrictMode's second effect run reuses it instead of restoring
   // twice. Restoring twice would matter because a second attempt can see the folder as forgotten.
   const startupRestoreRef = useRef<Promise<void> | null>(null);
@@ -469,6 +472,11 @@ function AppShell({ adapter }: AppProps) {
     for (const key of propertiesShownAsTextRef.current.keys()) {
       if (!openKeys.has(key)) {
         propertiesShownAsTextRef.current.delete(key);
+      }
+    }
+    for (const key of tableSessionsRef.current.keys()) {
+      if (!openKeys.has(key)) {
+        tableSessionsRef.current.delete(key);
       }
     }
   }, [documentsState.documents]);
@@ -3796,6 +3804,7 @@ function AppShell({ adapter }: AppProps) {
                 onEditRaw={() => handleViewModeChange("raw")}
                 copyText={copyText}
                 propertiesShownAsText={propertiesShownAsTextRef.current}
+                tableSessions={tableSessionsRef.current}
                 emptyState={
                   // Blank while a restored tab reads its file.
                   pendingActive ? null : (
