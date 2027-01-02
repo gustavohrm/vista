@@ -1,5 +1,5 @@
 import { keymap } from "@milkdown/prose/keymap";
-import { Plugin, PluginKey, TextSelection, type EditorState } from "@milkdown/prose/state";
+import { Plugin, PluginKey, type EditorState } from "@milkdown/prose/state";
 import { Decoration, DecorationSet, type EditorView } from "@milkdown/prose/view";
 import { $prose } from "@milkdown/utils";
 
@@ -78,8 +78,6 @@ function isSlashAllowed(state: EditorState, from: number): boolean {
   return before === "" || /\s$/.test(before);
 }
 
-const URL_PATTERN = /^(https?:\/\/|mailto:)\S+$/i;
-
 /** What the menus' plugins tell the editor's interface. */
 export interface MenuPluginOptions {
   /** Called after every change to the editor's state, and when it gains or loses focus, so its interface can follow it. */
@@ -140,9 +138,9 @@ function dragDecorations(state: EditorState): DecorationSet {
 }
 
 /**
- * The rich view's menu behaviour that lives in the editor: the slash menu's state and keys, the
+ * The rich view's menu behaviour that lives in the editor: the slash menu's state and keys, and the
  * keys the Format commands name that the presets don't bind (`Ctrl+K`, `Alt+Shift+Up` and
- * `Alt+Shift+Down`), and linking selected text to a pasted URL.
+ * `Alt+Shift+Down`).
  *
  * @param options - Where the editor's interface listens.
  */
@@ -227,27 +225,6 @@ export function menuPlugins(options: MenuPluginOptions): MilkdownPlugin[] {
     }),
   );
 
-  const pasteLink = $prose(
-    () =>
-      new Plugin({
-        props: {
-          handlePaste: (view, event) => {
-            const text = event.clipboardData?.getData("text/plain").trim() ?? "";
-            const { selection, schema } = view.state;
-            const link = schema.marks.link;
-            if (!link || selection.empty || !(selection instanceof TextSelection) || !URL_PATTERN.test(text)) {
-              return false;
-            }
-            if (!selection.$from.sameParent(selection.$to)) {
-              return false;
-            }
-            view.dispatch(view.state.tr.addMark(selection.from, selection.to, link.create({ href: text })));
-            return true;
-          },
-        },
-      }),
-  );
-
   const drag = $prose(
     () =>
       new Plugin<BlockDragState | null>({
@@ -290,5 +267,5 @@ export function menuPlugins(options: MenuPluginOptions): MilkdownPlugin[] {
       }),
   );
 
-  return [slash, keys, pasteLink, drag, bridge];
+  return [slash, keys, drag, bridge];
 }

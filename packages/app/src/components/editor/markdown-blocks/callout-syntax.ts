@@ -96,15 +96,16 @@ const remarkCallout = $remark("remarkCallout", () => {
 });
 
 /**
- * Leaves a marker such as `[!INFO]` as it was written. The writer escapes every `[` in text, since one could
- * start a link, but a marker followed by nothing that would make it a link is text in any tool.
+ * Leaves a marker such as `[!INFO]`, or a `[^]` that names no footnote, as it was written. The writer escapes
+ * every `[` in text, since one could start a link, but one of these followed by nothing that would make it a link
+ * is text in any tool.
  *
  * @param text - Text as the writer escaped it.
  * @param after - What the writer puts right after the text.
  * @returns The text, with the escape before each such marker removed.
  */
 export function unescapeMarkers(text: string, after: string): string {
-  return text.replace(/\\\[(![a-z]+\])(?=(.?))/gi, (escaped, rest: string, next: string, at: number) => {
+  return text.replace(/\\\[(![a-z]+\]|\^\])(?=(.?))/gi, (escaped, rest: string, next: string, at: number) => {
     const following = next || (at + escaped.length === text.length ? after[0] : "");
     return following && /[([:]/.test(following) ? escaped : `[${rest}`;
   });

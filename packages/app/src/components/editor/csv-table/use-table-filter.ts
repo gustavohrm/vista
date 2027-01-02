@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   hiddenRowsFor,
@@ -9,6 +9,7 @@ import {
   type TableFilters,
   type TableRows,
 } from "../../../domain/table";
+import type { TableSession } from "./table-session";
 
 /** The rows a table shows under its filters, and how its view's rows map to the file's records. */
 export interface TableFilterView {
@@ -33,7 +34,7 @@ export interface TableFilterView {
   follow: (lines: LineMaps) => void;
 }
 
-interface FilterState {
+export interface TableFilterState {
   filters: TableFilters;
   hidden: ReadonlySet<number>;
   /** The table's revision the hidden rows were found for. */
@@ -75,13 +76,19 @@ function remapFilters(filters: TableFilters, map: LineMap | undefined): TableFil
  * Holds a table's filters, which hide rows in the view and never change the file. The rows hidden
  * are found when a filter changes, or when the file is read again from outside, and then follow the
  * edits made in the table: a row added, or edited so it no longer matches, stays shown until the
- * filter changes, as the CSV table spec has it. Filters last while the table is open.
+ * filter changes, as the CSV table spec has it. Filters last while the tab is open.
  *
  * @param rows - The table's records.
- * @param revision - The table's revision, which changes when the file is read again from outside.
+ * @param options - `revision` is the table's, which changes when the file is read again from outside;
+ *   `session` holds the filters between one showing of the tab's table and the next.
  */
-export function useTableFilter(rows: TableRows, revision: number): TableFilterView {
-  const [state, setState] = useState<FilterState>({ filters: NO_FILTERS, hidden: NONE_HIDDEN, revision });
+export function useTableFilter(
+  rows: TableRows,
+  { revision, session }: { revision: number; session: TableSession },
+): TableFilterView {
+  const [state, setState] = useState<TableFilterState>(
+    () => session.filter ?? { filters: NO_FILTERS, hidden: NONE_HIDDEN, revision },
+  );
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
   let current = state;
@@ -95,6 +102,9 @@ export function useTableFilter(rows: TableRows, revision: number): TableFilterVi
     setState(current);
   }
   const { filters, hidden } = current;
+  useEffect(() => {
+    session.filter = current;
+  }, [session, current]);
 
   const setFilter = useCallback(
     (column: number, filter: ColumnFilter | null) =>

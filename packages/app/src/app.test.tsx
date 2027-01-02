@@ -689,6 +689,70 @@ describe("App", () => {
     });
   });
 
+  describe("a table another view showed in place of", () => {
+    async function openFilteredTable() {
+      const user = userEvent.setup();
+      render(<App adapter={{ platform: "web", workspace: createMockWorkspaceCapability() }} />);
+      await openFolderFromWelcome(user);
+      await user.click(screen.getByText("data.csv"));
+      await user.click(await screen.findByRole("gridcell", { name: "Alice" }));
+      await runFromPalette(user, "Table: Sort Z to A");
+      await runFromPalette(user, "Table: Filter");
+      await user.type(await screen.findByRole("searchbox", { name: "Contains" }), "bob");
+      await user.keyboard("{Escape}");
+      expect(await screen.findByText("1 of 2 rows")).toBeInTheDocument();
+      return user;
+    }
+
+    it("keeps its filters and undo history when its tab shows again", async () => {
+      const user = await openFilteredTable();
+
+      await user.click(screen.getByText("readme.md"));
+      await waitFor(() => expect(screen.queryByRole("grid")).not.toBeInTheDocument());
+      await user.click(getTab("data.csv"));
+
+      expect(await screen.findByText("1 of 2 rows")).toBeInTheDocument();
+      expect(screen.queryByRole("gridcell", { name: "Alice" })).not.toBeInTheDocument();
+      await runFromPalette(user, "Table: Clear All Filters");
+      const names = () => screen.getAllByRole("gridcell").map((cell) => cell.textContent);
+      expect(names().slice(0, 1)).toEqual(["Bob"]);
+      act(() => screen.getByRole("grid").focus());
+      await user.keyboard("{Control>}z{/Control}");
+      expect(names().slice(0, 1)).toEqual(["Alice"]);
+    });
+
+    it("keeps its filters, and not its history, after an edit in the raw view", async () => {
+      const user = await openFilteredTable();
+      const actions = screen.getByRole("group", { name: "Document actions" });
+
+      await user.click(within(actions).getByRole("button", { name: "Raw" }));
+      await appendToRawEditor(
+        user,
+        await screen.findByRole("textbox", { name: /Raw text content of data\.csv/ }),
+        "{Enter}Bobby,1",
+      );
+      await user.click(within(actions).getByRole("button", { name: "Table" }));
+
+      expect(await screen.findByText("2 of 3 rows")).toBeInTheDocument();
+      expect(screen.getByRole("gridcell", { name: "Bobby" })).toBeInTheDocument();
+      act(() => screen.getByRole("grid").focus());
+      await user.keyboard("{Control>}z{/Control}");
+      expect(screen.getByRole("gridcell", { name: "Bobby" })).toBeInTheDocument();
+    });
+
+    it("starts afresh once its tab was closed", async () => {
+      const user = await openFilteredTable();
+
+      await runFromPalette(user, "Tabs: Close Tab");
+      await user.click(await screen.findByRole("button", { name: "Don't Save" }));
+      await waitFor(() => expect(screen.queryByRole("grid")).not.toBeInTheDocument());
+      await user.click(screen.getByText("data.csv"));
+
+      expect(await screen.findByRole("gridcell", { name: "Alice" })).toBeInTheDocument();
+      expect(screen.queryByText(/of 2 rows/)).not.toBeInTheDocument();
+    });
+  });
+
   it("runs the Table commands on the table shown, and says in the status bar what a filter hides", async () => {
     const user = userEvent.setup();
     const mockWorkspace = createMockWorkspaceCapability();
@@ -4533,6 +4597,91 @@ describe("App", () => {
       expect(await screen.findByText("2 open files were deleted.")).toBeInTheDocument();
       // The toast can show before React renders the tabs closing, which happens after an await.
       await waitFor(() => expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["readme.md"]));
+    });
+  });
+
+  // The rich text view reports an edit 200 ms after the last one, so each of these acts at once after an edit.
+  describe("an edit in the rich text view that isn't reported yet", () => {
+    const TASKS = { "tasks.md": "- [ ] pack", "other.md": "Other note" };
+
+    async function checkTask(files: Record<string, string> = TASKS) {
+      const user = userEvent.setup();
+      const workspace = createMemoryWorkspace(files);
+      render(<App adapter={{ platform: "web", workspace }} />);
+      await openFolderFromWelcome(user, "tasks.md");
+      await user.click(screen.getByText("tasks.md"));
+      const checkbox = await screen.findByRole("checkbox", { name: "Mark task as done" });
+      return { workspace, edit: () => fireEvent.click(checkbox) };
+    }
+
+    it("shows in the raw view, with the tab unsaved", async () => {
+      const { edit } = await checkTask();
+      edit();
+      fireEvent.click(screen.getByRole("button", { name: "Raw" }));
+
+      const raw = await screen.findByRole("textbox", { name: "Raw text content of tasks.md" });
+      expect(rawEditorText(raw)).toContain("- [x] pack");
+      expect(screen.getByRole("tab", { name: /tasks\.md.*unsaved/i })).toBeInTheDocument();
+    });
+
+    it("is saved by the Save shortcut", async () => {
+      const { edit, workspace } = await checkTask();
+      edit();
+      fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+
+      await waitFor(() => expect(workspace.writeFile).toHaveBeenCalledTimes(1));
+      expect(new TextDecoder().decode(workspace.writeFile.mock.lastCall?.[2])).toContain("- [x] pack");
+    });
+
+    it("is asked about when its tab is closed", async () => {
+      const { edit } = await checkTask();
+      edit();
+      fireEvent.click(screen.getByRole("button", { name: "Close tasks.md" }));
+
+      expect(await screen.findByRole("dialog", { name: "Save changes to tasks.md?" })).toBeInTheDocument();
+    });
+
+    it("stays in its own tab when another is shown", async () => {
+      const { edit } = await checkTask();
+      edit();
+      fireEvent.click(screen.getByText("other.md"));
+
+      await screen.findByText("Other note");
+      expect(screen.getByRole("tab", { name: /tasks\.md.*unsaved/i })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "other.md" })).toBeInTheDocument();
+    });
+
+    it("is kept, and the tab marked, when the file changed on disk", async () => {
+      const { edit, workspace } = await checkTask();
+      workspace.changeExternally("tasks.md", "- [ ] pack\n- [ ] book");
+      edit();
+      fireEvent.focus(window);
+
+      await screen.findByText(/changed on disk/i);
+      expect(screen.getByRole("checkbox", { name: "Mark task as not done" })).toBeChecked();
+    });
+
+    it("follows the file when it is renamed", async () => {
+      const { edit } = await checkTask();
+      const explorer = screen.getByRole("navigation", { name: "File Explorer" });
+      fireEvent.contextMenu(within(explorer).getByText("tasks.md"));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+      const name = screen.getByRole("textbox", { name: "Entry name" });
+      fireEvent.change(name, { target: { value: "trip.md" } });
+      edit();
+      fireEvent.keyDown(name, { key: "Enter" });
+
+      expect(await screen.findByRole("tab", { name: /trip\.md.*unsaved/i })).toBeInTheDocument();
+      expect(await screen.findByRole("checkbox", { name: "Mark task as not done" })).toBeChecked();
+    });
+
+    it("is asked about when the page is left", async () => {
+      const { edit } = await checkTask();
+      edit();
+      const event = new Event("beforeunload", { cancelable: true });
+      act(() => void window.dispatchEvent(event));
+
+      expect(event.defaultPrevented).toBe(true);
     });
   });
 

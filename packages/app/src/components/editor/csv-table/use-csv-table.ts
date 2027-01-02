@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { parseCsv, serializeCsv, type CsvDocument } from "../../../domain/csv";
 import {
@@ -15,6 +15,7 @@ import {
   type TableRows,
   type TableSelection,
 } from "../../../domain/table";
+import type { TableSession } from "./table-session";
 
 /** What one step of the table's history holds: the records, and where the selection was. */
 export interface TableState {
@@ -25,7 +26,7 @@ export interface TableState {
 }
 
 /** The table as it is edited: the file's records and selection, its history, and how it writes back. */
-interface TableModel extends TableState {
+export interface TableModel extends TableState {
   /** The text the records were read from or last written as, to tell an edit from outside. */
   text: string;
   format: Omit<CsvDocument, "rows">;
@@ -88,21 +89,23 @@ function invertLines(state: TableState, before: TableState): LineMaps | undefine
  *
  * @param content - The file's text.
  * @param onChange - Receives the file's new text after each edit.
- * @param onLinesMoved - Receives how an edit, an undo, or a redo moved rows and columns, so what the
- *   view keeps about them, such as their alignment, follows them.
+ * @param options - `onLinesMoved` receives how an edit, an undo, or a redo moved rows and columns, so
+ *   what the view keeps about them, such as their alignment, follows them; `session` holds the
+ *   selection and history between one showing of the tab's table and the next.
  */
 export function useCsvTable(
   content: string,
   onChange: (text: string) => void,
-  onLinesMoved?: (lines: LineMaps) => void,
+  options: { onLinesMoved?: (lines: LineMaps) => void; session: TableSession },
 ): CsvTable {
+  const { onLinesMoved, session } = options;
   const [, setModel] = useState<TableModel | null>(null);
   // The ref is the model: handlers read and write it between renders, as the find bar's replace and
   // several edits in one event do, and the state only asks React to draw it.
   const modelRef = useRef<TableModel | null>(null);
-  modelRef.current ??= readModel(content, selectCell({ row: 0, column: 0 }), 0);
+  modelRef.current ??= session.model ?? readModel(content, selectCell({ row: 0, column: 0 }), 0);
   // Only a new `content` can come from outside; the text the table wrote may reach it a render late.
-  const contentRef = useRef(content);
+  const contentRef = useRef(modelRef.current.text);
   if (content !== contentRef.current) {
     contentRef.current = content;
     if (content !== modelRef.current.text) {
@@ -110,6 +113,9 @@ export function useCsvTable(
     }
   }
   const current = modelRef.current;
+  useEffect(() => {
+    session.model = current;
+  }, [session, current]);
   const columnCount = useMemo(() => columnCountOf(current.rows), [current.rows]);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
