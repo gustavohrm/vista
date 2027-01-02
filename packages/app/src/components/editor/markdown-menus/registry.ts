@@ -4,9 +4,11 @@ import type { FormatActionId } from "./actions";
 export interface RichTextEditor {
   /** Runs a Format action where the editor's cursor is, as its key or the palette does. */
   runFormat: (id: FormatActionId) => void;
+  /** Reports the last edit now, if it isn't reported yet: the editor waits for a pause in the typing. */
+  flush: () => void;
 }
 
-const editors = new WeakMap<Element, RichTextEditor>();
+const editors = new Map<Element, RichTextEditor>();
 
 /**
  * Makes an editor findable from its element, so a command run from the palette reaches it.
@@ -22,6 +24,13 @@ export function registerRichTextEditor(element: Element, editor: RichTextEditor)
       editors.delete(element);
     }
   };
+}
+
+/** Reports the edits no rich text editor has reported yet, before something reads or replaces a note's text. */
+export function flushRichTextEditors(): void {
+  for (const editor of editors.values()) {
+    editor.flush();
+  }
 }
 
 /**
