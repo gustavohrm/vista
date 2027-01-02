@@ -88,22 +88,31 @@ export function shownShortcut(command: Pick<Command, "shortcuts" | "shortcutHint
   return command.shortcuts?.[0] ?? command.shortcutHint;
 }
 
-/** Runs the command one of whose keys matches each keydown on the window. */
-export function useCommandShortcuts(commands: readonly Command[]): void {
+/**
+ * Runs the command one of whose keys matches each keydown on the window.
+ *
+ * @param commands - The commands.
+ * @param onBeforeRun - Called before a command's key runs it, and before its `isEnabled` is read, so
+ *   state waiting to be reported can change both.
+ */
+export function useCommandShortcuts(commands: readonly Command[], onBeforeRun?: () => void): void {
   // A ref keeps one listener for the app's lifetime while always reading the latest commands.
   const commandsRef = useRef(commands);
   commandsRef.current = commands;
+  const onBeforeRunRef = useRef(onBeforeRun);
+  onBeforeRunRef.current = onBeforeRun;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      const command = commandsRef.current.find((cmd) =>
-        cmd.shortcuts?.some((shortcut) => matchesShortcut(event, shortcut)),
-      );
-      if (!command) {
+      const findCommand = () =>
+        commandsRef.current.find((cmd) => cmd.shortcuts?.some((shortcut) => matchesShortcut(event, shortcut)));
+      if (!findCommand()) {
         return;
       }
       event.preventDefault();
-      if (command.isEnabled === false) {
+      onBeforeRunRef.current?.();
+      const command = findCommand();
+      if (!command || command.isEnabled === false) {
         return;
       }
       void runCommand(command);

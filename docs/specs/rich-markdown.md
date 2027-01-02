@@ -1,6 +1,6 @@
 ---
 status: APPROVED
-last_updated: 2026-12-21
+last_updated: 2027-01-02
 scope: The rich text view of a Markdown note, from 0.0.5 on: which blocks and marks it edits and how each is written to the file, the places that insert, change, and format them, links, images, tables, code, math, footnotes, the outline, pasting, typed front matter properties, and what each costs the file's round trip.
 ---
 
@@ -20,7 +20,7 @@ Vista edits files the user owns, which other tools also read. So every block and
 
 Highlight (`==text==`), underline, and text colour are not offered: the first is shown only by some tools and printed literally by GitHub, and the others need raw HTML in the middle of a sentence. Columns, synced blocks, databases, and embeds of other pages are not offered either, since Markdown has no place for them.
 
-**What Vista doesn't understand, it doesn't rewrite.** A construct that looks like one of the above but isn't written in the form this document gives, such as an alert type other than the five below, a `<details>` with other attributes or with no blank line before its body, or a `$` that the rule in [Math](#math) doesn't read as math, keeps showing as it does today, as a quote, an HTML block, or text, and is written back as it was read.
+**What Vista doesn't understand, it doesn't rewrite.** A construct that looks like one of the above but isn't written in the form this document gives, such as an alert type other than the five below, a `<details>` with other attributes or with no blank line before its body, or a `$` that the rule in [Math](#math) doesn't read as math, keeps showing as it does today, as a quote, an HTML block, or text, and is written back as it was read. An edit rewrites only the blocks it changes, as [Markdown WYSIWYG editing](workspaces.md#markdown-wysiwyg-editing) describes.
 
 **Each construct has round-trip cases.** `packages/app/src/components/editor/markdown-round-trip.test.ts` asserts, for each construct here, that a file written in its form opens and is written back unchanged, and that a file that only looks like it, such as `Prices: $5 and $10.`, is written back unchanged too. A construct ships with its cases.
 
@@ -63,7 +63,7 @@ It shows as a disclosure triangle, the summary as editable text, and the body as
 
 **Footnote.** GFM footnotes, which the editor already parses, show their reference as a superscript number, in order of appearance, with the footnote's text as a tooltip; clicking it scrolls to the definition. Definitions show at the end of the note under a hairline, each with its label and its text, edited in place. **Footnote** in the insert menu adds a reference at the cursor and its definition at the end, labelled with the next free number, and puts the cursor in the definition.
 
-**Divider.** `---`, as today.
+**Divider.** `---`. Where dashes would read as something else, `***`: in a list item or a callout, where they can end up right under text and make it a heading, and at the start of a note, where they can read as [front matter](workspaces.md#front-matter).
 
 ## Links
 

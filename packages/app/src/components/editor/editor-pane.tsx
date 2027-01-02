@@ -25,7 +25,8 @@ interface EditorPaneProps {
   platform: string;
   /** The active tab's document, or null when no tab is open. */
   document: OpenDocument | null;
-  onContentChange: (newContent: string) => void;
+  /** Called with the key of the tab edited, which may no longer be the one shown, and its new text. */
+  onContentChange: (key: string, newContent: string) => void;
   /** Called with the active tab's key when its raw editor cursor or selection moves. */
   onCursorChange: (key: string, cursor: CursorInfo) => void;
   /** Called with the active tab's key when vim's mode changes, and with null when vim goes off. */
@@ -132,6 +133,16 @@ export function EditorPane({
     [enriched, isRawShown, renderedFindTarget],
   );
 
+  const docKey = doc?.key;
+  const handleChange = useCallback(
+    (newContent: string) => {
+      if (docKey !== undefined) {
+        onContentChange(docKey, newContent);
+      }
+    },
+    [docKey, onContentChange],
+  );
+
   if (!doc) {
     return (
       <main role="main" data-platform={platform} className="text-text flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -178,7 +189,7 @@ export function EditorPane({
             content={doc.content}
             fileName={doc.name}
             readOnly={doc.isReadOnly}
-            onChange={onContentChange}
+            onChange={handleChange}
             onCursorChange={(cursor) => onCursorChange(doc.key, cursor)}
             onVimModeChange={(mode) => onVimModeChange(doc.key, mode)}
             stateCache={rawEditorStates}
@@ -194,7 +205,7 @@ export function EditorPane({
               <MarkdownEditor
                 key={`${doc.key}:${doc.revision}`}
                 content={doc.content}
-                onChange={onContentChange}
+                onChange={handleChange}
                 onReady={() => setMarkdownRenders((count) => count + 1)}
                 loadImage={loadImage}
                 showFrontMatter={showFrontMatter}
@@ -214,7 +225,7 @@ export function EditorPane({
               <CsvTableEditor
                 key={doc.key}
                 content={doc.content}
-                onChange={onContentChange}
+                onChange={handleChange}
                 findTargetRef={tableFindTargetRef}
                 clipboardMenuItems={tableClipboardMenuItems}
                 store={tableStore}
