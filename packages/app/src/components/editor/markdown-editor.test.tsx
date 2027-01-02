@@ -27,17 +27,63 @@ function matchOf(container: Element, text: string, skip = 0): DomMatch {
 }
 
 describe("MarkdownEditor", () => {
-  describe("replacing for the find bar", () => {
-    async function renderEditable(content: string) {
-      const onChange = vi.fn();
-      const textEditorRef = createRef<RenderedTextEditor>();
-      const { container } = render(
-        <MarkdownEditor content={content} onChange={onChange} textEditorRef={textEditorRef} />,
-      );
-      await waitFor(() => expect(textEditorRef.current).not.toBeNull());
-      return { container, onChange, editor: textEditorRef.current! };
+  async function renderEditable(content: string) {
+    const onChange = vi.fn();
+    const textEditorRef = createRef<RenderedTextEditor>();
+    const { container } = render(
+      <MarkdownEditor content={content} onChange={onChange} textEditorRef={textEditorRef} />,
+    );
+    await waitFor(() => expect(textEditorRef.current).not.toBeNull());
+    return { container, onChange, editor: textEditorRef.current! };
+  }
+
+  describe("writing an edited note", () => {
+    /** Replaces `from` with `to` in the rich text of `note`, and returns the note it reports. */
+    async function edit(note: string, { from, to }: { from: string; to: string }): Promise<string> {
+      const { container, onChange, editor } = await renderEditable(note);
+      editor.replace([{ match: matchOf(container, from), text: to }]);
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+      return onChange.mock.lastCall?.[0];
     }
 
+    it.each([
+      ["a divider", "Above\n\n---\n\nBelow"],
+      ["a spaced divider", "Above\n\n* * *\n\nBelow"],
+      ["a caret in brackets", "Not a note [^] here"],
+      ["an escaped dollar", "Costs \\$5."],
+      ["an HTML block right after a paragraph", "Above\n<div>x</div>"],
+      ["an HTML block right after a list", "- one\n<div>x</div>"],
+      ["an unpadded table", "|a|b|\n|-|-|\n|long cell|2|"],
+      ["an underlined heading", "Title\n====="],
+      ["a reference link", "See [Vista][v].\n\n[v]: https://example.com"],
+      ["several blank lines", "Above\n\n\n\nBelow"],
+      ["a callout", "> [!NOTE]\n> Body with \\$5"],
+      ["a toggle", "<details>\n<summary>More</summary>\n\nCosts \\$5\n* * *\n\n</details>"],
+      ["a table in a toggle", "<details>\n<summary>A</summary>\n\n|a|\n|-|\n\n</details>"],
+      ["math", "$$\nx^2\n$$"],
+    ])("leaves %s elsewhere in it as it was", async (_name, source) => {
+      expect(await edit(`${source}\n\nLast words`, { from: "Last", to: "Final" })).toBe(`${source}\n\nFinal words`);
+    });
+
+    it("leaves a math block that never closes as it was", async () => {
+      const source = "$$   \nx^2";
+      expect(await edit(`First words\n\n${source}`, { from: "First", to: "Opening" })).toBe(
+        `Opening words\n\n${source}`,
+      );
+    });
+
+    it("keeps the line breaks of a note written on Windows", async () => {
+      expect(await edit("Above\r\n\r\n---\r\n\r\nLast\r\n", { from: "Last", to: "Final" })).toBe(
+        "Above\r\n\r\n---\r\n\r\nFinal\r\n",
+      );
+    });
+
+    it("leaves a caret in brackets as it was in the text edited", async () => {
+      expect(await edit("Not a note [^] here", { from: "here", to: "there" })).toBe("Not a note [^] there\n");
+    });
+  });
+
+  describe("replacing for the find bar", () => {
     it("replaces matches as one change, keeping the formatting around them", async () => {
       const { container, onChange, editor } = await renderEditable("**bold text** and text");
 
@@ -271,6 +317,14 @@ describe("MarkdownEditor", () => {
 
       expect(onChange).toHaveBeenLastCalledWith("Notes");
       expect(screen.queryByRole("region", { name: "Properties" })).toBeNull();
+    });
+
+    it("doesn't turn the text into properties when the last property goes and the text starts with a divider", async () => {
+      const { onChange } = await renderNote("---\ntitle: Trip\n---\n\n---\n\nDay: one\n\n---\n");
+
+      await userEvent.click(screen.getByRole("button", { name: "Remove title" }));
+
+      expect(onChange).toHaveBeenLastCalledWith("***\n\nDay: one\n\n---\n");
     });
 
     it("keeps an edited property when the text is edited afterwards", async () => {
