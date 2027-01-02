@@ -33,6 +33,8 @@ export type RemarkPlugin = (
 
 /** The writer's state, as a handler uses it. */
 export interface ToMarkdownState {
+  /** What the writer is inside of, outermost first. */
+  stack: string[];
   enter: (construct: string) => () => void;
   createTracker: (info: unknown) => {
     move: (value: string) => string;

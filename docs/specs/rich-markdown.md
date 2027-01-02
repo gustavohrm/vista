@@ -73,7 +73,7 @@ Clicking a link, or moving the cursor into one, shows its popover under it: the 
 - **Edit** turns the popover into two fields, the text and the destination; Enter applies, Escape cancels.
 - **Link** in the format bar, and `Ctrl+K`, open the same two fields for the selection. Pasting a URL over a selection of text links the text to it, except over code, whose text it replaces, since code holds no link.
 
-A link's text and destination are written as `[text](destination)`. Wiki links (`[[note]]`) are not written, since they are not Markdown; links between notes belong to the graph view and backlinks on the [roadmap](../roadmap.md).
+A link's text and destination are written as `[text](destination)`. Wiki links (`[[note]]`) are not written, since they are not Markdown, but one already in a note stays as it was when its text is edited, without the `\[` that other tools would read as plain text; links between notes belong to the graph view and backlinks on the [roadmap](../roadmap.md).
 
 ## Images
 
