@@ -464,6 +464,7 @@ export function MarkdownEditor({
 
     let isMounted = true;
     let unregister = () => {};
+    let flush = () => {};
     const textEditor = createTextEditor(() => editor.action((ctx) => ctx.get(editorViewCtx)));
     const createEditor = async () => {
       try {
@@ -473,8 +474,10 @@ export function MarkdownEditor({
             textEditorRef.current = textEditor;
           }
           const view = editor.action((ctx) => ctx.get(editorViewCtx));
+          flush = () => editor.action((ctx) => ctx.get(listenerCtx).flush());
           unregister = registerRichTextEditor(view.dom, {
             runFormat: (id) => runFormatAction(view, id, { source: "command", ui: controller }),
+            flush,
           });
           setIsReady(true);
           onReadyRef.current?.();
@@ -487,6 +490,8 @@ export function MarkdownEditor({
 
     return () => {
       isMounted = false;
+      // An edit made just before the editor goes, such as on a tab switch, would be dropped with it.
+      flush();
       unregister();
       store.clear();
       if (textEditorRef?.current === textEditor) {
