@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
 import { afterEach, beforeEach } from "vitest";
 
@@ -8,6 +8,15 @@ import { setMissingKeyHandler, startLanguage, stopLanguage } from "./i18n";
 // Animations finish at once, so a part of the shell that leaves is gone when the test looks, as it
 // is for a person once the animation has played.
 MotionGlobalConfig.skipAnimations = true;
+
+configure({
+  // The one second these wait by default is too short when builds run beside the tests. A wait ends as soon as
+  // what it waits for is there, so only a failing one takes longer.
+  asyncUtilTimeout: 5000,
+  // The toaster repeats each message in a hidden live region a moment after it shows, so a query for the
+  // message would find one element or two, depending on how busy the machine is.
+  defaultIgnore: "script, style, [data-toast-announcer] *",
+});
 
 // jsdom parses <dialog> but does not implement the modal API that the toaster's confirm dialogs and
 // the unsaved-changes dialog rely on. This minimal shim only toggles the `open` attribute. It does

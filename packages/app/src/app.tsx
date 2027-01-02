@@ -18,11 +18,12 @@ import {
 import { findCodeMirrorView, runEditingAction, type EditingAction } from "./commands/editing";
 import { runTableAction, TABLE_ACTIONS } from "./commands/table";
 import type { TableStatus } from "./components/editor/csv-table-editor";
+import type { TableSession } from "./components/editor/csv-table/table-session";
 import { DocumentActions } from "./components/editor/document-actions";
 import { EditorPane, type FindRequest } from "./components/editor/editor-pane";
 import type { FindMode } from "./components/editor/find-bar";
 import { FORMAT_ACTIONS, FORMAT_KEYS, FORMAT_LABELS } from "./components/editor/markdown-menus/actions";
-import { findRichTextEditor } from "./components/editor/markdown-menus/registry";
+import { findRichTextEditor, flushRichTextEditors } from "./components/editor/markdown-menus/registry";
 import type { CursorInfo, EditorPosition, RawEditorStateCache } from "./components/editor/raw-editor";
 import { ToastProvider, useToast } from "./components/feedback/toast";
 import { UnsavedChangesDialog, type UnsavedChangesChoice } from "./components/feedback/unsaved-changes-dialog";
@@ -361,6 +362,8 @@ function AppShell({ adapter }: AppProps) {
   const rawEditorStatesRef = useRef<RawEditorStateCache>(new Map());
   // The properties each open tab shows as their text, which last until the tab is closed.
   const propertiesShownAsTextRef = useRef(new Map<string, Set<string>>());
+  // What each open tab keeps of its CSV table: selection, undo history, filters, and scroll position.
+  const tableSessionsRef = useRef(new Map<string, TableSession>());
   // Holds the startup restore so StrictMode's second effect run reuses it instead of restoring
   // twice. Restoring twice would matter because a second attempt can see the folder as forgotten.
   const startupRestoreRef = useRef<Promise<void> | null>(null);
@@ -471,6 +474,11 @@ function AppShell({ adapter }: AppProps) {
         propertiesShownAsTextRef.current.delete(key);
       }
     }
+    for (const key of tableSessionsRef.current.keys()) {
+      if (!openKeys.has(key)) {
+        tableSessionsRef.current.delete(key);
+      }
+    }
   }, [documentsState.documents]);
   const activeDocumentKey = activeDocument?.key ?? null;
   // The active tab once its file is read; a restored tab has no content to show before.
@@ -497,8 +505,13 @@ function AppShell({ adapter }: AppProps) {
   const isPromptingRef = useRef(isPromptingForUnsavedChanges);
   isPromptingRef.current = isPromptingForUnsavedChanges;
 
+  // The rich text view reports an edit once the typing pauses. Anything that reads or replaces a tab's
+  // text calls this first, so the edit is in `documentsRef` and not lost.
+  const reportPendingEdits = useCallback(() => flushSync(flushRichTextEditors), []);
+
   const saveDocument = useCallback(
     async (key: string): Promise<boolean> => {
+      reportPendingEdits();
       const doc = documentsRef.current.documents.find((candidate) => candidate.key === key);
       const target = doc ? readyFolder(doc.folderId) : null;
       if (!doc || !target) {
@@ -533,7 +546,7 @@ function AppShell({ adapter }: AppProps) {
         return false;
       }
     },
-    [adapter.workspace, readyFolder, searchFileChanged, toast],
+    [adapter.workspace, readyFolder, reportPendingEdits, searchFileChanged, toast],
   );
 
   /**
@@ -552,6 +565,7 @@ function AppShell({ adapter }: AppProps) {
       keys: readonly string[],
       alreadyApproved: ApprovedEdits = NO_APPROVED_EDITS,
     ): Promise<ApprovedEdits | null> {
+      reportPendingEdits();
       const pendingDocuments = documentsRef.current.documents.filter(
         (doc) => doc.isDirty && keys.includes(doc.key) && alreadyApproved.get(doc.key) !== doc.content,
       );
@@ -580,7 +594,7 @@ function AppShell({ adapter }: AppProps) {
       // Edits made while the prompt or the save was pending need their own answer.
       return confirm(keys, approved);
     },
-    [saveDocument],
+    [reportPendingEdits, saveDocument],
   );
 
   const confirmUnsavedChangesInAllDocuments = useCallback(
@@ -614,18 +628,17 @@ function AppShell({ adapter }: AppProps) {
     [unsavedRequest],
   );
 
-  // Browsers only show their leave-page prompt while there is something to lose, so the listener
-  // is attached only while some document has unsaved edits.
+  // Prevented only while some document has unsaved edits, so leaving asks only when there is something to lose.
   useEffect(() => {
-    if (!hasDirtyDocuments) {
-      return;
-    }
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
+      reportPendingEdits();
+      if (documentsRef.current.documents.some((doc) => doc.isDirty)) {
+        event.preventDefault();
+      }
     };
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [hasDirtyDocuments]);
+  }, [reportPendingEdits]);
 
   // A desktop window closes without `beforeunload`, so the host asks before it closes instead.
   useEffect(
@@ -2254,6 +2267,7 @@ function AppShell({ adapter }: AppProps) {
             if (!isStillOpen(target) || (stat !== null && isSameStat(stat, doc.diskStat))) {
               return;
             }
+            reportPendingEdits();
             const current = documentsRef.current.documents.find((candidate) => candidate.key === doc.key);
             if (!current) {
               return;
@@ -2264,6 +2278,7 @@ function AppShell({ adapter }: AppProps) {
                 return;
               }
               if (result.kind === "loaded") {
+                reportPendingEdits();
                 // The reducer keeps the buffer if it was edited during the read, and marks it, and ignores
                 // the result if a save changed the version during the read.
                 dispatchDocuments({ type: "reloaded", key: doc.key, expected: current.diskStat, file: result.file });
@@ -2290,7 +2305,15 @@ function AppShell({ adapter }: AppProps) {
         toast.show({ kind: "info", text: describeExternalChanges(marked) });
       }
     }
-  }, [adapter.workspace, isStillOpen, setFolderTree, settingsInForce.files.maxOpenSizeMb, tableStore, toast]);
+  }, [
+    adapter.workspace,
+    isStillOpen,
+    reportPendingEdits,
+    setFolderTree,
+    settingsInForce.files.maxOpenSizeMb,
+    tableStore,
+    toast,
+  ]);
 
   useEffect(() => {
     const handleFocus = () => void recheckDisk();
@@ -2308,21 +2331,18 @@ function AppShell({ adapter }: AppProps) {
   }, [recheckDisk]);
 
   const handleContentChange = useCallback(
-    (content: string) => {
-      if (activeDocumentKey) {
-        dispatchDocuments({ type: "edit", key: activeDocumentKey, content });
-      }
-    },
-    [activeDocumentKey],
+    (key: string, content: string) => dispatchDocuments({ type: "edit", key, content }),
+    [],
   );
 
   const handleViewModeChange = useCallback(
     (viewMode: ViewMode) => {
       if (activeDocumentKey) {
+        reportPendingEdits();
         dispatchDocuments({ type: "setViewMode", key: activeDocumentKey, viewMode });
       }
     },
-    [activeDocumentKey],
+    [activeDocumentKey, reportPendingEdits],
   );
 
   const saveActiveDocument = useCallback(async () => {
@@ -2380,6 +2400,7 @@ function AppShell({ adapter }: AppProps) {
       }
       try {
         await adapter.workspace.move(folder, fromPath, toPath);
+        reportPendingEdits();
         dispatchDocuments({ type: "move", folderId, fromPath, toPath });
         tableStore.move({ folderId, from: fromPath, to: toPath });
         searchMoved(folder, fromPath, toPath);
@@ -2389,7 +2410,7 @@ function AppShell({ adapter }: AppProps) {
         toast.show({ kind: "error", text: failureText(t("failures.operations.rename", { name: fromPath }), err) });
       }
     },
-    [adapter.workspace, readyFolder, refreshTree, searchMoved, tableStore, toast],
+    [adapter.workspace, readyFolder, refreshTree, reportPendingEdits, searchMoved, tableStore, toast],
   );
 
   const handleDelete = useCallback(
@@ -2402,6 +2423,7 @@ function AppShell({ adapter }: AppProps) {
       const node = findTreeNode(tree, path);
       const name = node?.name ?? path;
       const isDirectory = node?.kind === "directory";
+      reportPendingEdits();
       const dirtyDocuments = findAffectedDocuments(documentsRef.current, { folderId, path }).filter(
         (doc) => doc.isDirty,
       );
@@ -2430,7 +2452,7 @@ function AppShell({ adapter }: AppProps) {
         toast.show({ kind: "error", text: failureText(t("failures.operations.delete", { name: path }), err) });
       }
     },
-    [adapter.workspace, readyFolder, refreshTree, searchRemoved, tableStore, toast],
+    [adapter.workspace, readyFolder, refreshTree, reportPendingEdits, searchRemoved, tableStore, toast],
   );
 
   const openFind = useCallback((mode: FindMode) => {
@@ -2469,10 +2491,11 @@ function AppShell({ adapter }: AppProps) {
       if (key === null || line === undefined) {
         return;
       }
+      reportPendingEdits();
       dispatchDocuments({ type: "setViewMode", key, viewMode: "raw" });
       setPendingJump({ key, position: { line, column } });
     },
-    [activeDocumentKey, goToEntries, handleSelectFile],
+    [activeDocumentKey, goToEntries, handleSelectFile, reportPendingEdits],
   );
 
   /**
@@ -2493,6 +2516,7 @@ function AppShell({ adapter }: AppProps) {
         return;
       }
       const key = documentKey(file.folderId, file.path);
+      reportPendingEdits();
       dispatchDocuments({ type: "setViewMode", key, viewMode: "raw" });
       setPendingJump({
         key,
@@ -2504,7 +2528,7 @@ function AppShell({ adapter }: AppProps) {
         },
       });
     },
-    [handleSelectFile],
+    [handleSelectFile, reportPendingEdits],
   );
 
   /** Opens each of several search results' files in a tab, asking first past `MAX_TABS_UNASKED`. */
@@ -2566,8 +2590,10 @@ function AppShell({ adapter }: AppProps) {
         files: replaceable,
         replace: createReplacer(spec),
         folderOf: readyFolder,
-        hasUnsavedEdits: (folderId, path) =>
-          documentsRef.current.documents.some((doc) => doc.key === documentKey(folderId, path) && doc.isDirty),
+        hasUnsavedEdits: (folderId, path) => {
+          reportPendingEdits();
+          return documentsRef.current.documents.some((doc) => doc.key === documentKey(folderId, path) && doc.isDirty);
+        },
         onWritten: searchFileChanged,
       });
       let replacedMatches = 0;
@@ -2594,10 +2620,11 @@ function AppShell({ adapter }: AppProps) {
       }
       return skipped;
     },
-    [adapter.workspace, readyFolder, recheckDisk, searchFileChanged, toast],
+    [adapter.workspace, readyFolder, recheckDisk, reportPendingEdits, searchFileChanged, toast],
   );
 
   const saveAllDocuments = useCallback(async () => {
+    reportPendingEdits();
     for (const doc of documentsRef.current.documents) {
       // One at a time, stopping at the first failure, which saveDocument has already reported.
       // oxlint-disable-next-line eslint/no-await-in-loop -- a failed save should not be followed by more
@@ -2605,7 +2632,7 @@ function AppShell({ adapter }: AppProps) {
         return;
       }
     }
-  }, [saveDocument]);
+  }, [reportPendingEdits, saveDocument]);
 
   const closeAllDocuments = useCallback(
     () => closeDocuments(documentsRef.current.documents.map((doc) => doc.key)),
@@ -3395,7 +3422,7 @@ function AppShell({ adapter }: AppProps) {
     () => commandMenuEntries(isRawShown ? RAW_EDITOR_MENU : EDITOR_MENU, commands),
     [commands, isRawShown],
   );
-  useCommandShortcuts(commands);
+  useCommandShortcuts(commands, reportPendingEdits);
   // Every command, named with its category, except the one that opens this list.
   const paletteCommands = useMemo<PaletteCommand[]>(
     () =>
@@ -3777,6 +3804,7 @@ function AppShell({ adapter }: AppProps) {
                 onEditRaw={() => handleViewModeChange("raw")}
                 copyText={copyText}
                 propertiesShownAsText={propertiesShownAsTextRef.current}
+                tableSessions={tableSessionsRef.current}
                 emptyState={
                   // Blank while a restored tab reads its file.
                   pendingActive ? null : (

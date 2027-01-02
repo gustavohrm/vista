@@ -1,6 +1,6 @@
 ---
 status: DRAFT
-last_updated: 2026-12-21
+last_updated: 2027-01-02
 scope: Repo-wide direction for Vista, limited to work stated in the repository's docs and READMEs or set by the owner for a release.
 ---
 
@@ -36,7 +36,7 @@ Release 0.0.5. This is what the release tracks today, not a closed list: work ca
 
 ## Not Planned
 
-- **Byte-for-byte Markdown round-trip.** No WYSIWYG editor guarantees it. Re-serializing untouched content can normalize formatting that doesn't change meaning. The project treats this as intentional normalization, not data loss, and asserts the accepted cases in `packages/app/src/components/editor/markdown-round-trip.test.ts`. Source: `docs/specs/workspaces.md`, "Known limitation".
+- **Byte-for-byte Markdown round-trip of an edited block.** The rich text view leaves the blocks nobody edited as they were, but writes an edited one in its own form, which can normalize formatting that doesn't change meaning. The project treats this as intentional normalization, not data loss, and asserts the accepted cases in `packages/app/src/components/editor/markdown-round-trip.test.ts`. Source: `docs/specs/workspaces.md`, "Known limitation".
 - **Browser-private storage in place of user folders.** The web host operates on user-selected folders through the File System Access API rather than substituting browser-private storage. Source: `docs/architecture.md`, "Platform scope".
 - **Equivalent workspace access in mobile browsers and browsers without folder APIs.** These are not promised equivalent access, because folder access depends on the File System Access API. Sources: `apps/web/README.md`; `docs/architecture.md` ("A shared web UI does not imply identical filesystem access across platforms").
 

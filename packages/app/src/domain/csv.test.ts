@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import Papa from "papaparse";
+import { describe, expect, it, vi } from "vitest";
 
 import { fitsTable, MAX_TABLE_CELLS, parseCsv, serializeCsv } from "./csv";
 import { moveColumns, sortRows } from "./table/edits";
@@ -108,5 +109,17 @@ describe("fitsTable", () => {
 
   it("fits an empty file", () => {
     expect(fitsTable("")).toBe(true);
+  });
+
+  it("parses a text once however many times it is asked about, and a changed one again", () => {
+    const parse = vi.spyOn(Papa, "parse");
+    const small = csvOf(3, 3);
+    const large = csvOf(MAX_TABLE_CELLS / 10 + 1, 10);
+    expect([fitsTable(small), fitsTable(small), fitsTable(small)]).toEqual([true, true, true]);
+    expect(parse).toHaveBeenCalledTimes(1);
+    expect([fitsTable(large), fitsTable(large)]).toEqual([false, false]);
+    expect(parse).toHaveBeenCalledTimes(2);
+    expect(fitsTable(small)).toBe(true);
+    parse.mockRestore();
   });
 });

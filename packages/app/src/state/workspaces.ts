@@ -512,11 +512,11 @@ export async function checkFolderOverlap(
     const relation = await capability.relate(candidate, folder);
     switch (relation) {
       case "same":
-        return `"${candidate.name}" is already part of this workspace.`;
+        return t("app.workspace.alreadyPart", { name: candidate.name });
       case "inside":
-        return `"${candidate.name}" is already part of this workspace, inside "${folder.name}".`;
+        return t("app.workspace.alreadyPartInside", { name: candidate.name, other: folder.name });
       case "contains":
-        return `"${candidate.name}" contains "${folder.name}", which is already part of this workspace.`;
+        return t("app.workspace.containsPart", { name: candidate.name, other: folder.name });
       case "separate":
         break;
     }
