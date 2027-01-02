@@ -4600,6 +4600,91 @@ describe("App", () => {
     });
   });
 
+  // The rich text view reports an edit 200 ms after the last one, so each of these acts at once after an edit.
+  describe("an edit in the rich text view that isn't reported yet", () => {
+    const TASKS = { "tasks.md": "- [ ] pack", "other.md": "Other note" };
+
+    async function checkTask(files: Record<string, string> = TASKS) {
+      const user = userEvent.setup();
+      const workspace = createMemoryWorkspace(files);
+      render(<App adapter={{ platform: "web", workspace }} />);
+      await openFolderFromWelcome(user, "tasks.md");
+      await user.click(screen.getByText("tasks.md"));
+      const checkbox = await screen.findByRole("checkbox", { name: "Mark task as done" });
+      return { workspace, edit: () => fireEvent.click(checkbox) };
+    }
+
+    it("shows in the raw view, with the tab unsaved", async () => {
+      const { edit } = await checkTask();
+      edit();
+      fireEvent.click(screen.getByRole("button", { name: "Raw" }));
+
+      const raw = await screen.findByRole("textbox", { name: "Raw text content of tasks.md" });
+      expect(rawEditorText(raw)).toContain("- [x] pack");
+      expect(screen.getByRole("tab", { name: /tasks\.md.*unsaved/i })).toBeInTheDocument();
+    });
+
+    it("is saved by the Save shortcut", async () => {
+      const { edit, workspace } = await checkTask();
+      edit();
+      fireEvent.keyDown(window, { key: "s", ctrlKey: true });
+
+      await waitFor(() => expect(workspace.writeFile).toHaveBeenCalledTimes(1));
+      expect(new TextDecoder().decode(workspace.writeFile.mock.lastCall?.[2])).toContain("- [x] pack");
+    });
+
+    it("is asked about when its tab is closed", async () => {
+      const { edit } = await checkTask();
+      edit();
+      fireEvent.click(screen.getByRole("button", { name: "Close tasks.md" }));
+
+      expect(await screen.findByRole("dialog", { name: "Save changes to tasks.md?" })).toBeInTheDocument();
+    });
+
+    it("stays in its own tab when another is shown", async () => {
+      const { edit } = await checkTask();
+      edit();
+      fireEvent.click(screen.getByText("other.md"));
+
+      await screen.findByText("Other note");
+      expect(screen.getByRole("tab", { name: /tasks\.md.*unsaved/i })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "other.md" })).toBeInTheDocument();
+    });
+
+    it("is kept, and the tab marked, when the file changed on disk", async () => {
+      const { edit, workspace } = await checkTask();
+      workspace.changeExternally("tasks.md", "- [ ] pack\n- [ ] book");
+      edit();
+      fireEvent.focus(window);
+
+      await screen.findByText(/changed on disk/i);
+      expect(screen.getByRole("checkbox", { name: "Mark task as not done" })).toBeChecked();
+    });
+
+    it("follows the file when it is renamed", async () => {
+      const { edit } = await checkTask();
+      const explorer = screen.getByRole("navigation", { name: "File Explorer" });
+      fireEvent.contextMenu(within(explorer).getByText("tasks.md"));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+      const name = screen.getByRole("textbox", { name: "Entry name" });
+      fireEvent.change(name, { target: { value: "trip.md" } });
+      edit();
+      fireEvent.keyDown(name, { key: "Enter" });
+
+      expect(await screen.findByRole("tab", { name: /trip\.md.*unsaved/i })).toBeInTheDocument();
+      expect(await screen.findByRole("checkbox", { name: "Mark task as not done" })).toBeChecked();
+    });
+
+    it("is asked about when the page is left", async () => {
+      const { edit } = await checkTask();
+      edit();
+      const event = new Event("beforeunload", { cancelable: true });
+      act(() => void window.dispatchEvent(event));
+
+      expect(event.defaultPrevented).toBe(true);
+    });
+  });
+
   describe("raw editor", () => {
     it("shows the cursor position in the status bar only while the raw editor is shown", async () => {
       const user = userEvent.setup();

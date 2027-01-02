@@ -156,7 +156,7 @@ describe("the rich view's clipboard", () => {
 
       fireEvent.paste(editable, { clipboardData: transfer({ "text/plain": "## Plan\n\nSee **this**." }) });
 
-      await waitFor(() => expect(written()).toBe("Intro\n\n## Plan\n\nSee **this**.\n"));
+      await waitFor(() => expect(written()).toBe("Intro\n\n## Plan\n\nSee **this**."));
     });
 
     it("reads Markdown pasted inside a line into the line", async () => {
@@ -173,7 +173,7 @@ describe("the rich view's clipboard", () => {
 
       fireEvent.paste(editable, { clipboardData: transfer({ "text/plain": "one\ntwo" }) });
 
-      await waitFor(() => expect(written()).toBe("Intro\n\none\n\ntwo\n"));
+      await waitFor(() => expect(written()).toBe("Intro\n\none\n\ntwo"));
     });
 
     it("pastes Markdown as plain text with Ctrl+Shift+V", async () => {
@@ -184,7 +184,7 @@ describe("the rich view's clipboard", () => {
       fireEvent.paste(editable, { clipboardData: transfer({ "text/plain": "## Plan" }) });
       fireEvent.keyUp(editable, { key: "Shift", keyCode: 16 });
 
-      await waitFor(() => expect(written()).toBe("Intro\n\n\\## Plan\n"));
+      await waitFor(() => expect(written()).toBe("Intro\n\n\\## Plan"));
       expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     });
 
@@ -195,6 +195,30 @@ describe("the rich view's clipboard", () => {
       fireEvent.paste(editable, { clipboardData: transfer({ "text/plain": " **kept**" }) });
 
       await waitFor(() => expect(written()).toBe("```\ncode **kept**\n```\n"));
+    });
+  });
+
+  describe("pasting a URL over selected text", () => {
+    const url = { "text/plain": "https://example.com" };
+
+    it("pastes it as plain text with Ctrl+Shift+V", async () => {
+      const { editable, written } = await renderEditor("Hello world\n");
+      select(editable, "world");
+
+      fireEvent.keyDown(editable, { key: "V", keyCode: 86, ctrlKey: true, shiftKey: true });
+      fireEvent.paste(editable, { clipboardData: transfer(url) });
+
+      // The backslash keeps the text from reading as a link.
+      await waitFor(() => expect(written()).toBe("Hello https\\://example.com\n"));
+    });
+
+    it("replaces text in a code block, which takes no link", async () => {
+      const { editable, written } = await renderEditor("```\nsome code\n```\n");
+      select(editable, "code");
+
+      fireEvent.paste(editable, { clipboardData: transfer(url) });
+
+      await waitFor(() => expect(written()).toBe("```\nsome https://example.com\n```\n"));
     });
   });
 
@@ -210,7 +234,7 @@ describe("the rich view's clipboard", () => {
         }),
       });
 
-      await waitFor(() => expect(written()).toBe("Intro\n\n## Plan\n\nSee **this** and red words.\n"));
+      await waitFor(() => expect(written()).toBe("Intro\n\n## Plan\n\nSee **this** and red words."));
     });
 
     it("never takes raw HTML from it", async () => {
@@ -223,7 +247,7 @@ describe("the rich view's clipboard", () => {
         }),
       });
 
-      await waitFor(() => expect(written()).toBe("Intro\n\nHi there\n"));
+      await waitFor(() => expect(written()).toBe("Intro\n\nHi there"));
     });
   });
 
@@ -246,7 +270,7 @@ describe("the rich view's clipboard", () => {
 
       fireEvent.paste(editable, { clipboardData: transfer(data) });
 
-      await waitFor(() => expect(written()).toBe("Press <kbd>K</kbd> now\n\nEndPress <kbd>K</kbd> now\n"));
+      await waitFor(() => expect(written()).toBe("Press <kbd>K</kbd> now\n\nEndPress <kbd>K</kbd> now"));
     });
   });
 });

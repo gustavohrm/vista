@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type Line, parseFrontMatter, splitFrontMatter } from "./front-matter";
+import { joinFrontMatter, type Line, parseFrontMatter, splitFrontMatter } from "./front-matter";
 
 /** The lines of `text`, each with its offset, as if the text were the whole note. */
 function linesOf(text: string): Line[] {
@@ -78,6 +78,19 @@ describe("parseFrontMatter", () => {
     ["a repeated key", "a: 1\na: 2"],
   ])("does not read %s", (_case, text) => {
     expect(parse(text)).toBeNull();
+  });
+});
+
+describe("joinFrontMatter", () => {
+  it("joins the two as they are", () => {
+    expect(joinFrontMatter("---\na: 1\n---\n\n", "---\n\nText\n\n---")).toBe("---\na: 1\n---\n\n---\n\nText\n\n---");
+    expect(joinFrontMatter("", "---\n\nText")).toBe("---\n\nText");
+  });
+
+  it.each(["---\n\nText\n\n---\n", "---  \r\na: 1\r\n...\r\n"])("keeps %j from reading as front matter", (body) => {
+    const note = joinFrontMatter("", body);
+    expect(note).toBe(`***${body.slice(3)}`);
+    expect(splitFrontMatter(note)).toBeNull();
   });
 });
 
