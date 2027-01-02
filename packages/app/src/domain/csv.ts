@@ -66,6 +66,9 @@ export function serializeCsv(rows: readonly (readonly string[])[], document: Omi
  */
 export const MAX_TABLE_CELLS = 1_000_000;
 
+/** The last text `fitsTable` answered for. One edit asks about the same text several times. */
+let lastChecked = { content: "", fits: true };
+
 /**
  * Whether the table can show a file: whether it has at most `MAX_TABLE_CELLS` cells, counted as the
  * widest record's fields times the records, since the table gives every row the widest record's
@@ -76,6 +79,13 @@ export const MAX_TABLE_CELLS = 1_000_000;
  * @returns Whether the table can show it.
  */
 export function fitsTable(content: string): boolean {
+  if (content !== lastChecked.content) {
+    lastChecked = { content, fits: hasTableSize(content) };
+  }
+  return lastChecked.fits;
+}
+
+function hasTableSize(content: string): boolean {
   // A final line break ends the last record rather than starting one, as in `parseCsv`.
   const text = content.replace(/(\r\n|\r|\n)$/, "");
   let records = 0;
