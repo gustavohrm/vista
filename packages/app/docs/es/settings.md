@@ -73,4 +73,4 @@ La versión del navegador no tiene controles de actualización. Es la versión q
 
 ## Dónde se guarda la configuración
 
-La configuración se guarda en tu dispositivo: en el almacenamiento del navegador para la aplicación web, y en los datos propios de la aplicación para la aplicación de escritorio. Las dos tienen configuraciones separadas. Las carpetas de tus espacios de trabajo no guardan nada de ella. Consulta [Tus archivos y tu privacidad](/es/docs/your-files-and-privacy/).
+La configuración se guarda en tu dispositivo: en el almacenamiento del navegador para la aplicación web, y en los datos propios de la aplicación para la aplicación de escritorio. Las dos tienen configuraciones separadas. Las carpetas de tus espacios de trabajo no guardan nada de ella, salvo los ajustes propios de un espacio de trabajo cuando guardas sus detalles en la carpeta. Consulta [Tus archivos y tu privacidad](/es/docs/your-files-and-privacy/).

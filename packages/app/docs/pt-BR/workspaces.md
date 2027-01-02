@@ -67,7 +67,7 @@ As alterações valem na hora, com o espaço de trabalho aberto ou não.
 
 ## Onde os detalhes de um espaço de trabalho ficam guardados
 
-O nome, o ícone, a cor e a lista de pastas de um espaço de trabalho podem ficar guardados em um de dois lugares. Você escolhe na página dele, em **Onde os detalhes ficam guardados**.
+O nome, o ícone, a cor, a lista de pastas e as configurações próprias de um espaço de trabalho podem ficar guardados em um de dois lugares. Você escolhe na página dele, em **Onde os detalhes ficam guardados**.
 
 - **Neste dispositivo.** O padrão. O Vista guarda os detalhes no próprio armazenamento e não grava nada nas suas pastas.
 - **Na pasta**, exibido com o nome da pasta, como **Em notas/.vista**. O Vista grava os detalhes em um arquivo chamado `workspace.json`, em uma pasta `.vista` dentro da primeira pasta do espaço de trabalho. Os detalhes então acompanham a pasta: se um serviço de sincronização ou o git leva a pasta para outro computador, abri-la lá no Vista abre o mesmo espaço de trabalho, com as outras pastas dele. Suas abas abertas nunca são gravadas nesse arquivo; elas ficam em cada dispositivo.
