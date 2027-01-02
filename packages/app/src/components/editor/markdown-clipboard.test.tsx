@@ -198,6 +198,30 @@ describe("the rich view's clipboard", () => {
     });
   });
 
+  describe("pasting a URL over selected text", () => {
+    const url = { "text/plain": "https://example.com" };
+
+    it("pastes it as plain text with Ctrl+Shift+V", async () => {
+      const { editable, written } = await renderEditor("Hello world\n");
+      select(editable, "world");
+
+      fireEvent.keyDown(editable, { key: "V", keyCode: 86, ctrlKey: true, shiftKey: true });
+      fireEvent.paste(editable, { clipboardData: transfer(url) });
+
+      // The backslash keeps the text from reading as a link.
+      await waitFor(() => expect(written()).toBe("Hello https\\://example.com\n"));
+    });
+
+    it("replaces text in a code block, which takes no link", async () => {
+      const { editable, written } = await renderEditor("```\nsome code\n```\n");
+      select(editable, "code");
+
+      fireEvent.paste(editable, { clipboardData: transfer(url) });
+
+      await waitFor(() => expect(written()).toBe("```\nsome https://example.com\n```\n"));
+    });
+  });
+
   describe("pasting HTML", () => {
     it("converts it into blocks and marks, dropping what has no counterpart and keeping its text", async () => {
       const { editable, written } = await onNewLine();
